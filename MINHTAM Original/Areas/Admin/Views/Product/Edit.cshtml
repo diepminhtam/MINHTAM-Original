@@ -322,6 +322,16 @@
                 <div class="mb-3">
                     <label for="variantImage" class="form-label">Hình ảnh (tùy chọn)</label>
                     <input type="file" id="variantImage" class="form-control" accept="image/*" />
+                    <input type="hidden" id="variantExistingImage" value="" />
+                    <input type="hidden" id="variantRemoveImage" value="false" />
+                    <div class="mt-2" id="variantImagePreview" style="display:none;">
+                        <div class="border rounded p-2 text-center">
+                            <img id="variantImagePreviewImg" src="" alt="Variant image preview" style="max-width: 160px; max-height: 160px; object-fit: cover;" />
+                        </div>
+                        <button type="button" class="btn btn-link text-danger p-0 mt-2" onclick="markVariantImageRemoval()">
+                            <i class="fas fa-times-circle"></i> Xóa ảnh hiện tại
+                        </button>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -512,11 +522,22 @@
                 formData.append('images', file);
             });
 
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
             fetch(`/Admin/Product/UploadImages/${productId}`, {
                 method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                },
                 body: formData
             })
-            .then(response => response.json())
+            .then(async response => {
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText || 'Upload thất bại');
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     Swal.fire('Thành công!', data.message, 'success');
@@ -526,6 +547,10 @@
                 } else {
                     Swal.fire('Lỗi!', data.message, 'error');
                 }
+            })
+            .catch(error => {
+                console.error('Error uploading images:', error);
+                Swal.fire('Lỗi!', error.message || 'Có lỗi khi upload hình ảnh', 'error');
             });
         }
 
@@ -570,6 +595,7 @@
                         <tr>
                             <th>Kích cỡ</th>
                             <th>Màu sắc</th>
+                            <th>Hình ảnh</th>
                             <th>Tồn kho</th>
                             <th>SKU</th>
                             <th>Trạng thái</th>
@@ -585,6 +611,11 @@
                                         ${v.colorCode ? `<div style="width: 24px; height: 24px; background-color: ${v.colorCode}; border: 1px solid #ddd; border-radius: 4px;"></div>` : ''}
                                         <span>${v.color || 'N/A'}</span>
                                     </div>
+                                </td>
+                                <td>
+                                    ${v.imageUrl 
+                                        ? `<img src="${v.imageUrl}" alt="${v.size || ''} ${v.color || ''}" class="img-thumbnail" style="width: 64px; height: 64px; object-fit: cover;">`
+                                        : '<span class="text-muted small">--</span>'}
                                 </td>
                                 <td>
                                     <span class="badge ${v.stock > 20 ? 'bg-success' : v.stock > 0 ? 'bg-warning' : 'bg-danger'}">
@@ -610,6 +641,27 @@
             `;
         }
 
+        function toggleVariantImagePreview(imageUrl) {
+            const previewWrapper = document.getElementById('variantImagePreview');
+            const previewImg = document.getElementById('variantImagePreviewImg');
+
+            if (imageUrl) {
+                previewImg.src = imageUrl;
+                previewWrapper.style.display = 'block';
+                document.getElementById('variantRemoveImage').value = 'false';
+            } else {
+                previewImg.src = '';
+                previewWrapper.style.display = 'none';
+            }
+        }
+
+        function markVariantImageRemoval() {
+            document.getElementById('variantRemoveImage').value = 'true';
+            document.getElementById('variantExistingImage').value = '';
+            document.getElementById('variantImage').value = '';
+            toggleVariantImagePreview(null);
+        }
+
         // Show add variant modal
         function showAddVariantModal() {
             document.getElementById('variantModalTitle').textContent = 'Thêm biến thể';
@@ -618,6 +670,9 @@
             document.getElementById('variantColor').value = '';
             document.getElementById('variantStock').value = '';
             document.getElementById('variantImage').value = '';
+            document.getElementById('variantExistingImage').value = '';
+            document.getElementById('variantRemoveImage').value = 'false';
+            toggleVariantImagePreview(null);
             new bootstrap.Modal(document.getElementById('variantModal')).show();
         }
 
@@ -637,6 +692,10 @@
             document.getElementById('variantSize').value = variant.size || '';
             document.getElementById('variantColor').value = variant.color || '';
             document.getElementById('variantStock').value = variant.stock || 0;
+            document.getElementById('variantImage').value = '';
+            document.getElementById('variantExistingImage').value = variant.imageUrl || '';
+            document.getElementById('variantRemoveImage').value = 'false';
+            toggleVariantImagePreview(variant.imageUrl);
             
             const modal = new bootstrap.Modal(document.getElementById('variantModal'));
             modal.show();
@@ -648,6 +707,9 @@
             const size = document.getElementById('variantSize').value;
             const color = document.getElementById('variantColor').value;
             const stock = document.getElementById('variantStock').value;
+            const existingImageUrl = document.getElementById('variantExistingImage').value;
+            const removeImage = document.getElementById('variantRemoveImage').value === 'true';
+            const variantImageInput = document.getElementById('variantImage');
 
             if (!size || !color || !stock) {
                 Swal.fire('Lỗi', 'Vui lòng điền đầy đủ thông tin', 'error');
@@ -659,6 +721,12 @@
             formData.append('size', size);
             formData.append('color', color);
             formData.append('stock', stock);
+            formData.append('existingImageUrl', existingImageUrl || '');
+            formData.append('removeImage', removeImage);
+
+            if (variantImageInput.files && variantImageInput.files[0]) {
+                formData.append('variantImage', variantImageInput.files[0]);
+            }
 
             const url = variantId 
                 ? `/Admin/Product/UpdateVariant?variantId=${variantId}` 
@@ -676,6 +744,10 @@
                 if (data.success) {
                     Swal.fire('Thành công!', data.message, 'success');
                     bootstrap.Modal.getInstance(document.getElementById('variantModal')).hide();
+                    document.getElementById('variantImage').value = '';
+                    document.getElementById('variantExistingImage').value = '';
+                    document.getElementById('variantRemoveImage').value = 'false';
+                    toggleVariantImagePreview(null);
                     loadProductVariants();
                     loadProductStats();
                 } else {
@@ -780,9 +852,21 @@
                 document.getElementById('variantColor').value = '';
                 document.getElementById('variantStock').value = '';
                 document.getElementById('variantImage').value = '';
+                document.getElementById('variantExistingImage').value = '';
+                document.getElementById('variantRemoveImage').value = 'false';
+                toggleVariantImagePreview(null);
                 
                 // Remove focus to prevent aria-hidden warning
                 document.activeElement.blur();
+            });
+        }
+
+        const variantImageInput = document.getElementById('variantImage');
+        if (variantImageInput) {
+            variantImageInput.addEventListener('change', function () {
+                if (this.files && this.files.length > 0) {
+                    document.getElementById('variantRemoveImage').value = 'false';
+                }
             });
         }
     </script>

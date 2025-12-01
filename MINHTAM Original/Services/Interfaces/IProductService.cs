@@ -115,12 +115,12 @@ namespace MINHTAM_Original.Services.Interfaces
         /// <summary>
         /// Thêm biến thể sản phẩm
         /// </summary>
-        Task<bool> AddProductVariantAsync(int productId, string size, string color, int stock, string? sku = null);
+        Task<bool> AddProductVariantAsync(int productId, ProductVariantRequestDTO variantDto);
 
         /// <summary>
         /// Cập nhật biến thể sản phẩm
         /// </summary>
-        Task<bool> UpdateProductVariantAsync(int variantId, string size, string color, int stock);
+        Task<bool> UpdateProductVariantAsync(int variantId, ProductVariantRequestDTO variantDto);
 
         /// <summary>
         /// Xóa biến thể sản phẩm

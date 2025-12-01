@@ -6,6 +6,7 @@ using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace MINHTAM_Original.Services.Implementations
@@ -48,9 +49,8 @@ namespace MINHTAM_Original.Services.Implementations
             {
                 try
                 {
-                    // Lấy giỏ hàng của user
                     var cart = await _cartService.GetCartAsync(userId);
-                    if (cart == null || cart.Items == null || !cart.Items.Any())
+                    if (cart?.Items == null || !cart.Items.Any())
                     {
                         return new CreateOrderResultDTO
                         {
@@ -59,77 +59,134 @@ namespace MINHTAM_Original.Services.Implementations
                         };
                     }
 
-                    // Tra cứu tên tỉnh/thành và quận/huyện nếu có mã, ưu tiên tên nếu đã là chữ
-                    string cityName = !string.IsNullOrEmpty(request.CityCode) ? LookupCityName(request.CityCode) : request.City;
-                    string districtName = !string.IsNullOrEmpty(request.DistrictCode) ? LookupDistrictName(request.DistrictCode) : request.District;
-                    string wardName = request.Ward; // Nếu có LookupWardName thì xử lý tương tự
-
-                    var order = new Order
+                    var variantIds = cart.Items.Select(i => i.VariantId).Distinct().ToList();
+                    if (!variantIds.Any())
                     {
-                        OrderCode = await GenerateOrderCodeAsync(),
-                        OrderDate = DateTime.Now,
-                        Status = nameof(OrderStatus.Pending),
-                        PaymentMethod = request.PaymentMethod.ToString(),
-                        PaymentStatus = nameof(PaymentStatus.Unpaid),
-                        RecipientName = request.RecipientName,
-                        RecipientPhone = request.RecipientPhone,
-                        ShippingAddress = request.ShippingAddress,
-                        City = cityName,
-                        District = districtName,
-                        Ward = wardName,
-                        CustomerNote = request.CustomerNote,
-                        UserId = userId,
-                        SubTotal = cart.SubTotal,
-                        ShippingFee = cart.ShippingFee,
-                        DiscountAmount = cart.DiscountAmount,
-                        TotalAmount = cart.TotalAmount,
-                        CouponId = cart.AppliedCouponId
-                    };
-
-                    // Thêm chi tiết đơn hàng từ giỏ hàng
-                    foreach (var item in cart.Items)
-                    {
-                        var orderDetail = new OrderDetail
+                        return new CreateOrderResultDTO
                         {
-                            ProductId = item.ProductId,
-                            VariantId = item.VariantId,
-                            ProductName = item.ProductName,
-                            VariantInfo = $"{item.Size} {item.Color}".Trim(),
-                            ProductImage = item.ProductImage,
-                            UnitPrice = item.Price,
-                            Quantity = item.Quantity,
-                            TotalPrice = item.TotalPrice
+                            Success = false,
+                            Message = "Không tìm thấy phiên bản sản phẩm hợp lệ."
                         };
-                        order.OrderDetails.Add(orderDetail);
                     }
 
-                    // Thêm lịch sử trạng thái ban đầu
-                    order.OrderStatusHistories.Add(new OrderStatusHistory
+                    var variantLookup = await _context.ProductVariants
+                        .Include(v => v.Product)
+                        .Where(v => variantIds.Contains(v.VariantId))
+                        .ToDictionaryAsync(v => v.VariantId);
+
+                    foreach (var item in cart.Items)
                     {
-                        OldStatus = OrderStatus.Pending,
-                        NewStatus = OrderStatus.Pending,
-                        Note = "Đơn hàng được tạo",
-                        ChangedDate = DateTime.Now,
-                        ChangedByUserId = userId
+                        if (!variantLookup.TryGetValue(item.VariantId, out var variant))
+                        {
+                            return new CreateOrderResultDTO
+                            {
+                                Success = false,
+                                Message = $"Phiên bản sản phẩm không tồn tại: {item.ProductName}"
+                            };
+                        }
+
+                        if (variant.Stock < item.Quantity)
+                        {
+                            return new CreateOrderResultDTO
+                            {
+                                Success = false,
+                                Message = $"Sản phẩm \"{item.ProductName}\" hiện chỉ còn {variant.Stock} sản phẩm."
+                            };
+                        }
+                    }
+
+                    string cityName = !string.IsNullOrEmpty(request.CityCode) ? LookupCityName(request.CityCode) : request.City;
+                    string districtName = !string.IsNullOrEmpty(request.DistrictCode) ? LookupDistrictName(request.DistrictCode) : request.District;
+                    string wardName = request.Ward;
+
+                    var strategy = _context.Database.CreateExecutionStrategy();
+                    return await strategy.ExecuteAsync(async () =>
+                    {
+                        await using var transaction = await _context.Database.BeginTransactionAsync();
+                        try
+                        {
+                            var order = new Order
+                            {
+                                OrderCode = await GenerateOrderCodeAsync(),
+                                OrderDate = DateTime.Now,
+                                Status = nameof(OrderStatus.Pending),
+                                PaymentMethod = request.PaymentMethod.ToString(),
+                                PaymentStatus = nameof(PaymentStatus.Unpaid),
+                                RecipientName = request.RecipientName,
+                                RecipientPhone = request.RecipientPhone,
+                                ShippingAddress = request.ShippingAddress,
+                                City = cityName,
+                                District = districtName,
+                                Ward = wardName,
+                                CustomerNote = request.CustomerNote,
+                                UserId = userId,
+                                SubTotal = cart.SubTotal,
+                                ShippingFee = cart.ShippingFee,
+                                DiscountAmount = cart.DiscountAmount,
+                                TotalAmount = cart.TotalAmount,
+                                CouponId = cart.AppliedCouponId
+                            };
+
+                            foreach (var item in cart.Items)
+                            {
+                                var detail = new OrderDetail
+                                {
+                                    ProductId = item.ProductId,
+                                    VariantId = item.VariantId,
+                                    ProductName = item.ProductName,
+                                    VariantInfo = $"{item.Size} {item.Color}".Trim(),
+                                    ProductImage = item.ProductImage,
+                                    UnitPrice = item.Price,
+                                    Quantity = item.Quantity,
+                                    TotalPrice = item.TotalPrice
+                                };
+                                order.OrderDetails.Add(detail);
+
+                                if (variantLookup.TryGetValue(item.VariantId, out var variant))
+                                {
+                                    DeductInventoryForVariant(variant, item.Quantity);
+                                }
+                            }
+
+                            order.OrderStatusHistories.Add(new OrderStatusHistory
+                            {
+                                OldStatus = OrderStatus.Pending,
+                                NewStatus = OrderStatus.Pending,
+                                Note = "Đơn hàng được tạo",
+                                ChangedDate = DateTime.Now,
+                                ChangedByUserId = userId
+                            });
+
+                            _context.Orders.Add(order);
+                            await _context.SaveChangesAsync();
+                            await _cartService.ClearCartAsync(userId);
+
+                            await transaction.CommitAsync();
+
+                            return new CreateOrderResultDTO
+                            {
+                                Success = true,
+                                Message = "Đặt hàng thành công!",
+                                OrderId = order.OrderId,
+                                OrderCode = order.OrderCode
+                            };
+                        }
+                        catch (Exception ex)
+                        {
+                            await transaction.RollbackAsync();
+                            _logger.LogError(ex, "Error creating order for user {UserId}", userId);
+                            return new CreateOrderResultDTO
+                            {
+                                Success = false,
+                                Message = $"Có lỗi khi tạo đơn hàng: {ex.Message}",
+                                Errors = new List<string> { ex.ToString() }
+                            };
+                        }
                     });
-
-                    _context.Orders.Add(order);
-                    await _context.SaveChangesAsync();
-
-                    // Xóa giỏ hàng sau khi đặt hàng thành công
-                    await _cartService.ClearCartAsync(userId);
-
-                    return new CreateOrderResultDTO
-                    {
-                        Success = true,
-                        Message = "Đặt hàng thành công!",
-                        OrderId = order.OrderId,
-                        OrderCode = order.OrderCode
-                    };
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error creating order for user {UserId}", userId);
+                    _logger.LogError(ex, "Unexpected error creating order for user {UserId}", userId);
                     return new CreateOrderResultDTO
                     {
                         Success = false,
@@ -469,6 +526,11 @@ namespace MINHTAM_Original.Services.Implementations
                     order.CancelledDate = DateTime.Now;
                     order.CancelReason = cancelReason;
 
+                    if (StatusCountsTowardsSold(currentStatus.Value))
+                    {
+                        AdjustSoldQuantities(order, -1);
+                    }
+
                     if (IsOrderPaid(order))
                     {
                         MarkOrderAsRefunded(order);
@@ -575,6 +637,13 @@ namespace MINHTAM_Original.Services.Implementations
                         default:
                             historyNote = request.AdminNote;
                             break;
+                    }
+
+                    var currentCounts = StatusCountsTowardsSold(currentStatus);
+                    var nextCounts = StatusCountsTowardsSold(request.NewStatus);
+                    if (currentCounts != nextCounts)
+                    {
+                        AdjustSoldQuantities(order, nextCounts ? 1 : -1);
                     }
 
                     if (request.NewStatus != OrderStatus.Cancelled)
@@ -842,7 +911,6 @@ namespace MINHTAM_Original.Services.Implementations
             order.PaymentStatus = nameof(PaymentStatus.Paid);
             order.IsPaid = true;
             order.PaidDate ??= DateTime.Now;
-            AdjustProductSales(order, 1);
         }
 
         private string HandleAdminCancellation(Order order, string? cancelReason, string? adminNote)
@@ -897,12 +965,36 @@ namespace MINHTAM_Original.Services.Implementations
                 }
 
                 detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                detail.ProductVariant.Product.TotalSold = Math.Max(0, detail.ProductVariant.Product.TotalSold - detail.Quantity);
             }
 
-            AdjustProductSales(order, -1);
         }
 
-        private void AdjustProductSales(Order order, int direction)
+        private static void DeductInventoryForVariant(ProductVariant variant, int quantity)
+        {
+            if (variant == null || quantity <= 0)
+            {
+                return;
+            }
+
+            variant.Stock = Math.Max(0, variant.Stock - quantity);
+
+            if (variant.Product == null)
+            {
+                return;
+            }
+
+            variant.Product.TotalStock = Math.Max(0, variant.Product.TotalStock - quantity);
+        }
+
+        private static bool StatusCountsTowardsSold(OrderStatus status)
+        {
+            return status == OrderStatus.Confirmed || status == OrderStatus.Packing ||
+                   status == OrderStatus.Processing || status == OrderStatus.Shipping ||
+                   status == OrderStatus.Delivered;
+        }
+
+        private void AdjustSoldQuantities(Order order, int direction)
         {
             if (direction == 0)
             {
@@ -917,8 +1009,9 @@ namespace MINHTAM_Original.Services.Implementations
                     continue;
                 }
 
-                var updated = product.TotalSold + (direction * detail.Quantity);
-                product.TotalSold = Math.Max(0, updated);
+                var delta = direction * detail.Quantity;
+                var newValue = product.TotalSold + delta;
+                product.TotalSold = Math.Max(0, newValue);
             }
         }
 

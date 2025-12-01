@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities.Authorization;
+using System.Linq;
 
 namespace MINHTAM_Original.Areas.Admin.Controllers
 {
@@ -15,6 +16,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
         private readonly IBrandService _brandService;
         private readonly IFileUploadService _fileUploadService;
         private readonly ILogger<ProductController> _logger;
+        private const string ProductImageFolder = "products";
+        private const string VariantImageFolder = "products/variants";
 
         public ProductController(
             IProductService productService,
@@ -67,7 +70,7 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                     var imageUrls = new List<string>();
                     foreach (var image in images)
                     {
-                        var result = await _fileUploadService.UploadImageAsync(image, "products");
+                        var result = await _fileUploadService.UploadImageAsync(image, ProductImageFolder);
                         if (!string.IsNullOrEmpty(result))
                         {
                             imageUrls.Add(result);
@@ -161,7 +164,7 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 {
                     foreach (var image in newImages)
                     {
-                        var uploadResult = await _fileUploadService.UploadImageAsync(image, "products");
+                        var uploadResult = await _fileUploadService.UploadImageAsync(image, ProductImageFolder);
                         if (!string.IsNullOrEmpty(uploadResult))
                         {
                             // Add image to product via service
@@ -349,22 +352,26 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddVariant(int productId, ProductVariantRequestDTO model)
+        public async Task<IActionResult> AddVariant(int productId, [FromForm] ProductVariantRequestDTO model, IFormFile? variantImage)
         {
             if (!ModelState.IsValid)
             {
-                return Json(new { success = false, message = "Dữ liệu không hợp lệ" });
+                var error = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
+                return Json(new { success = false, message = error ?? "Dữ liệu không hợp lệ" });
             }
 
             try
             {
-                var result = await _productService.AddProductVariantAsync(
-                    productId,
-                    model.Size,
-                    model.Color,
-                    model.Stock,
-                    model.SKU
-                );
+                if (variantImage != null)
+                {
+                    var uploadResult = await _fileUploadService.UploadImageAsync(variantImage, VariantImageFolder);
+                    if (!string.IsNullOrEmpty(uploadResult))
+                    {
+                        model.ImageUrl = uploadResult;
+                    }
+                }
+
+                var result = await _productService.AddProductVariantAsync(productId, model);
 
                 if (result)
                 {
@@ -382,21 +389,39 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateVariant(int variantId, ProductVariantRequestDTO model)
+        public async Task<IActionResult> UpdateVariant(int variantId, [FromForm] ProductVariantRequestDTO model, IFormFile? variantImage, bool removeImage = false, string? existingImageUrl = null)
         {
             if (!ModelState.IsValid)
             {
-                return Json(new { success = false, message = "Dữ liệu không hợp lệ" });
+                var error = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
+                return Json(new { success = false, message = error ?? "Dữ liệu không hợp lệ" });
             }
 
             try
             {
-                var result = await _productService.UpdateProductVariantAsync(
-                    variantId,
-                    model.Size,
-                    model.Color,
-                    model.Stock
-                );
+                if (variantImage != null)
+                {
+                    if (!string.IsNullOrEmpty(existingImageUrl))
+                    {
+                        await _fileUploadService.DeleteFileAsync(existingImageUrl);
+                    }
+
+                    var uploadResult = await _fileUploadService.UploadImageAsync(variantImage, VariantImageFolder);
+                    if (!string.IsNullOrEmpty(uploadResult))
+                    {
+                        model.ImageUrl = uploadResult;
+                    }
+                }
+                else if (removeImage)
+                {
+                    if (!string.IsNullOrEmpty(existingImageUrl))
+                    {
+                        await _fileUploadService.DeleteFileAsync(existingImageUrl);
+                    }
+                    model.ImageUrl = string.Empty; // signal removal
+                }
+
+                var result = await _productService.UpdateProductVariantAsync(variantId, model);
 
                 if (result)
                 {
@@ -507,7 +532,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                             color = v.Color,
                             colorCode = v.ColorCode,
                             stock = v.Stock,
-                            additionalPrice = v.AdditionalPrice
+                            additionalPrice = v.AdditionalPrice,
+                            imageUrl = v.ImageUrl
                         })
                     }
                 });
@@ -568,7 +594,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                     stock = v.Stock,
                     additionalPrice = v.AdditionalPrice,
                     sku = v.SKU,
-                    isActive = v.IsActive
+                    isActive = v.IsActive,
+                    imageUrl = v.ImageUrl
                 });
 
                 return Json(new { success = true, message = "Tải biến thể thành công", data = variants });
@@ -622,7 +649,7 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 int added = 0;
                 foreach (var image in images)
                 {
-                    var uploadResult = await _fileUploadService.UploadImageAsync(image, "products");
+                    var uploadResult = await _fileUploadService.UploadImageAsync(image, ProductImageFolder);
                     if (!string.IsNullOrEmpty(uploadResult))
                     {
                         await _productService.AddProductImageAsync(id, uploadResult, false);

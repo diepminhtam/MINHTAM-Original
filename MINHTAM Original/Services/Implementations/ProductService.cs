@@ -5,6 +5,7 @@ using MINHTAM_Original.Models.Entities;
 using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities.Extensions;
+using System.Linq;
 
 namespace MINHTAM_Original.Services.Implementations
 {
@@ -89,7 +90,9 @@ namespace MINHTAM_Original.Services.Implementations
                                "/images/no-image.svg",
                     Price = p.BasePrice,
                     DiscountPrice = p.SalePrice,
-                    TotalStock = p.TotalStock,
+                    TotalStock = p.ProductVariants
+                        .Where(v => v.IsActive)
+                        .Sum(v => (int?)v.Stock) ?? 0,
                     SoldCount = p.TotalSold,
                     AverageRating = p.Reviews.Any(r => r.IsApproved) 
                         ? p.Reviews.Where(r => r.IsApproved).Average(r => (double)r.Rating) 
@@ -303,6 +306,10 @@ namespace MINHTAM_Original.Services.Implementations
             // Add variants
             foreach (var variantDto in request.Variants)
             {
+                var variantSku = string.IsNullOrWhiteSpace(variantDto.SKU)
+                    ? $"{product.SKU}-{variantDto.Size}-{variantDto.Color}"
+                    : variantDto.SKU.Trim();
+
                 var variant = new ProductVariant
                 {
                     ProductId = product.ProductId,
@@ -311,7 +318,7 @@ namespace MINHTAM_Original.Services.Implementations
                     ColorCode = variantDto.ColorCode,
                     Stock = variantDto.Stock,
                     AdditionalPrice = variantDto.AdditionalPrice,
-                    SKU = variantDto.SKU,
+                    SKU = variantSku,
                     ImageUrl = variantDto.ImageUrl,
                     IsActive = variantDto.IsActive,
                     CreatedDate = DateTime.Now
@@ -508,14 +515,25 @@ namespace MINHTAM_Original.Services.Implementations
             if (product == null) return false;
 
             var displayOrder = product.ProductImages.Any() ? product.ProductImages.Max(i => i.DisplayOrder) + 1 : 1;
-
-            product.ProductImages.Add(new ProductImage
+            var newImage = new ProductImage
             {
                 ProductId = productId,
                 ImageUrl = imageUrl,
                 IsMain = isMainImage,
                 DisplayOrder = displayOrder
-            });
+            };
+
+            // Ensure there is always exactly one main image
+            if (isMainImage || !product.ProductImages.Any(i => i.IsMain))
+            {
+                foreach (var existing in product.ProductImages)
+                {
+                    existing.IsMain = false;
+                }
+                newImage.IsMain = true;
+            }
+
+            product.ProductImages.Add(newImage);
 
             await _context.SaveChangesAsync();
             return true;
@@ -523,7 +541,9 @@ namespace MINHTAM_Original.Services.Implementations
 
         public async Task<bool> DeleteProductImageAsync(int imageId)
         {
-            var image = await _context.ProductImages.FindAsync(imageId);
+            var image = await _context.ProductImages
+                .Include(pi => pi.Product)
+                .FirstOrDefaultAsync(pi => pi.ImageId == imageId);
             if (image == null) return false;
 
             // Xóa file vật lý trong thư mục wwwroot
@@ -532,8 +552,19 @@ namespace MINHTAM_Original.Services.Implementations
                 await _fileUploadService.DeleteFileAsync(image.ImageUrl);
             }
 
+            var remainingImages = await _context.ProductImages
+                .Where(pi => pi.ProductId == image.ProductId && pi.ImageId != imageId)
+                .OrderBy(pi => pi.DisplayOrder)
+                .ToListAsync();
+
             // Xóa record trong database
             _context.ProductImages.Remove(image);
+
+            if (image.IsMain && remainingImages.Any())
+            {
+                remainingImages.First().IsMain = true;
+            }
+
             await _context.SaveChangesAsync();
             return true;
         }
@@ -552,37 +583,71 @@ namespace MINHTAM_Original.Services.Implementations
             return true;
         }
 
-        public async Task<bool> AddProductVariantAsync(int productId, string size, string color, int stock, string? sku = null)
+        public async Task<bool> AddProductVariantAsync(int productId, ProductVariantRequestDTO variantDto)
         {
-            var product = await _context.Products.FindAsync(productId);
+            var product = await _context.Products
+                .Include(p => p.ProductVariants)
+                .FirstOrDefaultAsync(p => p.ProductId == productId);
+
             if (product == null) return false;
+
+            var sku = string.IsNullOrWhiteSpace(variantDto.SKU)
+                ? $"{product.SKU}-{variantDto.Size}-{variantDto.Color}"
+                : variantDto.SKU.Trim();
 
             var variant = new ProductVariant
             {
                 ProductId = productId,
-                Size = size,
-                Color = color,
-                Stock = stock,
-                SKU = sku ?? $"{product.SKU}-{size}-{color}",
-                IsActive = true
+                Size = variantDto.Size,
+                Color = variantDto.Color,
+                ColorCode = variantDto.ColorCode,
+                Stock = variantDto.Stock,
+                AdditionalPrice = variantDto.AdditionalPrice,
+                SKU = sku,
+                ImageUrl = variantDto.ImageUrl,
+                IsActive = variantDto.IsActive,
+                CreatedDate = DateTime.Now
             };
 
-            _context.ProductVariants.Add(variant);
-            product.TotalStock = await _context.ProductVariants.Where(v => v.ProductId == productId).SumAsync(v => v.Stock) + stock;
+            product.ProductVariants.Add(variant);
+            product.TotalStock = product.ProductVariants.Sum(v => v.Stock);
+
             await _context.SaveChangesAsync();
             return true;
         }
 
-        public async Task<bool> UpdateProductVariantAsync(int variantId, string size, string color, int stock)
+        public async Task<bool> UpdateProductVariantAsync(int variantId, ProductVariantRequestDTO variantDto)
         {
-            var variant = await _context.ProductVariants.Include(v => v.Product).FirstOrDefaultAsync(v => v.VariantId == variantId);
+            var variant = await _context.ProductVariants
+                .Include(v => v.Product)
+                .FirstOrDefaultAsync(v => v.VariantId == variantId);
+
             if (variant == null) return false;
 
-            variant.Size = size;
-            variant.Color = color;
-            variant.Stock = stock;
+            variant.Size = variantDto.Size;
+            variant.Color = variantDto.Color;
+            variant.ColorCode = variantDto.ColorCode;
+            variant.Stock = variantDto.Stock;
+            variant.AdditionalPrice = variantDto.AdditionalPrice;
+            variant.IsActive = variantDto.IsActive;
+            variant.UpdatedDate = DateTime.Now;
 
-            variant.Product.TotalStock = await _context.ProductVariants.Where(v => v.ProductId == variant.ProductId).SumAsync(v => v.Stock);
+            if (!string.IsNullOrWhiteSpace(variantDto.SKU))
+            {
+                variant.SKU = variantDto.SKU.Trim();
+            }
+
+            if (variantDto.ImageUrl != null)
+            {
+                variant.ImageUrl = string.IsNullOrWhiteSpace(variantDto.ImageUrl)
+                    ? null
+                    : variantDto.ImageUrl;
+            }
+
+            variant.Product.TotalStock = await _context.ProductVariants
+                .Where(v => v.ProductId == variant.ProductId)
+                .SumAsync(v => v.Stock);
+
             await _context.SaveChangesAsync();
             return true;
         }

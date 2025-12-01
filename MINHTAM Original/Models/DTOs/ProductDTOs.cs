@@ -88,9 +88,8 @@ namespace MINHTAM_Original.Models.DTOs
 
         public decimal AdditionalPrice { get; set; }
 
-        [Required]
         [MaxLength(100)]
-        public string SKU { get; set; } = string.Empty;
+        public string? SKU { get; set; }
 
         public string? ImageUrl { get; set; }
 
