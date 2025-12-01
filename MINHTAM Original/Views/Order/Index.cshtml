@@ -2,6 +2,20 @@
 
 @{
     ViewData["Title"] = "Đơn Hàng Của Tôi";
+    var statusFilter = (ViewBag.StatusFilter as string) ?? "All";
+    var filterOptions = new List<(string Key, string Label, string Icon)>
+    {
+        ("All", "Tất cả", "fas fa-layer-group"),
+        ("Pending", "Chờ xác nhận", "fas fa-hourglass-half"),
+        ("Confirmed", "Đã xác nhận", "fas fa-check-double"),
+        ("Packing", "Đang đóng gói", "fas fa-box-open"),
+        ("Processing", "Đang xử lý", "fas fa-cogs"),
+        ("Shipping", "Đang giao", "fas fa-shipping-fast"),
+        ("Delivered", "Đã giao", "fas fa-box"),
+        ("Cancelled", "Đã hủy", "fas fa-times-circle"),
+        ("Returned", "Trả hàng", "fas fa-undo"),
+        ("Refunded", "Hoàn tiền", "fas fa-hand-holding-usd")
+    };
 }
 
 <style>
@@ -19,20 +33,36 @@
         width: 72px; height: 72px; object-fit: cover; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         border: 2px solid #f3f3f3;
     }
-    .order-status-badge {
-        font-size: 0.95rem; font-weight: 600; padding: 0.4em 1em; border-radius: 1em; letter-spacing: 0.5px;
-        display: inline-flex; align-items: center; gap: 0.5em;
-    }
-    .order-status-badge.pending { background: #fff3cd; color: #856404; border: 1px solid #ffe69c; }
-    .order-status-badge.confirmed { background: #cfe2ff; color: #084298; border: 1px solid #b6d4fe; }
-    .order-status-badge.packing { background: #f0e6ff; color: #6f42c1; border: 1px solid #d6c8f7; }
-    .order-status-badge.processing { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
-    .order-status-badge.shipping { background: #cff4fc; color: #055160; border: 1px solid #b6effb; }
-    .order-status-badge.delivered { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
-    .order-status-badge.cancelled { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
-    .order-status-badge.returned { background: #e2e3e5; color: #6c757d; border: 1px solid #ced4da; }
-    .order-status-badge.refunded { background: #e9ecef; color: #212529; border: 1px solid #adb5bd; }
     .order-action-btn { min-width: 110px; margin-bottom: 0.3em; }
+    .order-filter-tabs {
+        background: #fff;
+        border-radius: 999px;
+        box-shadow: inset 0 1px 2px rgba(15,23,42,0.08);
+        padding: 0.35rem 0.4rem;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        gap: 0.25rem;
+    }
+    .order-filter-tabs .nav-link {
+        border-radius: 999px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.9rem;
+        color: #475569;
+        border: 1px solid transparent;
+    }
+    .order-filter-tabs .nav-link i { font-size: 0.9rem; }
+    .order-filter-tabs .nav-link.active {
+        background: linear-gradient(120deg, #2563eb, #7c3aed);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(37,99,235,0.2);
+    }
+    .order-filter-tabs::-webkit-scrollbar { height: 5px; }
+    .order-filter-tabs::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 999px; }
 </style>
 
 <div class="container my-5">
@@ -41,35 +71,20 @@
     </h2>
 
     <!-- Filter Tabs -->
-            <a class="nav-link @(ViewBag.StatusFilter == "Shipping" ? "active" : "")" 
-               asp-action="Index" asp-route-status="Shipping">
-                Đang Giao
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(ViewBag.StatusFilter == "Delivered" ? "active" : "")" 
-               asp-action="Index" asp-route-status="Delivered">
-                Đã Giao
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(ViewBag.StatusFilter == "Cancelled" ? "active" : "")" 
-               asp-action="Index" asp-route-status="Cancelled">
-                Đã Hủy
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(ViewBag.StatusFilter == "Returned" ? "active" : "")" 
-               asp-action="Index" asp-route-status="Returned">
-                Trả Hàng
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(ViewBag.StatusFilter == "Refunded" ? "active" : "")" 
-               asp-action="Index" asp-route-status="Refunded">
-                Đã Hoàn Tiền
-            </a>
-        </li>
+    <ul class="nav nav-pills order-filter-tabs mb-4">
+        @foreach (var filter in filterOptions)
+        {
+            var isActive = filter.Key == "All"
+                ? string.IsNullOrWhiteSpace(statusFilter) || statusFilter.Equals("All", StringComparison.OrdinalIgnoreCase)
+                : statusFilter.Equals(filter.Key, StringComparison.OrdinalIgnoreCase);
+            <li class="nav-item">
+                <a class="nav-link @(isActive ? "active" : string.Empty)"
+                   asp-action="Index"
+                   asp-route-status="@(filter.Key == "All" ? null : filter.Key)">
+                    <i class="@filter.Icon"></i> @filter.Label
+                </a>
+            </li>
+        }
     </ul>
 
     <!-- Orders List -->
@@ -88,40 +103,6 @@
     {
         @foreach (var order in Model.Orders)
         {
-            var statusHtml = "";
-            switch (order.Status)
-            {
-                case "Pending":
-                    statusHtml = "<i class='fas fa-hourglass-half'></i> Chờ xác nhận";
-                    break;
-                case "Confirmed":
-                    statusHtml = "<i class='fas fa-check-circle'></i> Đã xác nhận";
-                    break;
-                case "Packing":
-                    statusHtml = "<i class='fas fa-box-open'></i> Đang đóng gói";
-                    break;
-                case "Processing":
-                    statusHtml = "<i class='fas fa-cogs'></i> Đang xử lý";
-                    break;
-                case "Shipping":
-                    statusHtml = "<i class='fas fa-shipping-fast'></i> Đang giao hàng";
-                    break;
-                case "Delivered":
-                    statusHtml = "<i class='fas fa-box'></i> Đã giao hàng";
-                    break;
-                case "Cancelled":
-                    statusHtml = "<i class='fas fa-times-circle'></i> Đã hủy";
-                    break;
-                case "Returned":
-                    statusHtml = "<i class='fas fa-undo'></i> Trả hàng";
-                    break;
-                case "Refunded":
-                    statusHtml = "<i class='fas fa-money-bill-wave'></i> Đã hoàn tiền";
-                    break;
-                default:
-                    statusHtml = order.Status;
-                    break;
-            }
         <div class="card order-card mb-4">
             <div class="card-body pb-2">
                 <div class="row align-items-center mb-2">
@@ -135,9 +116,7 @@
                     </div>
                     <div class="col-12 col-md-3 mb-2 mb-md-0">
                         <span class="text-muted"><i class="fas fa-info-circle"></i> Trạng Thái:</span>
-                        <span class="order-status-badge @order.Status.ToLower()">
-                            @Html.Raw(statusHtml)
-                        </span>
+                        @await Html.PartialAsync("_OrderStatus", order.Status)
                     </div>
                     <div class="col-12 col-md-3 text-md-end">
                         <span class="text-muted"><i class="fas fa-money-bill-wave"></i> Tổng Tiền:</span>

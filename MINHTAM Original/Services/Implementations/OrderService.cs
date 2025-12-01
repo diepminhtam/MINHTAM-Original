@@ -166,6 +166,7 @@ namespace MINHTAM_Original.Services.Implementations
         {
             var order = await _context.Orders
                 .Include(o => o.OrderDetails)
+                .Include(o => o.OrderStatusHistories)
                 .Include(o => o.User)
                 .Include(o => o.Coupon)
                 .Where(o => o.OrderId == orderId && o.UserId == userId)
@@ -188,6 +189,10 @@ namespace MINHTAM_Original.Services.Implementations
                 PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
                 PaymentStatus = paymentStatusEnum.ToString(),
                 PaymentStatusDisplay = EnumMapper.GetDisplayName(paymentStatusEnum),
+                ConfirmedDate = order.ConfirmedDate,
+                ShippedDate = order.ShippedDate,
+                DeliveredDate = order.DeliveredDate,
+                CancelledDate = order.CancelledDate,
                 RecipientName = order.RecipientName,
                 RecipientPhone = order.RecipientPhone,
                 ShippingAddress = order.ShippingAddress,
@@ -235,7 +240,19 @@ namespace MINHTAM_Original.Services.Implementations
                     UnitPrice = od.UnitPrice,
                     Quantity = od.Quantity,
                     TotalPrice = od.TotalPrice
-                }).ToList()
+                }).ToList(),
+                StatusHistory = order.OrderStatusHistories
+                    .OrderByDescending(h => h.ChangedDate)
+                    .Select(history => new OrderStatusHistoryDTO
+                    {
+                        HistoryId = history.HistoryId,
+                        OldStatus = history.OldStatus.ToString(),
+                        NewStatus = history.NewStatus.ToString(),
+                        Note = history.Note,
+                        ChangedDate = history.ChangedDate,
+                        ChangedByUserId = history.ChangedByUserId
+                    })
+                    .ToList()
             };
         }
 
@@ -821,10 +838,11 @@ namespace MINHTAM_Original.Services.Implementations
 
         private void ApplyDeliveredState(Order order)
         {
-            order.DeliveredDate = DateTime.Now;
+            order.DeliveredDate ??= DateTime.Now;
             order.PaymentStatus = nameof(PaymentStatus.Paid);
             order.IsPaid = true;
             order.PaidDate ??= DateTime.Now;
+            AdjustProductSales(order, 1);
         }
 
         private string HandleAdminCancellation(Order order, string? cancelReason, string? adminNote)
@@ -879,7 +897,28 @@ namespace MINHTAM_Original.Services.Implementations
                 }
 
                 detail.ProductVariant.Product.TotalStock += detail.Quantity;
-                detail.ProductVariant.Product.TotalSold = Math.Max(0, detail.ProductVariant.Product.TotalSold - detail.Quantity);
+            }
+
+            AdjustProductSales(order, -1);
+        }
+
+        private void AdjustProductSales(Order order, int direction)
+        {
+            if (direction == 0)
+            {
+                return;
+            }
+
+            foreach (var detail in order.OrderDetails)
+            {
+                var product = detail.ProductVariant?.Product ?? detail.Product;
+                if (product == null)
+                {
+                    continue;
+                }
+
+                var updated = product.TotalSold + (direction * detail.Quantity);
+                product.TotalSold = Math.Max(0, updated);
             }
         }
 

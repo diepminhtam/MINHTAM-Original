@@ -59,8 +59,10 @@ namespace MINHTAM_Original.Controllers
                 TotalOrders = pagedOrders.TotalItems,
                 CurrentPage = pagedOrders.CurrentPage,
                 PageSize = pagedOrders.PageSize,
-                // Có thể set StatusFilter nếu cần
+                StatusFilter = filter.Status
             };
+
+            ViewBag.StatusFilter = filter.Status?.ToString() ?? "All";
 
             return View(viewModel);
         }

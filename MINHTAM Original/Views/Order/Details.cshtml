@@ -26,36 +26,7 @@
                             <div class="text-muted small"><i class="fas fa-calendar-alt"></i> Đặt ngày: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
                         </div>
                         <div>
-                            @{
-                                var statusHtml = "";
-                                switch (Model.Status)
-                                {
-                                    case "Pending":
-                                        statusHtml = "<i class='fas fa-hourglass-half'></i> Chờ xác nhận";
-                                        break;
-                                    case "Confirmed":
-                                        statusHtml = "<i class='fas fa-check-circle'></i> Đã xác nhận";
-                                        break;
-                                    case "Processing":
-                                        statusHtml = "<i class='fas fa-cogs'></i> Đang xử lý";
-                                        break;
-                                    case "Shipping":
-                                        statusHtml = "<i class='fas fa-shipping-fast'></i> Đang giao hàng";
-                                        break;
-                                    case "Delivered":
-                                        statusHtml = "<i class='fas fa-box'></i> Đã giao hàng";
-                                        break;
-                                    case "Cancelled":
-                                        statusHtml = "<i class='fas fa-times-circle'></i> Đã hủy";
-                                        break;
-                                    default:
-                                        statusHtml = Model.Status;
-                                        break;
-                                }
-                            }
-                            <span class="order-status-badge @Model.Status.ToLower()">
-                                @Html.Raw(statusHtml)
-                            </span>
+                            @await Html.PartialAsync("_OrderStatus", Model.Status)
                         </div>
                     </div>
                     @{ 
@@ -97,7 +68,7 @@
                                 </div>
                                 <div class="timeline-content">
                                     <h6 class="mb-1">
-                                        @await Html.PartialAsync("_OrderStatus", history.NewStatus)
+                                        @await Html.PartialAsync("_OrderStatus", history.NewStatus.ToString())
                                     </h6>
                                     <p class="text-muted small mb-0">
                                         <i class="fas fa-clock"></i> @history.ChangedDate.ToString("dd/MM/yyyy HH:mm")
@@ -331,16 +302,14 @@
             border-radius: 18px;
             background: linear-gradient(90deg, #f8fafc 60%, #e3f0ff 100%);
         }
-        .order-status-badge {
-            font-size: 1rem; font-weight: 600; padding: 0.5em 1.2em; border-radius: 1em; letter-spacing: 0.5px;
-            display: inline-flex; align-items: center; gap: 0.5em;
+        .order-header .order-status-chip {
+            font-size: 1rem;
+            box-shadow: 0 6px 18px rgba(13,110,253,0.15);
         }
-        .order-status-badge.pending { background: #fff3cd; color: #856404; border: 1px solid #ffe69c; }
-        .order-status-badge.confirmed { background: #cfe2ff; color: #084298; border: 1px solid #b6d4fe; }
-        .order-status-badge.processing { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
-        .order-status-badge.shipping { background: #cff4fc; color: #055160; border: 1px solid #b6effb; }
-        .order-status-badge.delivered { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
-        .order-status-badge.cancelled { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+        .timeline .order-status-chip {
+            font-size: 0.85rem;
+            padding: 0.3rem 0.8rem;
+        }
         .order-item-card { border-radius: 14px; background: #fff; border: 1px solid #e3e3e3; transition: box-shadow 0.2s; }
         .order-item-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .order-item-img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 2px solid #f3f3f3; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
