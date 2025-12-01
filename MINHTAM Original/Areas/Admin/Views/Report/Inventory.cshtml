@@ -1,0 +1,255 @@
+@{
+    ViewData["Title"] = "Báo cáo Tồn kho";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-boxes text-info"></i> Báo cáo Tồn kho</h2>
+        <div>
+            <button class="btn btn-success" onclick="exportExcel()">
+                <i class="fas fa-file-excel me-2"></i>Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tổng sản phẩm</h6>
+                            <h3 class="mb-0 text-primary">0</h3>
+                        </div>
+                        <div class="fs-1 text-primary">
+                            <i class="fas fa-box"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Hết hàng</h6>
+                            <h3 class="mb-0 text-danger">0</h3>
+                        </div>
+                        <div class="fs-1 text-danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Sắp hết (< 10)</h6>
+                            <h3 class="mb-0 text-warning">0</h3>
+                        </div>
+                        <div class="fs-1 text-warning">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Giá trị tồn kho</h6>
+                            <h3 class="mb-0 text-success">0đ</h3>
+                        </div>
+                        <div class="fs-1 text-success">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Inventory" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Lọc theo</label>
+                    <select name="filter" class="form-select">
+                        <option value="all" selected="@(ViewBag.Filter == "all")">Tất cả</option>
+                        <option value="outOfStock" selected="@(ViewBag.Filter == "outOfStock")">Hết hàng</option>
+                        <option value="lowStock" selected="@(ViewBag.Filter == "lowStock")">Sắp hết (< 10)</option>
+                        <option value="inStock" selected="@(ViewBag.Filter == "inStock")">Còn hàng</option>
+                        <option value="overStock" selected="@(ViewBag.Filter == "overStock")">Tồn kho nhiều (> 100)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Danh mục</label>
+                    <select name="categoryId" class="form-select">
+                        <option value="">Tất cả</option>
+                        @* TODO: Load categories from ViewBag *@
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Thương hiệu</label>
+                    <select name="brandId" class="form-select">
+                        <option value="">Tất cả</option>
+                        @* TODO: Load brands from ViewBag *@
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inventory Chart -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Phân bố Tồn kho</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <canvas id="inventoryStatusChart"></canvas>
+                </div>
+                <div class="col-md-6">
+                    <canvas id="inventoryValueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Chi tiết Tồn kho</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 100px;">Hình ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th>SKU</th>
+                            <th>Danh mục</th>
+                            <th>Tồn kho</th>
+                            <th>Đã bán</th>
+                            <th>Giá nhập</th>
+                            <th>Giá bán</th>
+                            <th>Giá trị tồn</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="10" class="text-center py-5">
+                                <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Inventory Status Chart (Pie)
+        const statusCtx = document.getElementById('inventoryStatusChart').getContext('2d');
+        const statusChart = new Chart(statusCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Hết hàng', 'Sắp hết', 'Còn hàng', 'Tồn nhiều'],
+                datasets: [{
+                    label: 'Số lượng',
+                    data: [0, 0, 0, 0], // TODO: Load from server
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.8)',
+                        'rgba(255, 206, 86, 0.8)',
+                        'rgba(75, 192, 192, 0.8)',
+                        'rgba(54, 162, 235, 0.8)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Trạng thái Tồn kho'
+                    }
+                }
+            }
+        });
+
+        // Inventory Value Chart (Doughnut)
+        const valueCtx = document.getElementById('inventoryValueChart').getContext('2d');
+        const valueChart = new Chart(valueCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [], // TODO: Category names from server
+                datasets: [{
+                    label: 'Giá trị',
+                    data: [], // TODO: Load from server
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.8)',
+                        'rgba(54, 162, 235, 0.8)',
+                        'rgba(255, 206, 86, 0.8)',
+                        'rgba(75, 192, 192, 0.8)',
+                        'rgba(153, 102, 255, 0.8)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Giá trị Tồn kho theo Danh mục'
+                    }
+                }
+            }
+        });
+
+        function exportExcel() {
+            const filter = document.querySelector('select[name="filter"]').value;
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportInventoryExcel", "Report", new { area = "Admin" })';
+            
+            const filterInput = document.createElement('input');
+            filterInput.type = 'hidden';
+            filterInput.name = 'filter';
+            filterInput.value = filter;
+            form.appendChild(filterInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

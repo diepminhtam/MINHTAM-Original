@@ -1,0 +1,426 @@
+@model MINHTAM_Original.Models.DTOs.ProductDetailDTO
+
+@{
+    ViewData["Title"] = Model.ProductName;
+}
+
+<div class="container my-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.ProductName</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-lg mb-4 p-3 bg-white rounded-4">
+                <div class="position-relative">
+                    <img id="mainImage" src="@(Model.Images?.FirstOrDefault()?.ImageUrl ?? "/images/no-image.png")" alt="@Model.ProductName" class="img-fluid w-100 rounded-4 product-detail-main-img" style="max-height: 440px; object-fit: cover; background: #f3f4f6;">
+                    <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-2">
+                        @if (Model.IsNew)
+                        {
+                            <span class="badge bg-success shadow">Mới</span>
+                        }
+                        @if (Model.IsFeatured)
+                        {
+                            <span class="badge bg-warning text-dark shadow">Nổi Bật</span>
+                        }
+                        @if (Model.DiscountPercent > 0)
+                        {
+                            <span class="badge bg-danger shadow">-@Model.DiscountPercent%</span>
+                        }
+                    </div>
+                </div>
+                @if (Model.Images != null && Model.Images.Count > 1)
+                {
+                    <div class="d-flex gap-2 mt-3 justify-content-center">
+                        @for (int i = 0; i < Model.Images.Count; i++)
+                        {
+                            <img src="@Model.Images[i].ImageUrl" alt="@Model.Images[i].AltText" class="img-thumbnail product-thumb-img" style="width: 70px; height: 70px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 2px solid #e2e8f0; transition: border 0.2s;" onclick="changeMainImage('@Model.Images[i].ImageUrl')">
+                        }
+                    </div>
+                }
+            </div>
+            <style>
+                .product-detail-main-img { transition: box-shadow 0.3s, transform 0.3s; }
+                .product-detail-main-img:hover { box-shadow: 0 8px 32px rgba(59,130,246,0.18); transform: scale(1.03); }
+                .product-thumb-img:hover { border: 2px solid #3b82f6; }
+            </style>
+        </div>
+
+        <!-- Product Info -->
+        <div class="col-lg-6">
+            <h1 class="mb-3 fw-bold" style="font-family: 'Playfair Display', serif; font-size: 2.3rem; color: #2d3748; line-height: 1.2;">@Model.ProductName</h1>
+
+            <!-- Rating -->
+            @if (Model.TotalReviews > 0)
+            {
+                <!-- Rating -->
+                <div class="d-flex align-items-center mb-3">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        if (i <= Model.AverageRating)
+                        {
+                            <i class="fas fa-star text-warning"></i>
+                        }
+                        else if (i - 0.5 <= Model.AverageRating)
+                        {
+                            <i class="fas fa-star-half-alt text-warning"></i>
+                        }
+                        else
+                        {
+                            <i class="far fa-star text-warning"></i>
+                        }
+                    }
+                    <span class="ms-2 text-muted">(@Model.TotalReviews đánh giá)</span>
+                </div>
+            }
+
+            <!-- Price -->
+            <div class="mb-4" style="font-family: 'Montserrat', sans-serif;">
+                @{
+                    decimal? salePrice = Model.SalePrice;
+                    decimal basePrice = Model.BasePrice;
+                }
+                @if (salePrice.HasValue && salePrice < basePrice)
+                {
+                    <h2 class="text-danger mb-0 fw-bold" style="font-size: 2.3rem;">@salePrice.Value.ToString("N0")₫</h2>
+                    <div>
+                        <span class="text-decoration-line-through text-muted" style="font-size: 1.1rem;">@basePrice.ToString("N0")₫</span>
+                        <span class="badge bg-danger ms-2" style="font-size: 0.95rem; font-weight: 600;">-@Model.DiscountPercent%</span>
+                    </div>
+                }
+                else
+                {
+                    <h2 class="text-dark mb-0 fw-bold" style="font-size: 2.3rem;">@basePrice.ToString("N0")₫</h2>
+                }
+            </div>
+
+            <!-- Short Description -->
+            @if (!string.IsNullOrEmpty(Model.ShortDescription))
+            {
+                <div class="alert alert-info bg-opacity-25 border-0 mb-4" style="font-family: 'Montserrat', sans-serif; font-size: 1.08rem; color: #2563eb;">
+                    <i class="fas fa-info-circle me-2"></i>@Model.ShortDescription
+                </div>
+            }
+
+            <!-- Variant Selection -->
+            @if (Model.Variants != null && Model.Variants.Any())
+            {
+                <form asp-controller="Cart" asp-action="AddToCart" method="post" id="addToCartForm">
+                    @Html.AntiForgeryToken()
+                    
+                    <!-- Size Selection -->
+                    @{
+                        var sizes = Model.Variants.Select(v => v.Size).Distinct().ToList();
+                    }
+                    @if (sizes.Any())
+                    {
+                        <div class="mb-4">
+                            <label class="form-label fw-bold" style="font-family: 'Montserrat', sans-serif; font-size: 1rem; color: #2d3748;">Kích thước:</label>
+                            <div class="d-flex gap-2 flex-wrap" role="group" id="sizeGroup">
+                                @foreach (var size in sizes)
+                                {
+                                    <input type="radio" class="btn-check" name="selectedSize" id="size_@size" value="@size" autocomplete="off">
+                                    <label class="btn btn-outline-primary" for="size_@size" style="min-width: 60px; font-family: 'Montserrat', sans-serif; font-weight: 600; border-radius: 8px; padding: 0.5rem 1rem; transition: all 0.3s ease;">@size</label>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Color Selection -->
+                    <div class="mb-4" id="colorSection" style="display: none;">
+                        <label class="form-label fw-bold" style="font-family: 'Montserrat', sans-serif; font-size: 1rem; color: #2d3748;">Màu sắc:</label>
+                        <div class="d-flex gap-3 flex-wrap align-items-center" role="group" id="colorGroup"></div>
+                    </div>
+
+                    <!-- Stock Info -->
+                    <div class="mb-3" style="font-family: 'Montserrat', sans-serif;">
+                        <span class="fw-bold" style="color: #2d3748;">Tình trạng: </span>
+                        <span id="stockStatus" class="text-muted">Vui lòng chọn kích thước</span>
+                        <span class="badge bg-secondary ms-2">Đã bán: @Model.TotalSold</span>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" style="font-family: 'Montserrat', sans-serif; font-size: 1rem; color: #2d3748;">Số lượng:</label>
+                        <div class="input-group" style="max-width: 150px;">
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(-1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" class="form-control text-center" id="quantity" name="quantity" value="1" min="1" max="999">
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="variantId" id="variantId">
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm" id="addToCartBtn" disabled style="font-size: 1.15rem;">
+                            <i class="fas fa-shopping-cart"></i> Thêm Vào Giỏ Hàng
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-lg fw-bold shadow-sm" style="font-size: 1.15rem;">
+                            <i class="fas fa-heart"></i> Yêu Thích
+                        </button>
+                    </div>
+                </form>
+            }
+
+            <!-- Product Meta -->
+            <hr class="my-4">
+            <div class="row g-3" style="font-family: 'Montserrat', sans-serif;">
+                <div class="col-6 col-md-4 mb-2">
+                    <div class="bg-light rounded-3 p-3 h-100">
+                        <small class="text-muted" style="font-size: 0.92rem;"><i class="fas fa-barcode me-1"></i> SKU:</small><br>
+                        <span class="fw-bold" style="color: #2d3748;">@Model.SKU</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 mb-2">
+                    <div class="bg-light rounded-3 p-3 h-100">
+                        <small class="text-muted" style="font-size: 0.92rem;"><i class="fas fa-list me-1"></i> Danh mục:</small><br>
+                        <span class="fw-bold" style="color: #2d3748;">@Model.CategoryName</span>
+                    </div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.BrandName))
+                {
+                    <div class="col-6 col-md-4 mb-2">
+                        <div class="bg-light rounded-3 p-3 h-100">
+                            <small class="text-muted" style="font-size: 0.92rem;"><i class="fas fa-industry me-1"></i> Thương hiệu:</small><br>
+                            <span class="fw-bold" style="color: #2d3748;">@Model.BrandName</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Description & Reviews -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="productTab" role="tablist" style="font-family: 'Montserrat', sans-serif;">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button" style="font-weight: 600; font-size: 1rem;">
+                        Mô tả
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button" style="font-weight: 600; font-size: 1rem;">
+                        Đánh giá (@Model.TotalReviews)
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content p-4 border border-top-0" id="productTabContent" style="font-family: 'Montserrat', sans-serif;">
+                <div class="tab-pane fade show active" id="description" role="tabpanel" style="font-size: 1rem; line-height: 1.8; color: #4a5568;">
+                    @Html.Raw(Model.Description)
+                </div>
+                <div class="tab-pane fade" id="reviews" role="tabpanel">
+                    <p>Chức năng đánh giá đang được phát triển...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+                // --- Thêm vào giỏ hàng bằng AJAX và hiển thị thông báo ---
+                document.addEventListener('DOMContentLoaded', function() {
+                    const addToCartForm = document.getElementById('addToCartForm');
+                    if (addToCartForm) {
+                        addToCartForm.addEventListener('submit', function(e) {
+                            e.preventDefault();
+                            const formData = new FormData(addToCartForm);
+                            // Log giá trị variantId và productId để debug
+                            console.log('Submit AddToCart:', {
+                                variantId: formData.get('variantId'),
+                                productId: formData.get('productId'),
+                                size: selectedSize,
+                                color: selectedColor
+                            });
+                            fetch(addToCartForm.action, {
+                                method: 'POST',
+                                body: formData,
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    if (typeof showSuccess === 'function') {
+                                        showSuccess('Thêm vào giỏ hàng thành công!', data.message || '');
+                                    } else {
+                                        alert('Thêm vào giỏ hàng thành công!');
+                                    }
+                                } else {
+                                    // Nếu lỗi do chưa đăng nhập
+                                    if (data.message && data.message.toLowerCase().includes('đăng nhập')) {
+                                        if (typeof Swal !== 'undefined') {
+                                            Swal.fire({
+                                                icon: 'warning',
+                                                title: 'Bạn cần đăng nhập',
+                                                text: 'Vui lòng đăng nhập để sử dụng chức năng này!',
+                                                showCancelButton: true,
+                                                confirmButtonText: 'Đăng nhập',
+                                                cancelButtonText: 'Để sau'
+                                            }).then((result) => {
+                                                if (result.isConfirmed) {
+                                                    window.location.href = '/Account/Login';
+                                                }
+                                            });
+                                        } else {
+                                            alert('Vui lòng đăng nhập để sử dụng chức năng này!');
+                                            window.location.href = '/Account/Login';
+                                        }
+                                        return;
+                                    }
+                                    if (typeof showError === 'function') {
+                                        showError('Lỗi', data.message || 'Có lỗi xảy ra');
+                                    } else {
+                                        alert('Có lỗi: ' + (data.message || ''));
+                                    }
+                                }
+                            })
+                            .catch(() => {
+                                if (typeof showError === 'function') {
+                                    showError('Lỗi', 'Không thể thêm vào giỏ hàng.');
+                                } else {
+                                    alert('Không thể thêm vào giỏ hàng.');
+                                }
+                            });
+                        });
+                    }
+                });
+        const variants = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Variants));
+        console.log('Variants:', variants);
+        let selectedSize = null;
+        let selectedColor = null;
+
+        // Helper function to determine if a color is light or dark
+        function isLightColor(hexColor) {
+            const hex = hexColor.replace('#', '');
+            const r = parseInt(hex.substr(0, 2), 16);
+            const g = parseInt(hex.substr(2, 2), 16);
+            const b = parseInt(hex.substr(4, 2), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            return brightness > 155;
+        }
+
+        function changeMainImage(imageUrl) {
+            document.getElementById('mainImage').src = imageUrl;
+        }
+
+        function changeQuantity(delta) {
+            const input = document.getElementById('quantity');
+            const newValue = parseInt(input.value) + delta;
+            const max = parseInt(input.max);
+            if (newValue >= 1 && newValue <= max) {
+                input.value = newValue;
+            }
+        }
+
+
+        // Render tất cả màu sắc ngay từ đầu
+        document.addEventListener('DOMContentLoaded', function() {
+            const allColors = [];
+            const seenColors = new Set();
+            variants.forEach(v => {
+                if (!seenColors.has(v.Color)) {
+                    seenColors.add(v.Color);
+                    allColors.push({ color: v.Color, colorCode: v.ColorCode });
+                }
+            });
+            const colorGroup = document.getElementById('colorGroup');
+            const colorSection = document.getElementById('colorSection');
+            colorSection.style.display = 'block';
+            colorGroup.innerHTML = allColors.map(item => {
+                const bgColor = item.colorCode || '#cccccc';
+                return `
+                    <div class="color-option-wrapper" style="position: relative;">
+                        <input type="radio" class="color-check" name="selectedColor" id="color_${item.color}" value="${item.color}" style="display: none;">
+                        <label for="color_${item.color}" class="color-option" tabindex="0"
+                               style="display: inline-block; width: 50px; height: 50px; border-radius: 50%; 
+                                      background-color: ${bgColor}; cursor: pointer; 
+                                      border: 3px solid #e2e8f0; transition: all 0.3s ease;
+                                      box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+                               title="${item.color}"
+                               onclick="document.getElementById('color_${item.color}').checked = true; document.getElementById('color_${item.color}').dispatchEvent(new Event('change'));"
+                               onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'"
+                               onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">
+                        </label>
+                        <div class="color-name" style="text-align: center; font-size: 0.75rem; margin-top: 0.25rem; font-family: 'Montserrat', sans-serif; color: #4a5568;">${item.color}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Sự kiện chọn màu
+            document.querySelectorAll('input[name="selectedColor"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    selectedColor = this.value;
+                    document.querySelectorAll('.color-option').forEach(label => {
+                        label.style.border = '3px solid #e2e8f0';
+                        label.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)';
+                    });
+                    const selectedLabel = document.querySelector(`label[for="color_${this.value}"]`);
+                    if (selectedLabel) {
+                        selectedLabel.style.border = '3px solid #3b82f6';
+                        selectedLabel.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.3)';
+                    }
+                    updateVariant();
+                });
+            });
+        });
+
+        // Sự kiện chọn size
+        document.querySelectorAll('input[name="selectedSize"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                selectedSize = this.value;
+                updateVariant();
+            });
+        });
+
+        // Sự kiện chọn lại màu (nếu reload)
+        document.querySelectorAll('input[name="selectedColor"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                selectedColor = this.value;
+                updateVariant();
+            });
+        });
+
+        function updateVariant() {
+            const variantIdInput = document.getElementById('variantId');
+            if (!selectedSize || !selectedColor) {
+                document.getElementById('addToCartBtn').disabled = true;
+                document.getElementById('stockStatus').innerHTML = '<span class="text-danger">Vui lòng chọn đủ kích thước và màu sắc</span>';
+                if (variantIdInput) variantIdInput.value = '';
+                return;
+            }
+            // So sánh ép kiểu về chuỗi để tránh lỗi kiểu
+            const variant = variants.find(v => String(v.Size) === String(selectedSize) && String(v.Color) === String(selectedColor));
+            if (variant) {
+                if (variantIdInput) variantIdInput.value = variant.VariantId;
+                document.getElementById('quantity').max = variant.Stock;
+                const stockStatus = document.getElementById('stockStatus');
+                const addToCartBtn = document.getElementById('addToCartBtn');
+                if (variant.Stock > 0) {
+                    stockStatus.innerHTML = `<span class="text-success"><i class="fas fa-check-circle"></i> Còn ${variant.Stock} sản phẩm</span>`;
+                    addToCartBtn.disabled = false;
+                } else {
+                    stockStatus.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Hết hàng</span>';
+                    addToCartBtn.disabled = true;
+                }
+            } else {
+                if (variantIdInput) variantIdInput.value = '';
+                document.getElementById('addToCartBtn').disabled = true;
+                document.getElementById('stockStatus').innerHTML = '<span class="text-danger">Không tìm thấy phiên bản phù hợp</span>';
+            }
+        }
+    </script>
+}

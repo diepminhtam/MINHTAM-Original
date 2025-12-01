@@ -1,0 +1,150 @@
+@{
+    ViewData["Title"] = "Sản phẩm Bán chạy";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-fire text-danger"></i> Sản phẩm Bán chạy</h2>
+        <div>
+            <button class="btn btn-success" onclick="exportExcel()">
+                <i class="fas fa-file-excel me-2"></i>Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="TopProducts" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate.ToString("yyyy-MM-dd")" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate.ToString("yyyy-MM-dd")" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Top sản phẩm</label>
+                    <select name="top" class="form-select">
+                        <option value="10" selected="@(ViewBag.Top == 10)">Top 10</option>
+                        <option value="20" selected="@(ViewBag.Top == 20)">Top 20</option>
+                        <option value="50" selected="@(ViewBag.Top == 50)">Top 50</option>
+                        <option value="100" selected="@(ViewBag.Top == 100)">Top 100</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Products Chart -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Biểu đồ Top @ViewBag.Top Sản phẩm</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="topProductsChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <!-- Top Products Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Danh sách Sản phẩm Bán chạy</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 100px;">Hình ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th>Thương hiệu</th>
+                            <th>Đã bán</th>
+                            <th>Doanh thu</th>
+                            <th>Giá bán</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="fas fa-fire fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Top Products Chart (Horizontal Bar)
+        const ctx = document.getElementById('topProductsChart').getContext('2d');
+        const topProductsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [], // TODO: Load product names from server
+                datasets: [{
+                    label: 'Số lượng bán',
+                    data: [], // TODO: Load quantities from server
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgb(255, 99, 132)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y', // Horizontal bars
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        function exportExcel() {
+            const startDate = document.querySelector('input[name="startDate"]').value;
+            const endDate = document.querySelector('input[name="endDate"]').value;
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportTopProductsExcel", "Report", new { area = "Admin" })';
+            
+            const startInput = document.createElement('input');
+            startInput.type = 'hidden';
+            startInput.name = 'startDate';
+            startInput.value = startDate;
+            form.appendChild(startInput);
+            
+            const endInput = document.createElement('input');
+            endInput.type = 'hidden';
+            endInput.name = 'endDate';
+            endInput.value = endDate;
+            form.appendChild(endInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

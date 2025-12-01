@@ -1,0 +1,377 @@
+@model ProductRequestDTO
+
+@{
+    ViewData["Title"] = "Thêm sản phẩm mới";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-plus-circle"></i> Thêm sản phẩm mới</h2>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" id="productForm">
+        <div class="row">
+            <!-- Left Column: Basic Info -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Thông tin cơ bản</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="ProductName" class="form-label">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input asp-for="ProductName" class="form-control" placeholder="Nhập tên sản phẩm" required />
+                            <span asp-validation-for="ProductName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ShortDescription" class="form-label">Mô tả ngắn</label>
+                            <input asp-for="ShortDescription" class="form-control" placeholder="Mô tả ngắn gọn về sản phẩm" />
+                            <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Mô tả chi tiết</label>
+                            <textarea asp-for="Description" class="form-control" rows="6" placeholder="Mô tả chi tiết về sản phẩm..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="CategoryId" class="form-label">Danh mục <span class="text-danger">*</span></label>
+                                <select asp-for="CategoryId" class="form-select" required>
+                                    <option value="">-- Chọn danh mục --</option>
+                                    @foreach (var category in ViewBag.Categories as List<CategoryDTO>)
+                                    {
+                                        <option value="@category.CategoryId">@category.CategoryName</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="CategoryId" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="BrandId" class="form-label">Thương hiệu <span class="text-danger">*</span></label>
+                                <select asp-for="BrandId" class="form-select" required>
+                                    <option value="">-- Chọn thương hiệu --</option>
+                                    @foreach (var brand in ViewBag.Brands as List<BrandDTO>)
+                                    {
+                                        <option value="@brand.BrandId">@brand.BrandName</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="BrandId" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SKU" class="form-label">Mã SKU <span class="text-danger">*</span></label>
+                            <input asp-for="SKU" class="form-control" placeholder="Ví dụ: SHIRT-001" required />
+                            <span asp-validation-for="SKU" class="text-danger"></span>
+                            <small class="form-text text-muted">Mã duy nhất để quản lý sản phẩm</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pricing -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-dollar-sign"></i> Giá bán</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label">Giá gốc (VNĐ) <span class="text-danger">*</span></label>
+                                <input asp-for="Price" type="number" class="form-control" placeholder="0" min="0" step="1000" required />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DiscountPrice" class="form-label">Giá khuyến mãi (VNĐ)</label>
+                                <input asp-for="DiscountPrice" type="number" class="form-control" placeholder="0" min="0" step="1000" />
+                                <span asp-validation-for="DiscountPrice" class="text-danger"></span>
+                                <small class="form-text text-muted">Để trống nếu không có khuyến mãi</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Upload -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-images"></i> Hình ảnh sản phẩm</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="mainImage" class="form-label">Hình ảnh chính <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="mainImage" name="mainImage" accept="image/*" required onchange="previewMainImage(this)" />
+                            <small class="form-text text-muted">Chọn hình ảnh đại diện cho sản phẩm</small>
+                        </div>
+                        <div id="mainImagePreview" class="mb-3"></div>
+
+                        <div class="mb-3">
+                            <label for="additionalImages" class="form-label">Hình ảnh bổ sung</label>
+                            <input type="file" class="form-control" id="additionalImages" name="additionalImages" accept="image/*" multiple onchange="previewAdditionalImages(this)" />
+                            <small class="form-text text-muted">Chọn tối đa 5 hình ảnh bổ sung</small>
+                        </div>
+                        <div id="additionalImagesPreview" class="row g-2"></div>
+                    </div>
+                </div>
+
+                <!-- Product Variants -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-layer-group"></i> Biến thể sản phẩm</h5>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="addVariant()">
+                            <i class="fas fa-plus"></i> Thêm biến thể
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="variantsContainer">
+                            <div class="variant-item border rounded p-3 mb-3">
+                                <div class="row">
+                                    <div class="col-md-3 mb-2">
+                                        <label class="form-label">Kích cỡ</label>
+                                        <select name="variants[0].Size" class="form-select" required>
+                                            <option value="">-- Chọn --</option>
+                                            <option value="XS">XS</option>
+                                            <option value="S">S</option>
+                                            <option value="M">M</option>
+                                            <option value="L">L</option>
+                                            <option value="XL">XL</option>
+                                            <option value="XXL">XXL</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <label class="form-label">Màu sắc</label>
+                                        <input name="variants[0].Color" type="text" class="form-control" placeholder="Ví dụ: Đỏ" required />
+                                    </div>
+                                    <div class="col-md-2 mb-2">
+                                        <label class="form-label">Tồn kho</label>
+                                        <input name="variants[0].Stock" type="number" class="form-control" placeholder="0" min="0" required />
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <label class="form-label">Hình ảnh (tùy chọn)</label>
+                                        <input name="variants[0].ImageFile" type="file" class="form-control" accept="image/*" />
+                                    </div>
+                                    <div class="col-md-1 mb-2 d-flex align-items-end">
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeVariant(this)" disabled>
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Thêm ít nhất 1 biến thể (size, màu, tồn kho) cho sản phẩm</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Additional Settings -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-cog"></i> Cài đặt</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" checked />
+                                <label class="form-check-label" for="isActive">
+                                    Đang bán
+                                </label>
+                            </div>
+                            <small class="text-muted">Sản phẩm sẽ hiển thị trên trang chủ</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsFeatured" class="form-check-input" type="checkbox" id="isFeatured" />
+                                <label class="form-check-label" for="isFeatured">
+                                    Sản phẩm nổi bật
+                                </label>
+                            </div>
+                            <small class="text-muted">Hiển thị trong danh sách sản phẩm nổi bật</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Tags" class="form-label">Tags</label>
+                            <input asp-for="Tags" class="form-control" placeholder="Nhập tags, cách nhau bởi dấu phẩy" />
+                            <span asp-validation-for="Tags" class="text-danger"></span>
+                            <small class="text-muted">Ví dụ: áo sơ mi, nam, công sở</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEO Settings -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-search"></i> Tối ưu SEO</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="MetaTitle" class="form-label">Meta Title</label>
+                            <input asp-for="MetaTitle" class="form-control" placeholder="Tiêu đề SEO" />
+                            <span asp-validation-for="MetaTitle" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaDescription" class="form-label">Meta Description</label>
+                            <textarea asp-for="MetaDescription" class="form-control" rows="3" placeholder="Mô tả SEO..."></textarea>
+                            <span asp-validation-for="MetaDescription" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaKeywords" class="form-label">Meta Keywords</label>
+                            <input asp-for="MetaKeywords" class="form-control" placeholder="Từ khóa SEO, cách nhau bởi dấu phẩy" />
+                            <span asp-validation-for="MetaKeywords" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="card">
+                    <div class="card-body">
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-save"></i> Tạo sản phẩm
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary w-100">
+                            <i class="fas fa-times"></i> Hủy bỏ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        let variantCount = 1;
+
+        // Preview main image
+        function previewMainImage(input) {
+            const preview = document.getElementById('mainImagePreview');
+            preview.innerHTML = '';
+
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" class="img-thumbnail" style="max-width: 300px; max-height: 300px;">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Preview additional images
+        function previewAdditionalImages(input) {
+            const preview = document.getElementById('additionalImagesPreview');
+            preview.innerHTML = '';
+
+            if (input.files) {
+                Array.from(input.files).slice(0, 5).forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const col = document.createElement('div');
+                        col.className = 'col-4';
+                        col.innerHTML = `<img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">`;
+                        preview.appendChild(col);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        // Add variant
+        function addVariant() {
+            const container = document.getElementById('variantsContainer');
+            const newVariant = document.createElement('div');
+            newVariant.className = 'variant-item border rounded p-3 mb-3';
+            newVariant.innerHTML = `
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label">Kích cỡ</label>
+                        <select name="variants[${variantCount}].Size" class="form-select" required>
+                            <option value="">-- Chọn --</option>
+                            <option value="XS">XS</option>
+                            <option value="S">S</option>
+                            <option value="M">M</option>
+                            <option value="L">L</option>
+                            <option value="XL">XL</option>
+                            <option value="XXL">XXL</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label">Màu sắc</label>
+                        <input name="variants[${variantCount}].Color" type="text" class="form-control" placeholder="Ví dụ: Đỏ" required />
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Tồn kho</label>
+                        <input name="variants[${variantCount}].Stock" type="number" class="form-control" placeholder="0" min="0" required />
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label">Hình ảnh (tùy chọn)</label>
+                        <input name="variants[${variantCount}].ImageFile" type="file" class="form-control" accept="image/*" />
+                    </div>
+                    <div class="col-md-1 mb-2 d-flex align-items-end">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removeVariant(this)">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(newVariant);
+            variantCount++;
+            updateRemoveButtons();
+        }
+
+        // Remove variant
+        function removeVariant(button) {
+            button.closest('.variant-item').remove();
+            updateRemoveButtons();
+        }
+
+        // Update remove button state
+        function updateRemoveButtons() {
+            const variants = document.querySelectorAll('.variant-item');
+            variants.forEach((variant, index) => {
+                const removeBtn = variant.querySelector('button[onclick*="removeVariant"]');
+                if (variants.length === 1) {
+                    removeBtn.disabled = true;
+                } else {
+                    removeBtn.disabled = false;
+                }
+            });
+        }
+
+        // Form validation
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            const discountPrice = parseFloat(document.querySelector('[name="DiscountPrice"]').value || 0);
+            const price = parseFloat(document.querySelector('[name="Price"]').value || 0);
+
+            if (discountPrice > 0 && discountPrice >= price) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Lỗi giá',
+                    text: 'Giá khuyến mãi phải nhỏ hơn giá gốc!'
+                });
+                return false;
+            }
+
+            const mainImage = document.getElementById('mainImage');
+            if (!mainImage.files || mainImage.files.length === 0) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Thiếu hình ảnh',
+                    text: 'Vui lòng chọn hình ảnh chính cho sản phẩm!'
+                });
+                return false;
+            }
+        });
+    </script>
+}

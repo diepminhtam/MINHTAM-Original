@@ -1,0 +1,789 @@
+@model UpdateProductRequestDTO
+
+@{
+    ViewData["Title"] = "Chỉnh sửa sản phẩm";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: '@TempData["SuccessMessage"]',
+                timer: 3000,
+                showConfirmButton: false
+            });
+        });
+    </script>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Swal.fire({
+                icon: 'error',
+                title: 'Lỗi!',
+                text: '@TempData["ErrorMessage"]',
+                confirmButtonText: 'Đóng'
+            });
+        });
+    </script>
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-edit"></i> Chỉnh sửa sản phẩm</h2>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editProductForm">
+        <input type="hidden" asp-for="ProductId" />
+        <input type="hidden" asp-for="Slug" />
+        
+        <div class="row">
+            <!-- Left Column: Basic Info -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Thông tin cơ bản</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="ProductName" class="form-label">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input asp-for="ProductName" class="form-control" placeholder="Nhập tên sản phẩm" required />
+                            <span asp-validation-for="ProductName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ShortDescription" class="form-label">Mô tả ngắn</label>
+                            <input asp-for="ShortDescription" class="form-control" placeholder="Mô tả ngắn gọn về sản phẩm" />
+                            <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Mô tả chi tiết</label>
+                            <textarea asp-for="Description" class="form-control" rows="6" placeholder="Mô tả chi tiết về sản phẩm..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="CategoryId" class="form-label">Danh mục <span class="text-danger">*</span></label>
+                                <select asp-for="CategoryId" class="form-select" required>
+                                    <option value="">-- Chọn danh mục --</option>
+                                    @foreach (var category in ViewBag.Categories as List<CategoryDTO>)
+                                    {
+                                        <option value="@category.CategoryId" selected="@(category.CategoryId == Model.CategoryId)">@category.CategoryName</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="CategoryId" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="BrandId" class="form-label">Thương hiệu <span class="text-danger">*</span></label>
+                                <select asp-for="BrandId" class="form-select" required>
+                                    <option value="">-- Chọn thương hiệu --</option>
+                                    @foreach (var brand in ViewBag.Brands as List<BrandDTO>)
+                                    {
+                                        <option value="@brand.BrandId" selected="@(brand.BrandId == Model.BrandId)">@brand.BrandName</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="BrandId" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SKU" class="form-label">Mã SKU <span class="text-danger">*</span></label>
+                            <input asp-for="SKU" class="form-control" placeholder="Ví dụ: SHIRT-001" required readonly />
+                            <span asp-validation-for="SKU" class="text-danger"></span>
+                            <small class="form-text text-muted">Mã SKU không thể thay đổi</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pricing -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-dollar-sign"></i> Giá bán</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label">Giá gốc (VNĐ) <span class="text-danger">*</span></label>
+                                <input asp-for="Price" type="number" class="form-control" placeholder="0" min="0" step="1000" required />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DiscountPrice" class="form-label">Giá khuyến mãi (VNĐ)</label>
+                                <input asp-for="DiscountPrice" type="number" class="form-control" placeholder="0" min="0" step="1000" />
+                                <span asp-validation-for="DiscountPrice" class="text-danger"></span>
+                                <small class="form-text text-muted">Để trống nếu không có khuyến mãi</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Images -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-images"></i> Hình ảnh hiện tại</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="currentImages" class="row g-3">
+                            <!-- Images will be loaded via AJAX -->
+                            <div class="text-center py-3">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add New Images -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-upload"></i> Thêm hình ảnh mới</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="newImages" class="form-label">Chọn hình ảnh</label>
+                            <input type="file" class="form-control" id="newImages" accept="image/*" multiple onchange="previewNewImages(this)" />
+                            <small class="form-text text-muted">Chọn tối đa 5 hình ảnh</small>
+                        </div>
+                        <div id="newImagesPreview" class="row g-2"></div>
+                        <button type="button" class="btn btn-primary mt-3" onclick="uploadNewImages()">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload hình ảnh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Product Variants -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-layer-group"></i> Biến thể sản phẩm</h5>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="showAddVariantModal()">
+                            <i class="fas fa-plus"></i> Thêm biến thể
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="variantsContainer" class="table-responsive">
+                            <!-- Variants will be loaded via AJAX -->
+                            <div class="text-center py-3">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Additional Settings -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-cog"></i> Cài đặt</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" />
+                                <label class="form-check-label" for="isActive">
+                                    Đang bán
+                                </label>
+                            </div>
+                            <small class="text-muted">Sản phẩm sẽ hiển thị trên trang chủ</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsFeatured" class="form-check-input" type="checkbox" id="isFeatured" />
+                                <label class="form-check-label" for="isFeatured">
+                                    Sản phẩm nổi bật
+                                </label>
+                            </div>
+                            <small class="text-muted">Hiển thị trong danh sách sản phẩm nổi bật</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Tags" class="form-label">Tags</label>
+                            <input asp-for="Tags" class="form-control" placeholder="Nhập tags, cách nhau bởi dấu phẩy" />
+                            <span asp-validation-for="Tags" class="text-danger"></span>
+                            <small class="text-muted">Ví dụ: áo sơ mi, nam, công sở</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEO Settings -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-search"></i> Tối ưu SEO</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="MetaTitle" class="form-label">Meta Title</label>
+                            <input asp-for="MetaTitle" class="form-control" placeholder="Tiêu đề SEO" />
+                            <span asp-validation-for="MetaTitle" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaDescription" class="form-label">Meta Description</label>
+                            <textarea asp-for="MetaDescription" class="form-control" rows="3" placeholder="Mô tả SEO..."></textarea>
+                            <span asp-validation-for="MetaDescription" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaKeywords" class="form-label">Meta Keywords</label>
+                            <input asp-for="MetaKeywords" class="form-control" placeholder="Từ khóa SEO, cách nhau bởi dấu phẩy" />
+                            <span asp-validation-for="MetaKeywords" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-chart-line"></i> Thống kê</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <small class="text-muted">Tổng tồn kho:</small>
+                            <div class="fw-bold" id="totalStock">--</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Đã bán:</small>
+                            <div class="fw-bold" id="soldCount">--</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Đánh giá:</small>
+                            <div class="fw-bold" id="reviewStats">--</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Ngày tạo:</small>
+                            <div class="fw-bold" id="createdDate">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="card">
+                    <div class="card-body">
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-save"></i> Lưu thay đổi
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary w-100">
+                            <i class="fas fa-times"></i> Hủy bỏ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Add/Edit Variant Modal -->
+<div class="modal fade" id="variantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="variantModalTitle">Thêm biến thể</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="variantId" />
+                <div class="mb-3">
+                    <label for="variantSize" class="form-label">Kích cỡ <span class="text-danger">*</span></label>
+                    <select id="variantSize" class="form-select" required>
+                        <option value="">-- Chọn --</option>
+                        <option value="XS">XS</option>
+                        <option value="S">S</option>
+                        <option value="M">M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="XXL">XXL</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="variantColor" class="form-label">Màu sắc <span class="text-danger">*</span></label>
+                    <input type="text" id="variantColor" class="form-control" placeholder="Ví dụ: Đỏ" required />
+                </div>
+                <div class="mb-3">
+                    <label for="variantStock" class="form-label">Tồn kho <span class="text-danger">*</span></label>
+                    <input type="number" id="variantStock" class="form-control" placeholder="0" min="0" required />
+                </div>
+                <div class="mb-3">
+                    <label for="variantImage" class="form-label">Hình ảnh (tùy chọn)</label>
+                    <input type="file" id="variantImage" class="form-control" accept="image/*" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveVariant()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        const productId = @(ViewBag.ProductId != null ? ViewBag.ProductId : (Model.ProductId != 0 ? Model.ProductId : 0));
+        let currentImages = [];
+        let currentVariants = [];
+
+        // Kiểm tra productId hợp lệ
+        if (!productId || productId === 0) {
+            console.error('Product ID không hợp lệ:', productId);
+            Swal.fire({
+                icon: 'error',
+                title: 'Lỗi',
+                text: 'Không tìm thấy ID sản phẩm. Vui lòng thử lại.',
+                confirmButtonText: 'Quay lại danh sách'
+            }).then(() => {
+                window.location.href = '/Admin/Product';
+            });
+        } else {
+            console.log('Product ID:', productId);
+        }
+
+        // Load product data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (productId && productId > 0) {
+                loadProductImages();
+                loadProductVariants();
+                loadProductStats();
+            }
+        });
+
+        // Load product images
+        function loadProductImages() {
+            const container = document.getElementById('currentImages');
+            container.innerHTML = '<div class="col-12 text-center py-3"><div class="spinner-border" role="status"><span class="visually-hidden">Đang tải...</span></div></div>';
+            
+            fetch(`/Admin/Product/GetProductImages/${productId}`)
+                .then(response => {
+                    console.log('Images response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Images data:', data);
+                    if (data.success) {
+                        currentImages = data.data || [];
+                        console.log('Loaded images:', currentImages.length);
+                        renderImages();
+                    } else {
+                        container.innerHTML = `<div class="col-12"><div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> ${data.message || 'Không thể tải hình ảnh'}</div></div>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading images:', error);
+                    container.innerHTML = '<div class="col-12"><div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Có lỗi khi tải hình ảnh. Vui lòng thử lại.</div></div>';
+                });
+        }
+
+        // Render images
+        function renderImages() {
+            const container = document.getElementById('currentImages');
+            if (!currentImages || currentImages.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-3"><div class="text-muted"><i class="fas fa-image fa-2x mb-2 d-block"></i>Chưa có hình ảnh nào. Vui lòng thêm hình ảnh mới.</div></div>';
+                return;
+            }
+
+            container.innerHTML = currentImages.map(img => `
+                <div class="col-md-3">
+                    <div class="card">
+                        <img src="${img.imageUrl}" class="card-img-top" style="height: 200px; object-fit: cover;" alt="${img.altText || ''}">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                ${img.isMain ? '<span class="badge bg-primary">Chính</span>' : `<button type="button" class="btn btn-sm btn-outline-primary" onclick="setMainImage(${img.imageId})">Đặt làm chính</button>`}
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteImage(${img.imageId})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Set main image
+        // Set main image
+        function setMainImage(imageId, event) {
+            if (event) event.preventDefault();
+            
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            
+            fetch(`/Admin/Product/SetMainImage?productId=${productId}&imageId=${imageId}`, {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Thành công!', data.message, 'success');
+                    loadProductImages();
+                } else {
+                    Swal.fire('Lỗi!', data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error setting main image:', error);
+                Swal.fire('Lỗi!', 'Có lỗi khi đặt ảnh chính', 'error');
+            });
+        }
+
+        // Delete image
+        function deleteImage(imageId, event) {
+            if (event) event.preventDefault();
+            
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: "Hình ảnh sẽ bị xóa vĩnh viễn",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    
+                    fetch(`/Admin/Product/DeleteImage?productId=${productId}&imageId=${imageId}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': token
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Đã xóa!', data.message, 'success');
+                            loadProductImages();
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error deleting image:', error);
+                        Swal.fire('Lỗi!', 'Có lỗi khi xóa hình ảnh', 'error');
+                    });
+                }
+            });
+        }
+
+        // Preview new images
+        function previewNewImages(input) {
+            const preview = document.getElementById('newImagesPreview');
+            preview.innerHTML = '';
+
+            if (input.files) {
+                Array.from(input.files).slice(0, 5).forEach((file) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const col = document.createElement('div');
+                        col.className = 'col-4';
+                        col.innerHTML = `<img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">`;
+                        preview.appendChild(col);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        // Upload new images
+        function uploadNewImages() {
+            const fileInput = document.getElementById('newImages');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                Swal.fire('Lỗi', 'Vui lòng chọn hình ảnh', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            Array.from(fileInput.files).forEach((file, index) => {
+                formData.append('images', file);
+            });
+
+            fetch(`/Admin/Product/UploadImages/${productId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Thành công!', data.message, 'success');
+                    fileInput.value = '';
+                    document.getElementById('newImagesPreview').innerHTML = '';
+                    loadProductImages();
+                } else {
+                    Swal.fire('Lỗi!', data.message, 'error');
+                }
+            });
+        }
+
+        // Load product variants
+        function loadProductVariants() {
+            console.log('Loading variants for product:', productId);
+            fetch(`/Admin/Product/GetProductVariants/${productId}`)
+                .then(response => {
+                    console.log('Variants response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Variants data:', data);
+                    if (data.success) {
+                        currentVariants = data.data || [];
+                        console.log('Loaded variants:', currentVariants.length);
+                        renderVariants();
+                    } else {
+                        console.error('Failed to load variants:', data.message);
+                        document.getElementById('variantsContainer').innerHTML = 
+                            `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> ${data.message || 'Không thể tải biến thể'}</div>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading variants:', error);
+                    document.getElementById('variantsContainer').innerHTML = 
+                        '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Có lỗi khi tải biến thể. Vui lòng thử lại.</div>';
+                });
+        }
+
+        // Render variants
+        function renderVariants() {
+            const container = document.getElementById('variantsContainer');
+            if (!currentVariants || currentVariants.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3"><i class="fas fa-inbox fa-2x mb-2 d-block"></i>Chưa có biến thể nào. Nhấn "Thêm biến thể" để tạo mới.</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Kích cỡ</th>
+                            <th>Màu sắc</th>
+                            <th>Tồn kho</th>
+                            <th>SKU</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${currentVariants.map(v => `
+                            <tr>
+                                <td><span class="badge bg-info">${v.size || 'N/A'}</span></td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        ${v.colorCode ? `<div style="width: 24px; height: 24px; background-color: ${v.colorCode}; border: 1px solid #ddd; border-radius: 4px;"></div>` : ''}
+                                        <span>${v.color || 'N/A'}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge ${v.stock > 20 ? 'bg-success' : v.stock > 0 ? 'bg-warning' : 'bg-danger'}">
+                                        ${v.stock} sản phẩm
+                                    </span>
+                                </td>
+                                <td><small class="text-muted">${v.sku || '-'}</small></td>
+                                <td>
+                                    ${v.isActive ? '<span class="badge bg-success">Hoạt động</span>' : '<span class="badge bg-secondary">Tạm dừng</span>'}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="editVariant(${v.variantId})" title="Chỉnh sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteVariant(${v.variantId})" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // Show add variant modal
+        function showAddVariantModal() {
+            document.getElementById('variantModalTitle').textContent = 'Thêm biến thể';
+            document.getElementById('variantId').value = '';
+            document.getElementById('variantSize').value = '';
+            document.getElementById('variantColor').value = '';
+            document.getElementById('variantStock').value = '';
+            document.getElementById('variantImage').value = '';
+            new bootstrap.Modal(document.getElementById('variantModal')).show();
+        }
+
+        // Edit variant
+        function editVariant(variantId, event) {
+            if (event) event.preventDefault();
+            
+            const variant = currentVariants.find(v => v.variantId === variantId);
+            if (!variant) {
+                console.error('Variant not found:', variantId);
+                return;
+            }
+
+            console.log('Editing variant:', variant);
+            document.getElementById('variantModalTitle').textContent = 'Chỉnh sửa biến thể';
+            document.getElementById('variantId').value = variant.variantId;
+            document.getElementById('variantSize').value = variant.size || '';
+            document.getElementById('variantColor').value = variant.color || '';
+            document.getElementById('variantStock').value = variant.stock || 0;
+            
+            const modal = new bootstrap.Modal(document.getElementById('variantModal'));
+            modal.show();
+        }
+
+        // Save variant
+        function saveVariant() {
+            const variantId = document.getElementById('variantId').value;
+            const size = document.getElementById('variantSize').value;
+            const color = document.getElementById('variantColor').value;
+            const stock = document.getElementById('variantStock').value;
+
+            if (!size || !color || !stock) {
+                Swal.fire('Lỗi', 'Vui lòng điền đầy đủ thông tin', 'error');
+                return;
+            }
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const formData = new FormData();
+            formData.append('size', size);
+            formData.append('color', color);
+            formData.append('stock', stock);
+
+            const url = variantId 
+                ? `/Admin/Product/UpdateVariant?variantId=${variantId}` 
+                : `/Admin/Product/AddVariant?productId=${productId}`;
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Thành công!', data.message, 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('variantModal')).hide();
+                    loadProductVariants();
+                    loadProductStats();
+                } else {
+                    Swal.fire('Lỗi!', data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving variant:', error);
+                Swal.fire('Lỗi!', 'Có lỗi khi lưu biến thể', 'error');
+            });
+        }
+
+        // Delete variant
+        function deleteVariant(variantId, event) {
+            if (event) event.preventDefault();
+            
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: "Biến thể sẽ bị xóa vĩnh viễn",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    
+                    fetch(`/Admin/Product/DeleteVariant?variantId=${variantId}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': token
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Đã xóa!', data.message, 'success');
+                            loadProductVariants();
+                            loadProductStats();
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error deleting variant:', error);
+                        Swal.fire('Lỗi!', 'Có lỗi khi xóa biến thể', 'error');
+                    });
+                }
+            });
+        }
+
+        // Load product statistics
+        function loadProductStats() {
+            fetch(`/Admin/Product/GetProductStats/${productId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.data;
+                        document.getElementById('totalStock').textContent = stats.totalStock || 0;
+                        document.getElementById('soldCount').textContent = stats.soldCount || 0;
+                        document.getElementById('reviewStats').textContent = stats.reviewCount > 0 
+                            ? `${stats.averageRating.toFixed(1)} ⭐ (${stats.reviewCount} đánh giá)`
+                            : 'Chưa có đánh giá';
+                        document.getElementById('createdDate').textContent = new Date(stats.createdDate).toLocaleDateString('vi-VN');
+                        // Hiển thị thông báo nếu có message
+                        if (data.message) {
+                            showToast('success', data.message);
+                        }
+                    } else {
+                        Swal.fire('Lỗi!', data.message || 'Không thể tải thống kê', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading stats:', error);
+                    Swal.fire('Lỗi!', 'Có lỗi khi tải thống kê', 'error');
+                });
+        }
+
+        // Form validation
+        document.getElementById('editProductForm').addEventListener('submit', function(e) {
+            const discountPrice = parseFloat(document.querySelector('[name="DiscountPrice"]').value || 0);
+            const price = parseFloat(document.querySelector('[name="Price"]').value || 0);
+
+            if (discountPrice > 0 && discountPrice >= price) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Lỗi giá',
+                    text: 'Giá khuyến mãi phải nhỏ hơn giá gốc!'
+                });
+                return false;
+            }
+        });
+
+        // Fix modal focus issue
+        const variantModalElement = document.getElementById('variantModal');
+        if (variantModalElement) {
+            variantModalElement.addEventListener('hidden.bs.modal', function () {
+                // Reset form
+                document.getElementById('variantId').value = '';
+                document.getElementById('variantSize').value = '';
+                document.getElementById('variantColor').value = '';
+                document.getElementById('variantStock').value = '';
+                document.getElementById('variantImage').value = '';
+                
+                // Remove focus to prevent aria-hidden warning
+                document.activeElement.blur();
+            });
+        }
+    </script>
+}

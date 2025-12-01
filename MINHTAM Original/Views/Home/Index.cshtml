@@ -1,0 +1,556 @@
+﻿@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<!-- Hero Banner Slider -->
+<section class="hero-slider">
+    <div id="mainCarousel" class="carousel slide" data-bs-ride="carousel">
+        <!-- Indicators -->
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+        </div>
+
+        <!-- Slides -->
+        <div class="carousel-inner">
+            <!-- Slide 1 -->
+            <div class="carousel-item active">
+                <div class="banner-slide" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 450px; display: flex; align-items: center;">
+                    <div class="container">
+                        <div class="row align-items-center">
+                            <div class="col-lg-6 text-white">
+                                <span class="badge bg-warning text-dark px-3 py-2 mb-3" style="font-size: 0.85rem; letter-spacing: 0.05em;">HOT DEAL - GIẢM TỚI 50%</span>
+                                <h1 class="display-3 fw-bold mb-3" style="font-family: 'Playfair Display', serif;">Bộ Sưu Tập Thu Đông 2025</h1>
+                                <p class="lead mb-4" style="font-size: 1.1rem;">Khám phá những xu hướng thời trang mới nhất với chất liệu cao cấp và thiết kế hiện đại</p>
+                                <a asp-controller="Product" asp-action="Index" class="btn btn-light btn-lg px-5 py-3 shadow" style="border-radius: 30px; font-weight: 600;">
+                                    Mua ngay <i class="fas fa-arrow-right ms-2"></i>
+                                </a>
+                            </div>
+                            <div class="col-lg-6 d-none d-lg-block">
+                                <div class="text-center">
+                                    <i class="fas fa-shopping-bag" style="font-size: 15rem; opacity: 0.15;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="carousel-item">
+                <div class="banner-slide" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); height: 450px; display: flex; align-items: center;">
+                    <div class="container">
+                        <div class="row align-items-center">
+                            <div class="col-lg-6 text-white">
+                                <span class="badge bg-light text-dark px-3 py-2 mb-3" style="font-size: 0.85rem; letter-spacing: 0.05em;">SẢN PHẨM MỚI</span>
+                                <h1 class="display-3 fw-bold mb-3" style="font-family: 'Playfair Display', serif;">Áo Sơ Mi Công Sở</h1>
+                                <p class="lead mb-4" style="font-size: 1.1rem;">Lịch lãm, sang trọng với chất liệu vải cao cấp - Phù hợp cho mọi dịp quan trọng</p>
+                                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="2" class="btn btn-light btn-lg px-5 py-3 shadow" style="border-radius: 30px; font-weight: 600;">
+                                    Xem ngay <i class="fas fa-arrow-right ms-2"></i>
+                                </a>
+                            </div>
+                            <div class="col-lg-6 d-none d-lg-block">
+                                <div class="text-center">
+                                    <i class="fas fa-tshirt" style="font-size: 15rem; opacity: 0.15;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="carousel-item">
+                <div class="banner-slide" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); height: 450px; display: flex; align-items: center;">
+                    <div class="container">
+                        <div class="row align-items-center">
+                            <div class="col-lg-6 text-white">
+                                <span class="badge bg-danger px-3 py-2 mb-3" style="font-size: 0.85rem; letter-spacing: 0.05em;">FLASH SALE</span>
+                                <h1 class="display-3 fw-bold mb-3" style="font-family: 'Playfair Display', serif;">Quần Jean Nam</h1>
+                                <p class="lead mb-4" style="font-size: 1.1rem;">Bền đẹp, form chuẩn - Giảm giá sốc chỉ trong hôm nay!</p>
+                                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="3" class="btn btn-light btn-lg px-5 py-3 shadow" style="border-radius: 30px; font-weight: 600;">
+                                    Mua ngay <i class="fas fa-arrow-right ms-2"></i>
+                                </a>
+                            </div>
+                            <div class="col-lg-6 d-none d-lg-block">
+                                <div class="text-center">
+                                    <i class="fas fa-tags" style="font-size: 15rem; opacity: 0.15;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features py-5 bg-light">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-shipping-fast fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">Miễn phí vận chuyển</h5>
+                    <p class="card-text text-muted">Đơn hàng từ 500.000₫</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-undo-alt fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">Đổi trả dễ dàng</h5>
+                    <p class="card-text text-muted">Trong vòng 7 ngày</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-shield-alt fa-3x text-warning"></i>
+                    </div>
+                    <h5 class="card-title">Thanh toán an toàn</h5>
+                    <p class="card-text text-muted">Bảo mật thông tin</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-headset fa-3x text-danger"></i>
+                    </div>
+                    <h5 class="card-title">Hỗ trợ 24/7</h5>
+                    <p class="card-text text-muted">Tư vấn nhiệt tình</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="categories py-5">
+    <div class="container">
+        <h2 class="text-center mb-5" style="font-family: 'Playfair Display', serif; font-weight: 700; color: #2d3748;">Danh mục sản phẩm</h2>
+        
+        @if (ViewBag.Categories != null && ViewBag.Categories.Count > 0)
+        {
+            <div class="position-relative">
+                <!-- Navigation Arrows -->
+                <button class="category-nav-btn category-nav-prev" onclick="scrollCategories('prev')" style="position: absolute; left: -20px; top: 50%; transform: translateY(-50%); z-index: 10; background: white; border: 2px solid #e2e8f0; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">
+                    <i class="fas fa-chevron-left" style="color: #3b82f6; font-size: 1.2rem;"></i>
+                </button>
+                <button class="category-nav-btn category-nav-next" onclick="scrollCategories('next')" style="position: absolute; right: -20px; top: 50%; transform: translateY(-50%); z-index: 10; background: white; border: 2px solid #e2e8f0; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">
+                    <i class="fas fa-chevron-right" style="color: #3b82f6; font-size: 1.2rem;"></i>
+                </button>
+
+                <!-- Categories Carousel -->
+                <div class="categories-carousel" id="categoriesCarousel" style="overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; cursor: grab; user-select: none; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                    <div class="categories-track" style="display: flex; gap: 1.5rem; padding: 1rem 0.5rem;">
+                        @{
+                            var gradients = new[] {
+                                "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                                "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+                                "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+                                "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
+                                "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
+                                "linear-gradient(135deg, #30cfd0 0%, #330867 100%)",
+                                "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)",
+                                "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)"
+                            };
+                            int gradientIndex = 0;
+                        }
+                        @foreach (var category in ViewBag.Categories)
+                        {
+                            var gradient = gradients[gradientIndex % gradients.Length];
+                            gradientIndex++;
+                            
+                            <div class="category-card" style="min-width: 280px; flex-shrink: 0;">
+                                <div class="card border-0 shadow-sm overflow-hidden h-100" style="transition: transform 0.3s ease, box-shadow 0.3s ease;" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 12px 24px rgba(0,0,0,0.15)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.1)'">
+                                    <div class="position-relative" style="height: 280px; background: @gradient; display: flex; align-items: center; justify-content: center;">
+                                        <h3 class="text-white text-center px-3" style="font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">@category.CategoryName</h3>
+                                        <div class="position-absolute bottom-0 start-0 end-0 p-4 bg-gradient" 
+                                             style="background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);">
+                                            <h5 class="text-white mb-2" style="font-family: 'Montserrat', sans-serif; font-weight: 600;">@category.CategoryName</h5>
+                                            @if (!string.IsNullOrEmpty(category.Description))
+                                            {
+                                                <p class="text-white-50 small mb-2" style="font-family: 'Montserrat', sans-serif; font-size: 0.85rem;">@category.Description</p>
+                                            }
+                                            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.CategoryId" 
+                                               class="btn btn-light btn-sm" style="font-family: 'Montserrat', sans-serif; font-weight: 600; border-radius: 6px; padding: 0.4rem 1rem;">Xem thêm <i class="fas fa-arrow-right ms-1"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-box-open fa-3x mb-3"></i>
+                <p style="font-family: 'Montserrat', sans-serif;">Chưa có danh mục sản phẩm nào.</p>
+            </div>
+        }
+    </div>
+</section>
+
+<style>
+    /* Hide scrollbar but keep functionality */
+    .categories-carousel::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .categories-carousel.grabbing {
+        cursor: grabbing;
+        scroll-behavior: auto;
+    }
+    
+    .category-nav-btn:hover {
+        background: #3b82f6 !important;
+        border-color: #3b82f6 !important;
+        transform: translateY(-50%) scale(1.1) !important;
+    }
+    
+    .category-nav-btn:hover i {
+        color: white !important;
+    }
+    
+    .category-nav-btn:active {
+        transform: translateY(-50%) scale(0.95) !important;
+    }
+</style>
+
+<script>
+    // Category Carousel with Drag Scroll
+    const carousel = document.getElementById('categoriesCarousel');
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+
+    carousel.addEventListener('mousedown', (e) => {
+        isDown = true;
+        carousel.classList.add('grabbing');
+        startX = e.pageX - carousel.offsetLeft;
+        scrollLeft = carousel.scrollLeft;
+    });
+
+    carousel.addEventListener('mouseleave', () => {
+        isDown = false;
+        carousel.classList.remove('grabbing');
+    });
+
+    carousel.addEventListener('mouseup', () => {
+        isDown = false;
+        carousel.classList.remove('grabbing');
+    });
+
+    carousel.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - carousel.offsetLeft;
+        const walk = (x - startX) * 2; // Scroll speed multiplier
+        carousel.scrollLeft = scrollLeft - walk;
+    });
+
+    // Arrow navigation
+    function scrollCategories(direction) {
+        const scrollAmount = 320; // Width of card + gap
+        if (direction === 'prev') {
+            carousel.scrollLeft -= scrollAmount;
+        } else {
+            carousel.scrollLeft += scrollAmount;
+        }
+    }
+
+    // Touch support for mobile
+    let touchStartX = 0;
+    let touchScrollLeft = 0;
+
+    carousel.addEventListener('touchstart', (e) => {
+        touchStartX = e.touches[0].pageX;
+        touchScrollLeft = carousel.scrollLeft;
+    }, { passive: true });
+
+    carousel.addEventListener('touchmove', (e) => {
+        const touchX = e.touches[0].pageX;
+        const walk = (touchStartX - touchX) * 1.5;
+        carousel.scrollLeft = touchScrollLeft + walk;
+    }, { passive: true });
+</script>
+
+<!-- Featured Products Section -->
+<section class="featured-products py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="mb-0">Sản phẩm nổi bật</h2>
+            <a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary">
+                Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            @if (ViewBag.FeaturedProducts != null && ViewBag.FeaturedProducts.Items != null && ViewBag.FeaturedProducts.Items.Count > 0)
+            {
+                @foreach (var product in ViewBag.FeaturedProducts.Items)
+                {
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
+                                @product.ProductName
+                                @if (product.IsNew)
+                                {
+                                    <span class="position-absolute top-0 end-0 m-2 badge bg-danger">New</span>
+                                }
+                                @if (product.IsFeatured)
+                                {
+                                    <span class="position-absolute top-0 start-0 m-2 badge bg-warning">Featured</span>
+                                }
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title text-truncate">@product.ProductName</h6>
+                                <div class="mb-2">
+                                    @for (int j = 1; j <= 5; j++)
+                                    {
+                                        if (j <= Math.Floor(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star text-warning small"></i>
+                                        }
+                                        else if (j <= Math.Ceiling(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star-half-alt text-warning small"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-star text-warning small"></i>
+                                        }
+                                    }
+                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        @{
+                                            decimal? salePrice = product.SalePrice;
+                                            decimal basePrice = product.BasePrice;
+                                        }
+                                        @if (salePrice.HasValue && salePrice < basePrice)
+                                        {
+                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
+                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
+                                        }
+                                    </div>
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">Chưa có sản phẩm nổi bật</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- New Arrivals Section -->
+<section class="new-products py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="mb-0">Sản phẩm mới</h2>
+            <a asp-controller="Product" asp-action="Index" asp-route-filter="new" class="btn btn-outline-primary">
+                Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            @if (ViewBag.NewProducts != null && ViewBag.NewProducts.Items != null && ViewBag.NewProducts.Items.Count > 0)
+            {
+                @foreach (var product in ViewBag.NewProducts.Items)
+                {
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
+                                @product.ProductName
+                                @if (product.IsNew)
+                                {
+                                    <span class="position-absolute top-0 end-0 m-2 badge bg-danger">New</span>
+                                }
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title text-truncate">@product.ProductName</h6>
+                                <div class="mb-2">
+                                    @for (int j = 1; j <= 5; j++)
+                                    {
+                                        if (j <= Math.Floor(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star text-warning small"></i>
+                                        }
+                                        else if (j <= Math.Ceiling(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star-half-alt text-warning small"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-star text-warning small"></i>
+                                        }
+                                    }
+                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        @{
+                                            decimal? salePrice = product.SalePrice;
+                                            decimal basePrice = product.BasePrice;
+                                        }
+                                        @if (salePrice.HasValue && salePrice < basePrice)
+                                        {
+                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
+                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
+                                        }
+                                    </div>
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">Chưa có sản phẩm mới</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Best Sellers Section -->
+<section class="bestseller-products py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="mb-0">Sản phẩm bán chạy</h2>
+            <a asp-controller="Product" asp-action="Index" asp-route-filter="bestseller" class="btn btn-outline-primary">
+                Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            @if (ViewBag.BestSellers != null && ViewBag.BestSellers.Items != null && ViewBag.BestSellers.Items.Count > 0)
+            {
+                @foreach (var product in ViewBag.BestSellers.Items)
+                {
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
+                                @product.ProductName
+                                @if (product.IsBestSeller)
+                                {
+                                    <span class="position-absolute top-0 start-0 m-2 badge bg-success">Best Seller</span>
+                                }
+                                <span class="position-absolute bottom-0 start-0 m-2 badge bg-dark">Đã bán: @product.TotalSold</span>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title text-truncate">@product.ProductName</h6>
+                                <div class="mb-2">
+                                    @for (int j = 1; j <= 5; j++)
+                                    {
+                                        if (j <= Math.Floor(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star text-warning small"></i>
+                                        }
+                                        else if (j <= Math.Ceiling(product.AverageRating))
+                                        {
+                                            <i class="fas fa-star-half-alt text-warning small"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-star text-warning small"></i>
+                                        }
+                                    }
+                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        @{
+                                            decimal? salePrice = product.SalePrice;
+                                            decimal basePrice = product.BasePrice;
+                                        }
+                                        @if (salePrice.HasValue && salePrice < basePrice)
+                                        {
+                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
+                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
+                                        }
+                                    </div>
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">Chưa có sản phẩm bán chạy</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Newsletter Section -->
+<section class="newsletter py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 text-center text-white">
+                <h2 class="mb-3">Đăng ký nhận tin</h2>
+                <p class="mb-4">Nhận thông tin về sản phẩm mới và ưu đãi đặc biệt</p>
+                <form class="row g-2">
+                    <div class="col-md-8">
+                        <input type="email" class="form-control form-control-lg" placeholder="Email của bạn...">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-light btn-lg w-100">Đăng ký</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

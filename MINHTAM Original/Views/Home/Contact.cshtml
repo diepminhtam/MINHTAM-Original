@@ -1,0 +1,255 @@
+@{
+    ViewData["Title"] = "Liên hệ";
+}
+
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="bg-light py-3">
+    <div class="container">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item active">Liên hệ</li>
+        </ol>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="contact-hero bg-gradient text-white py-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">Liên hệ với chúng tôi</h1>
+        <p class="lead">Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn</p>
+    </div>
+</section>
+
+<!-- Contact Information -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center h-100 p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-map-marker-alt fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">Địa chỉ</h5>
+                    <p class="card-text text-muted">
+                        123 Đường ABC, Quận 1<br>
+                        Thành phố Hồ Chí Minh
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center h-100 p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-phone fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">Điện thoại</h5>
+                    <p class="card-text text-muted">
+                        Hotline: 1900-1234<br>
+                        Di động: 0901-234-567
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center h-100 p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-envelope fa-3x text-danger"></i>
+                    </div>
+                    <h5 class="card-title">Email</h5>
+                    <p class="card-text text-muted">
+                        support@@minhtamfashion.com<br>
+                        sales@@minhtamfashion.com
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Form & Map -->
+        <div class="row g-4">
+            <!-- Contact Form -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="mb-4">Gửi tin nhắn cho chúng tôi</h3>
+                        <form id="contactForm" asp-controller="Contact" asp-action="Submit" method="post">
+                            <div class="mb-3">
+                                <label for="name" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="name" name="Name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="Email" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">Số điện thoại</label>
+                                <input type="tel" class="form-control" id="phone" name="Phone">
+                            </div>
+                            <div class="mb-3">
+                                <label for="subject" class="form-label">Tiêu đề <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="subject" name="Subject" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="message" class="form-label">Nội dung <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="message" name="Message" rows="5" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-paper-plane me-2"></i>Gửi tin nhắn
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map & Info -->
+            <div class="col-lg-6">
+                <!-- Map -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-0">
+                        <iframe 
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.3200890391897!2d106.69750631533422!3d10.783060192319294!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f38f9ed887b%3A0x14aded5703768989!2zUXXhuq1uIDEsIFRow6BuaCBwaOG7kSBI4buTIENow60gTWluaCwgVmnhu4d0IE5hbQ!5e0!3m2!1svi!2s!4v1234567890123!5m2!1svi!2s" 
+                            width="100%" 
+                            height="300" 
+                            style="border:0;" 
+                            allowfullscreen="" 
+                            loading="lazy">
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- Working Hours -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-3">
+                            <i class="fas fa-clock text-primary me-2"></i>Giờ làm việc
+                        </h5>
+                        <ul class="list-unstyled mb-0">
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>Thứ 2 - Thứ 6:</span>
+                                <strong>8:00 - 22:00</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>Thứ 7 - Chủ nhật:</span>
+                                <strong>9:00 - 21:00</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2">
+                                <span>Ngày lễ:</span>
+                                <strong>9:00 - 20:00</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Câu hỏi thường gặp</h2>
+            <p class="text-muted">Những câu hỏi được đặt nhiều nhất</p>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item mb-3 border-0 shadow-sm">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Làm thế nào để đặt hàng?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Bạn chỉ cần chọn sản phẩm yêu thích, thêm vào giỏ hàng và tiến hành thanh toán. 
+                                Chúng tôi hỗ trợ nhiều hình thức thanh toán thuận tiện.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item mb-3 border-0 shadow-sm">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Thời gian giao hàng bao lâu?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Đơn hàng sẽ được giao trong vòng 2-5 ngày làm việc tùy theo khu vực. 
+                                Nội thành TP.HCM thường nhận hàng trong 1-2 ngày.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item mb-3 border-0 shadow-sm">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Chính sách đổi trả như thế nào?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Chúng tôi chấp nhận đổi trả trong vòng 7 ngày nếu sản phẩm có lỗi từ nhà sản xuất 
+                                hoặc không đúng với mô tả. Sản phẩm phải còn nguyên tem mác, chưa qua sử dụng.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item border-0 shadow-sm">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                Có hỗ trợ thanh toán trả góp không?
+                            </button>
+                        </h2>
+                        <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Hiện tại chúng tôi hỗ trợ thanh toán qua VNPay và MoMo. 
+                                Bạn có thể sử dụng tính năng trả góp của các ứng dụng này.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#contactForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Thành công!',
+                                text: 'Cảm ơn bạn đã liên hệ. Chúng tôi sẽ phản hồi sớm nhất.',
+                                confirmButtonColor: '#667eea'
+                            });
+                            $('#contactForm')[0].reset();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Lỗi!',
+                                text: response.message || 'Có lỗi xảy ra. Vui lòng thử lại.',
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Lỗi!',
+                            text: 'Có lỗi xảy ra khi gửi tin nhắn. Vui lòng thử lại sau.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+}

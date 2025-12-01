@@ -1,0 +1,338 @@
+@model PagedResultDTO<BrandDTO>
+
+@{
+    ViewData["Title"] = "Quản lý thương hiệu";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold">
+                    <i class="fas fa-tag me-2 text-primary"></i>Quản lý thương hiệu
+                </h2>
+                <p class="text-muted">Tổng số: @Model.TotalItems thương hiệu</p>
+            </div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#brandModal" onclick="openCreateModal()">
+                <i class="fas fa-plus me-2"></i>Thêm thương hiệu
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" class="form-control" name="search" placeholder="Tìm kiếm thương hiệu..." 
+                       value="@Context.Request.Query["search"]">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="isActive">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Hoạt động</option>
+                    <option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Ngừng hoạt động</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Tìm
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a asp-action="Index" class="btn btn-outline-secondary w-100">
+                    <i class="fas fa-redo me-2"></i>Làm mới
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Brands Table -->
+<div class="card shadow">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Logo</th>
+                        <th>Tên thương hiệu</th>
+                        <th>Slug</th>
+                        <th>Số sản phẩm</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Any())
+                    {
+                        foreach (var brand in Model.Items)
+                        {
+                            <tr>
+                                <td>@brand.BrandId</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(brand.LogoUrl))
+                                    {
+                                        <img src="@brand.LogoUrl" alt="@brand.BrandName" 
+                                             style="width: 60px; height: 40px; object-fit: contain;">
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-light d-flex align-items-center justify-content-center" 
+                                             style="width: 60px; height: 40px;">
+                                            <i class="fas fa-image text-muted"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@brand.BrandName</strong>
+                                    @if (!string.IsNullOrEmpty(brand.Description))
+                                    {
+                                        <br><small class="text-muted">@brand.Description</small>
+                                    }
+                                </td>
+                                <td><code>@brand.Slug</code></td>
+                                <td>
+                                    <span class="badge bg-info">@brand.ProductCount sản phẩm</span>
+                                </td>
+                                <td>
+                                    @if (brand.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>Hoạt động
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-ban me-1"></i>Ngừng hoạt động
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            onclick="openEditModal(@brand.BrandId)" title="Sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteBrand(@brand.BrandId, '@brand.BrandName')" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                                <p class="text-muted">Không tìm thấy thương hiệu nào</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(Model.CurrentPage - 1)@GetQueryString()">Trước</a>
+                    </li>
+                    @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" href="?page=@i@GetQueryString()">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(Model.CurrentPage + 1)@GetQueryString()">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<!-- Brand Modal -->
+<div class="modal fade" id="brandModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Thêm thương hiệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="brandForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" id="brandId" name="BrandId">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Tên thương hiệu <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="brandName" name="BrandName" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Slug <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="slug" name="Slug" required>
+                        <small class="text-muted">URL thân thiện, ví dụ: nike, adidas</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea class="form-control" id="description" name="Description" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Logo</label>
+                        <input type="file" class="form-control" id="logoFile" name="LogoFile" accept="image/*">
+                        <div id="currentLogo" class="mt-2"></div>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="isActive" name="IsActive" checked>
+                        <label class="form-check-label" for="isActive">Hoạt động</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetQueryString()
+    {
+        var queryString = "";
+        if (!string.IsNullOrEmpty(Context.Request.Query["search"]))
+            queryString += $"&search={Context.Request.Query["search"]}";
+        if (!string.IsNullOrEmpty(Context.Request.Query["isActive"]))
+            queryString += $"&isActive={Context.Request.Query["isActive"]}";
+        return queryString;
+    }
+}
+
+@section Scripts {
+    <script>
+        // Auto generate slug from brand name
+        $('#brandName').on('input', function() {
+            if (!$('#brandId').val()) {
+                const slug = $(this).val()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '');
+                $('#slug').val(slug);
+            }
+        });
+
+        function openCreateModal() {
+            $('#modalTitle').text('Thêm thương hiệu');
+            $('#brandForm')[0].reset();
+            $('#brandId').val('');
+            $('#currentLogo').html('');
+        }
+
+        function openEditModal(brandId) {
+            $('#modalTitle').text('Sửa thương hiệu');
+            
+            $.ajax({
+                url: '/Admin/Brand/GetById/' + brandId,
+                type: 'GET',
+                success: function(brand) {
+                    $('#brandId').val(brand.brandId);
+                    $('#brandName').val(brand.brandName);
+                    $('#slug').val(brand.slug);
+                    $('#description').val(brand.description);
+                    $('#isActive').prop('checked', brand.isActive);
+                    
+                    if (brand.logoUrl) {
+                        $('#currentLogo').html(`
+                            <div class="border p-2 rounded">
+                                <img src="${brand.logoUrl}" style="height: 60px;" />
+                                <p class="small mb-0 mt-1">Logo hiện tại</p>
+                            </div>
+                        `);
+                    }
+                    
+                    $('#brandModal').modal('show');
+                },
+                error: function() {
+                    Swal.fire('Lỗi!', 'Không thể tải thông tin thương hiệu', 'error');
+                }
+            });
+        }
+
+        $('#brandForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const brandId = $('#brandId').val();
+            const url = brandId ? '/Admin/Brand/Update' : '/Admin/Brand/Create';
+            
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire('Thành công!', response.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Lỗi!', response.message, 'error');
+                    }
+                },
+                error: function() {
+                    Swal.fire('Lỗi!', 'Có lỗi xảy ra khi lưu thương hiệu', 'error');
+                }
+            });
+        });
+
+        function deleteBrand(brandId, brandName) {
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: `Bạn có chắc muốn xóa thương hiệu "${brandName}"?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/Admin/Brand/Delete/' + brandId,
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Đã xóa!', response.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Lỗi!', response.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Lỗi!', 'Có lỗi xảy ra khi xóa thương hiệu', 'error');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

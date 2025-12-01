@@ -1,0 +1,537 @@
+@using MINHTAM_Original.Models.Enums
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.CouponManagementDTO>
+
+@{
+    ViewData["Title"] = "Quản lý Mã giảm giá";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-ticket-alt"></i> Quản lý Mã giảm giá</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Tạo mã giảm giá mới
+        </a>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <a href="@Url.Action("Index", new { isActive = true, isExpired = false })" class="text-decoration-none">
+                <div class="card border-success" style="cursor: pointer; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow=''">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Đang hoạt động</h6>
+                                <h3 class="mb-0 text-success">@(ViewBag.ActiveCount ?? 0)</h3>
+                            </div>
+                            <div class="fs-1 text-success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="@Url.Action("Index", new { expiringSoon = true })" class="text-decoration-none">
+                <div class="card border-warning" style="cursor: pointer; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow=''">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Sắp hết hạn</h6>
+                                <h3 class="mb-0 text-warning">@(ViewBag.ExpiringSoonCount ?? 0)</h3>
+                            </div>
+                            <div class="fs-1 text-warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="@Url.Action("Index", new { isExpired = true })" class="text-decoration-none">
+                <div class="card border-danger" style="cursor: pointer; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow=''">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Đã hết hạn</h6>
+                                <h3 class="mb-0 text-danger">@(ViewBag.ExpiredCount ?? 0)</h3>
+                            </div>
+                            <div class="fs-1 text-danger">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="@Url.Action("Index")" class="text-decoration-none">
+                <div class="card border-info" style="cursor: pointer; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow=''">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Tổng số</h6>
+                                <h3 class="mb-0 text-info">@Model.TotalItems</h3>
+                            </div>
+                            <div class="fs-1 text-info">
+                                <i class="fas fa-tags"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" method="get" asp-action="Index">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Tìm kiếm</label>
+                        <input type="text" name="searchTerm" class="form-control" placeholder="Mã coupon, tên..." value="@ViewBag.SearchTerm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="isActive" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="true" selected="@(ViewBag.IsActive == true)">Đang hoạt động</option>
+                            <option value="false" selected="@(ViewBag.IsActive == false)">Tạm dừng</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Hết hạn</label>
+                        <select name="isExpired" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="false" selected="@(ViewBag.IsExpired == false)">Còn hạn</option>
+                            <option value="true" selected="@(ViewBag.IsExpired == true)">Đã hết hạn</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Loại giảm</label>
+                        <select name="discountType" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="0" selected="@(ViewBag.DiscountType == 0)">Phần trăm</option>
+                            <option value="1" selected="@(ViewBag.DiscountType == 1)">Số tiền cố định</option>
+                            <option value="2" selected="@(ViewBag.DiscountType == 2)">Miễn phí ship</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Sắp xếp</label>
+                        <select name="sortBy" class="form-select">
+                            <option value="newest" selected="@(ViewBag.SortBy == "newest")">Mới nhất</option>
+                            <option value="oldest" selected="@(ViewBag.SortBy == "oldest")">Cũ nhất</option>
+                            <option value="usage-desc" selected="@(ViewBag.SortBy == "usage-desc")">Nhiều lượt dùng nhất</option>
+                            <option value="expiring-soon" selected="@(ViewBag.SortBy == "expiring-soon")">Sắp hết hạn</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                    <a href="@Url.Action("Index")" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> Đặt lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Coupons Table -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 150px;">Mã coupon</th>
+                                <th>Tên chương trình</th>
+                                <th style="width: 120px;">Loại giảm giá</th>
+                                <th style="width: 100px;">Giá trị</th>
+                                <th style="width: 100px;">Đơn tối thiểu</th>
+                                <th style="width: 100px;">Đã dùng</th>
+                                <th style="width: 150px;">Thời gian</th>
+                                <th style="width: 100px;">Trạng thái</th>
+                                <th style="width: 150px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var coupon in Model.Items)
+                            {
+                                var isExpired = coupon.EndDate < DateTime.Now;
+                                var isExpiringSoon = !isExpired && coupon.EndDate < DateTime.Now.AddDays(7);
+                                var usagePercent = coupon.MaxUsage.HasValue ? (coupon.UsedCount * 100.0 / coupon.MaxUsage.Value) : 0;
+
+                                <tr class="@(isExpired ? "table-danger" : isExpiringSoon ? "table-warning" : "")">
+                                    <td>
+                                        <code class="fw-bold fs-6">@coupon.CouponCode</code>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@coupon.CouponName</div>
+                                        @if (!string.IsNullOrEmpty(coupon.Description))
+                                        {
+                                            <small class="text-muted">@coupon.Description</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @switch (coupon.DiscountType)
+                                        {
+                                            case DiscountType.Percentage:
+                                                <span class="badge bg-primary"><i class="fas fa-percent"></i> Phần trăm</span>
+                                                break;
+                                            case DiscountType.FixedAmount:
+                                                <span class="badge bg-success"><i class="fas fa-dollar-sign"></i> Số tiền</span>
+                                                break;
+                                            case DiscountType.FreeShipping:
+                                                <span class="badge bg-info"><i class="fas fa-shipping-fast"></i> Free Ship</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td class="fw-bold text-danger">
+                                        @if (coupon.DiscountType == DiscountType.Percentage)
+                                        {
+                                            <span>@coupon.DiscountValue%</span>
+                                        }
+                                        else if (coupon.DiscountType == DiscountType.FixedAmount)
+                                        {
+                                            <span>@coupon.DiscountValue.ToString("N0")đ</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Free</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (coupon.MinOrderAmount > 0)
+                                        {
+                                            <span>@coupon.MinOrderAmount.ToString("N0")đ</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Không</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div>@coupon.UsedCount/@(coupon.MaxUsage?.ToString() ?? "∞")</div>
+                                        @if (coupon.MaxUsage.HasValue)
+                                        {
+                                            <div class="progress" style="height: 5px;">
+                                                <div class="progress-bar @(usagePercent >= 80 ? "bg-danger" : usagePercent >= 50 ? "bg-warning" : "bg-success")" 
+                                                     style="width: @(usagePercent)%"></div>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <small>
+                                            <div><strong>Từ:</strong> @coupon.StartDate.ToString("dd/MM/yyyy")</div>
+                                            <div><strong>Đến:</strong> @coupon.EndDate.ToString("dd/MM/yyyy")</div>
+                                        </small>
+                                    </td>
+                                    <td>
+                                        @if (isExpired)
+                                        {
+                                            <span class="badge bg-danger">Đã hết hạn</span>
+                                        }
+                                        else if (!coupon.IsActive)
+                                        {
+                                            <span class="badge bg-secondary">Tạm dừng</span>
+                                        }
+                                        else if (isExpiringSoon)
+                                        {
+                                            <span class="badge bg-warning text-dark">Sắp hết hạn</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Đang hoạt động</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-info" onclick="viewCouponDetails(@coupon.CouponId)" title="Chi tiết">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <a asp-action="Edit" asp-route-id="@coupon.CouponId" class="btn btn-sm btn-outline-primary" title="Sửa">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleActive(@coupon.CouponId, @coupon.IsActive.ToString().ToLower())" title="@(coupon.IsActive ? "Tạm dừng" : "Kích hoạt")">
+                                                <i class="fas fa-@(coupon.IsActive ? "pause" : "play")"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCoupon(@coupon.CouponId)" title="Xóa">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Coupon pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage - 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    isActive = ViewBag.IsActive,
+                                    isExpired = ViewBag.IsExpired,
+                                    discountType = ViewBag.DiscountType,
+                                    sortBy = ViewBag.SortBy
+                                })">Trước</a>
+                            </li>
+
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", new { 
+                                        pageNumber = i,
+                                        searchTerm = ViewBag.SearchTerm,
+                                        isActive = ViewBag.IsActive,
+                                        isExpired = ViewBag.IsExpired,
+                                        discountType = ViewBag.DiscountType,
+                                        sortBy = ViewBag.SortBy
+                                    })">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage + 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    isActive = ViewBag.IsActive,
+                                    isExpired = ViewBag.IsExpired,
+                                    discountType = ViewBag.DiscountType,
+                                    sortBy = ViewBag.SortBy
+                                })">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+
+                <div class="text-muted text-center mt-3">
+                    Hiển thị @((Model.CurrentPage - 1) * Model.PageSize + 1) - @Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems) trong tổng số @Model.TotalItems mã giảm giá
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
+                    <h5>Không tìm thấy mã giảm giá nào</h5>
+                    <p class="text-muted">Thử điều chỉnh bộ lọc hoặc tạo mã giảm giá mới</p>
+                    <a asp-action="Create" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Tạo mã giảm giá mới
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Coupon Details Modal -->
+<div class="modal fade" id="couponDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết mã giảm giá</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="couponDetailsContent">
+                <div class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // View coupon details
+        function viewCouponDetails(couponId) {
+            const modal = new bootstrap.Modal(document.getElementById('couponDetailsModal'));
+            modal.show();
+
+            fetch(`/Admin/Coupon/GetCouponDetails/${couponId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const coupon = data.data;
+                        const isExpired = new Date(coupon.endDate) < new Date();
+                        
+                        document.getElementById('couponDetailsContent').innerHTML = `
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>Thông tin cơ bản</h5>
+                                    <hr>
+                                    <p><strong>Mã coupon:</strong> <code class="fs-5">${coupon.couponCode}</code></p>
+                                    <p><strong>Tên chương trình:</strong> ${coupon.couponName}</p>
+                                    <p><strong>Mô tả:</strong> ${coupon.description || 'Không có'}</p>
+                                    <p><strong>Loại giảm giá:</strong> 
+                                        ${coupon.discountType === 'Percentage' ? '<span class="badge bg-primary">Phần trăm</span>' : 
+                                          coupon.discountType === 'FixedAmount' ? '<span class="badge bg-success">Số tiền cố định</span>' : 
+                                          '<span class="badge bg-info">Miễn phí ship</span>'}
+                                    </p>
+                                    <p><strong>Giá trị giảm:</strong> <span class="text-danger fs-5">
+                                        ${coupon.discountType === 'Percentage' ? coupon.discountValue + '%' : 
+                                          coupon.discountType === 'FixedAmount' ? coupon.discountValue.toLocaleString() + 'đ' : 'Free'}
+                                    </span></p>
+                                    ${coupon.maxDiscountAmount ? `<p><strong>Giảm tối đa:</strong> ${coupon.maxDiscountAmount.toLocaleString()}đ</p>` : ''}
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>Điều kiện & Giới hạn</h5>
+                                    <hr>
+                                    <p><strong>Đơn hàng tối thiểu:</strong> ${coupon.minOrderAmount ? coupon.minOrderAmount.toLocaleString() + 'đ' : 'Không yêu cầu'}</p>
+                                    <p><strong>Số lần sử dụng:</strong> ${coupon.usedCount}/${coupon.maxUsage || '∞'}</p>
+                                    ${coupon.maxUsagePerUser ? `<p><strong>Giới hạn/người:</strong> ${coupon.maxUsagePerUser} lần</p>` : ''}
+                                    <p><strong>Thời gian:</strong></p>
+                                    <ul>
+                                        <li>Từ: ${new Date(coupon.startDate).toLocaleString('vi-VN')}</li>
+                                        <li>Đến: ${new Date(coupon.endDate).toLocaleString('vi-VN')}</li>
+                                    </ul>
+                                    <p><strong>Trạng thái:</strong> 
+                                        ${isExpired ? '<span class="badge bg-danger">Đã hết hạn</span>' :
+                                          !coupon.isActive ? '<span class="badge bg-secondary">Tạm dừng</span>' :
+                                          '<span class="badge bg-success">Đang hoạt động</span>'}
+                                    </p>
+                                </div>
+                            </div>
+                            ${coupon.statistics ? `
+                                <div class="mt-4">
+                                    <h5>Thống kê sử dụng</h5>
+                                    <hr>
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <div class="card border-primary">
+                                                <div class="card-body text-center">
+                                                    <h3 class="mb-0">${coupon.statistics.totalUsed}</h3>
+                                                    <small class="text-muted">Lượt sử dụng</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="card border-success">
+                                                <div class="card-body text-center">
+                                                    <h3 class="mb-0">${coupon.statistics.totalDiscountAmount.toLocaleString()}đ</h3>
+                                                    <small class="text-muted">Tổng giảm giá</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="card border-warning">
+                                                <div class="card-body text-center">
+                                                    <h3 class="mb-0">${coupon.statistics.uniqueCustomers}</h3>
+                                                    <small class="text-muted">Khách hàng</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="card border-info">
+                                                <div class="card-body text-center">
+                                                    <h3 class="mb-0">${coupon.statistics.averageOrderValue.toLocaleString()}đ</h3>
+                                                    <small class="text-muted">Giá trị TB</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        `;
+                    } else {
+                        document.getElementById('couponDetailsContent').innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-circle"></i> ${data.message || 'Không thể tải thông tin mã giảm giá'}
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('couponDetailsContent').innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Đã xảy ra lỗi khi tải thông tin
+                        </div>
+                    `;
+                });
+        }
+
+        // Toggle active
+        function toggleActive(couponId, isActive) {
+            const action = isActive ? 'tạm dừng' : 'kích hoạt';
+            Swal.fire({
+                title: `Xác nhận ${action}?`,
+                text: `Bạn có chắc chắn muốn ${action} mã giảm giá này?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: `Có, ${action}!`,
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/Admin/Coupon/ToggleActive?id=${couponId}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Thành công!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire('Lỗi!', 'Có lỗi khi cập nhật trạng thái', 'error');
+                    });
+                }
+            });
+        }
+
+        // Delete coupon
+        function deleteCoupon(couponId) {
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: "Mã giảm giá sẽ bị xóa vĩnh viễn. Bạn có chắc chắn?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Có, xóa!',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/Admin/Coupon/Delete?id=${couponId}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Đã xóa!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

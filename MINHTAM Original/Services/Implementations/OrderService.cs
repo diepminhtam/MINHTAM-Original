@@ -1,0 +1,719 @@
+using Microsoft.EntityFrameworkCore;
+using MINHTAM_Original.Data;
+using MINHTAM_Original.Models.DTOs;
+using MINHTAM_Original.Models.Entities;
+using MINHTAM_Original.Models.Enums;
+using MINHTAM_Original.Services.Interfaces;
+using MINHTAM_Original.Utilities;
+
+namespace MINHTAM_Original.Services.Implementations
+{
+        public class OrderService : IOrderService
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly ICartService _cartService;
+        private readonly ILogger<OrderService> _logger;
+        private readonly IEmailService _emailService;
+
+        public OrderService(
+            ApplicationDbContext context,
+            ICartService cartService,
+            ILogger<OrderService> logger,
+            IEmailService emailService)
+        {
+            _context = context;
+            _cartService = cartService;
+            _logger = logger;
+            _emailService = emailService;
+        }
+
+            public async Task<CreateOrderResultDTO> CreateOrderAsync(int userId, CreateOrderRequestDTO request)
+            {
+                try
+                {
+                    // Lấy giỏ hàng của user
+                    var cart = await _cartService.GetCartAsync(userId);
+                    if (cart == null || cart.Items == null || !cart.Items.Any())
+                    {
+                        return new CreateOrderResultDTO
+                        {
+                            Success = false,
+                            Message = "Giỏ hàng của bạn đang trống!"
+                        };
+                    }
+
+                    // Tra cứu tên tỉnh/thành và quận/huyện nếu có mã, ưu tiên tên nếu đã là chữ
+                    string cityName = !string.IsNullOrEmpty(request.CityCode) ? LookupCityName(request.CityCode) : request.City;
+                    string districtName = !string.IsNullOrEmpty(request.DistrictCode) ? LookupDistrictName(request.DistrictCode) : request.District;
+                    string wardName = request.Ward; // Nếu có LookupWardName thì xử lý tương tự
+
+                    var order = new Order
+                    {
+                        OrderCode = await GenerateOrderCodeAsync(),
+                        OrderDate = DateTime.Now,
+                        Status = nameof(OrderStatus.Pending),
+                        PaymentMethod = request.PaymentMethod.ToString(),
+                        PaymentStatus = nameof(PaymentStatus.Unpaid),
+                        RecipientName = request.RecipientName,
+                        RecipientPhone = request.RecipientPhone,
+                        ShippingAddress = request.ShippingAddress,
+                        City = cityName,
+                        District = districtName,
+                        Ward = wardName,
+                        CustomerNote = request.CustomerNote,
+                        UserId = userId,
+                        SubTotal = cart.SubTotal,
+                        ShippingFee = cart.ShippingFee,
+                        DiscountAmount = cart.DiscountAmount,
+                        TotalAmount = cart.TotalAmount,
+                        CouponId = cart.AppliedCouponId
+                    };
+
+                    // Thêm chi tiết đơn hàng từ giỏ hàng
+                    foreach (var item in cart.Items)
+                    {
+                        var orderDetail = new OrderDetail
+                        {
+                            ProductId = item.ProductId,
+                            VariantId = item.VariantId,
+                            ProductName = item.ProductName,
+                            VariantInfo = $"{item.Size} {item.Color}".Trim(),
+                            ProductImage = item.ProductImage,
+                            UnitPrice = item.Price,
+                            Quantity = item.Quantity,
+                            TotalPrice = item.TotalPrice
+                        };
+                        order.OrderDetails.Add(orderDetail);
+                    }
+
+                    // Thêm lịch sử trạng thái ban đầu
+                    order.OrderStatusHistories.Add(new OrderStatusHistory
+                    {
+                        OldStatus = OrderStatus.Pending,
+                        NewStatus = OrderStatus.Pending,
+                        Note = "Đơn hàng được tạo",
+                        ChangedDate = DateTime.Now,
+                        ChangedByUserId = userId
+                    });
+
+                    _context.Orders.Add(order);
+                    await _context.SaveChangesAsync();
+
+                    // Xóa giỏ hàng sau khi đặt hàng thành công
+                    await _cartService.ClearCartAsync(userId);
+
+                    return new CreateOrderResultDTO
+                    {
+                        Success = true,
+                        Message = "Đặt hàng thành công!",
+                        OrderId = order.OrderId,
+                        OrderCode = order.OrderCode
+                    };
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error creating order for user {UserId}", userId);
+                    return new CreateOrderResultDTO
+                    {
+                        Success = false,
+                        Message = $"Có lỗi khi tạo đơn hàng: {ex.Message}",
+                        Errors = new List<string> { ex.ToString() }
+                    };
+                }
+            }
+
+        // Hàm tra cứu tên từ mã code (giả lập, bạn nên thay bằng dữ liệu thực tế hoặc gọi API/dictionary)
+        private string LookupCityName(string? code)
+        {
+            if (string.IsNullOrEmpty(code)) return "";
+            return code switch
+            {
+                "01" => "Hà Nội",
+                "79" => "TP. Hồ Chí Minh",
+                _ => code
+            };
+        }
+
+        private string LookupDistrictName(string? code)
+        {
+            if (string.IsNullOrEmpty(code)) return "";
+            return code switch
+            {
+                "001" => "Quận Ba Đình",
+                "760" => "Quận 1",
+                _ => code
+            };
+        }
+
+        public async Task<OrderDetailDTO?> GetOrderDetailAsync(int orderId, int userId)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                .Include(o => o.User)
+                .Include(o => o.Coupon)
+                .Where(o => o.OrderId == orderId && o.UserId == userId)
+                .FirstOrDefaultAsync();
+
+            if (order == null) return null;
+
+            return new OrderDetailDTO
+            {
+                OrderId = order.OrderId,
+                OrderCode = order.OrderCode,
+                OrderDate = order.OrderDate,
+                OrderStatus = order.Status,
+                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
+                PaymentMethod = order.PaymentMethod,
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
+                PaymentStatus = order.PaymentStatus,
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                RecipientName = order.RecipientName,
+                RecipientPhone = order.RecipientPhone,
+                ShippingAddress = order.ShippingAddress,
+                Ward = order.Ward,
+                District = order.District,
+                City = order.City,
+                CustomerNote = order.CustomerNote,
+                AdminNote = order.AdminNote,
+                SubTotal = order.SubTotal,
+                DiscountAmount = order.DiscountAmount,
+                ShippingFee = order.ShippingFee,
+                TotalAmount = order.TotalAmount,
+                UserId = order.UserId,
+                CustomerEmail = order.User?.Email ?? "",
+                CustomerName = order.User?.FullName ?? "",
+                CustomerPhone = order.RecipientPhone,
+                CouponId = order.CouponId,
+                CouponCode = order.Coupon?.CouponCode,
+                Items = order.OrderDetails.Select(od => new OrderItemDTO
+                {
+                    OrderDetailId = od.OrderDetailId,
+                    ProductId = od.ProductId,
+                    VariantId = od.VariantId,
+                    ProductName = od.ProductName,
+                    VariantInfo = od.VariantInfo,
+                    ProductImage = od.ProductImage,
+                    ProductSKU = "",
+                    Size = "",
+                    Color = "",
+                    UnitPrice = od.UnitPrice,
+                    Quantity = od.Quantity,
+                    TotalPrice = od.TotalPrice
+                }).ToList(),
+                OrderItems = order.OrderDetails.Select(od => new OrderItemDTO
+                {
+                    OrderDetailId = od.OrderDetailId,
+                    ProductId = od.ProductId,
+                    VariantId = od.VariantId,
+                    ProductName = od.ProductName,
+                    VariantInfo = od.VariantInfo,
+                    ProductImage = od.ProductImage,
+                    ProductSKU = "",
+                    Size = "",
+                    Color = "",
+                    UnitPrice = od.UnitPrice,
+                    Quantity = od.Quantity,
+                    TotalPrice = od.TotalPrice
+                }).ToList()
+            };
+        }
+
+        public async Task<PagedResultDTO<OrderListDTO>> GetUserOrdersAsync(int userId, OrderFilterDTO filter)
+        {
+
+            // Chỉ lấy OrderDetails khi thực sự cần, không Include toàn bộ để tránh nặng DB
+            var query = _context.Orders
+                .Where(o => o.UserId == userId);
+
+            if (filter.Status.HasValue)
+            {
+                query = query.Where(o => o.Status == filter.Status.Value.ToString());
+            }
+
+            if (filter.PaymentStatus.HasValue)
+            {
+                query = query.Where(o => o.PaymentStatus == filter.PaymentStatus.Value.ToString());
+            }
+
+            if (filter.FromDate.HasValue)
+            {
+                query = query.Where(o => o.OrderDate >= filter.FromDate.Value);
+            }
+
+            if (filter.ToDate.HasValue)
+            {
+                query = query.Where(o => o.OrderDate <= filter.ToDate.Value);
+            }
+
+            if (!string.IsNullOrEmpty(filter.OrderCode))
+            {
+                query = query.Where(o => o.OrderCode.Contains(filter.OrderCode));
+            }
+
+            var totalCount = await query.CountAsync();
+            
+
+            var orders = await query
+                .OrderByDescending(o => o.OrderDate)
+                .Skip((filter.PageNumber - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .Select(o => new OrderListDTO
+                {
+                    OrderId = o.OrderId,
+                    OrderCode = o.OrderCode,
+                    OrderDate = o.OrderDate,
+                    Status = Enum.Parse<OrderStatus>(o.Status),
+                    StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(o.Status)),
+                    PaymentMethod = Enum.Parse<PaymentMethod>(o.PaymentMethod),
+                    PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(o.PaymentMethod)),
+                    TotalAmount = o.TotalAmount,
+                    // Lấy tổng số lượng sản phẩm bằng subquery thay vì Include
+                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    RecipientName = o.RecipientName,
+                    RecipientPhone = o.RecipientPhone,
+                    IsPaid = o.PaymentStatus == nameof(PaymentStatus.Paid)
+                })
+                .ToListAsync();
+
+            return new PagedResultDTO<OrderListDTO>
+            {
+                Items = orders,
+                TotalItems = totalCount,
+                CurrentPage = filter.PageNumber,
+                PageSize = filter.PageSize,
+                TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize)
+            };
+        }
+
+        // Lấy tất cả đơn hàng cho admin với filter (phân trang, lọc trạng thái, mã đơn, ngày...)
+        public async Task<PagedResultDTO<OrderListDTO>> GetAllOrdersAsync(OrderFilterDTO filter)
+        {
+            var query = _context.Orders.AsQueryable();
+
+            if (filter.Status.HasValue)
+            {
+                query = query.Where(o => o.Status == filter.Status.Value.ToString());
+            }
+            if (filter.PaymentStatus.HasValue)
+            {
+                query = query.Where(o => o.PaymentStatus == filter.PaymentStatus.Value.ToString());
+            }
+            if (filter.FromDate.HasValue)
+            {
+                query = query.Where(o => o.OrderDate >= filter.FromDate.Value);
+            }
+            if (filter.ToDate.HasValue)
+            {
+                query = query.Where(o => o.OrderDate <= filter.ToDate.Value);
+            }
+            if (!string.IsNullOrEmpty(filter.OrderCode))
+            {
+                query = query.Where(o => o.OrderCode.Contains(filter.OrderCode));
+            }
+
+            var totalCount = await query.CountAsync();
+            var orders = await query
+                .OrderByDescending(o => o.OrderDate)
+                .Skip((filter.PageNumber - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .Select(o => new OrderListDTO
+                {
+                    OrderId = o.OrderId,
+                    OrderCode = o.OrderCode,
+                    OrderDate = o.OrderDate,
+                    Status = Enum.Parse<OrderStatus>(o.Status),
+                    StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(o.Status)),
+                    PaymentMethod = Enum.Parse<PaymentMethod>(o.PaymentMethod),
+                    PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(o.PaymentMethod)),
+                    TotalAmount = o.TotalAmount,
+                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    RecipientName = o.RecipientName,
+                    RecipientPhone = o.RecipientPhone,
+                    IsPaid = o.PaymentStatus == nameof(PaymentStatus.Paid)
+                })
+                .ToListAsync();
+
+            return new PagedResultDTO<OrderListDTO>
+            {
+                Items = orders,
+                TotalItems = totalCount,
+                CurrentPage = filter.PageNumber,
+                PageSize = filter.PageSize,
+                TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize)
+            };
+        }
+
+        public async Task<bool> CancelOrderAsync(int userId, CancelOrderRequestDTO request)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductVariant)
+                        .ThenInclude(pv => pv.Product)
+                .Include(o => o.OrderStatusHistories)
+                .Include(o => o.User)
+                .FirstOrDefaultAsync(o => o.OrderId == request.OrderId && o.UserId == userId);
+
+            if (order == null) return false;
+
+	    // Chỉ cho phép hủy đơn hàng khi trạng thái là Pending (Chờ xác nhận)
+            if (order.Status != nameof(OrderStatus.Pending))
+            {
+                _logger.LogWarning($"[CancelOrderAsync] Không thể hủy đơn hàng {order.OrderId} vì trạng thái hiện tại là: {order.Status}");
+                return false;
+            }
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var oldStatus = order.Status;
+                // Không cho phép hủy nếu đã là Cancelled, Packing, Processing, Shipping, Delivered, Returned, Refunded
+                if (oldStatus == nameof(OrderStatus.Cancelled)
+                    || oldStatus == nameof(OrderStatus.Packing)
+                    || oldStatus == nameof(OrderStatus.Processing)
+                    || oldStatus == nameof(OrderStatus.Shipping)
+                    || oldStatus == nameof(OrderStatus.Delivered)
+                    || oldStatus == nameof(OrderStatus.Returned)
+                    || oldStatus == nameof(OrderStatus.Refunded))
+                    return false;
+
+                order.Status = nameof(OrderStatus.Cancelled);
+                order.CancelledDate = DateTime.Now;
+
+                // Ghi chú lý do hủy nếu có, nếu không thì ghi mặc định
+                string cancelNote = !string.IsNullOrWhiteSpace(request.CancelReason)
+                    ? $"Lý do hủy: {request.CancelReason}"
+                    : "Khách hủy đơn hàng";
+                order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
+                    ? cancelNote
+                    : $"{order.AdminNote}\n{cancelNote}";
+
+                // Ghi lịch sử trạng thái
+                order.OrderStatusHistories.Add(new MINHTAM_Original.Models.Entities.OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    OldStatus = Enum.TryParse<MINHTAM_Original.Models.Enums.OrderStatus>(oldStatus, out var oldSt) ? oldSt : MINHTAM_Original.Models.Enums.OrderStatus.Pending,
+                    NewStatus = MINHTAM_Original.Models.Enums.OrderStatus.Cancelled,
+                    Note = !string.IsNullOrWhiteSpace(request.CancelReason) ? $"Khách hủy: {request.CancelReason}" : "Khách hủy đơn hàng",
+                    ChangedDate = DateTime.Now,
+                    ChangedByUserId = userId
+                });
+
+                // Hoàn lại tồn kho
+                foreach (var detail in order.OrderDetails)
+                {
+                    if (detail.ProductVariant != null)
+                    {
+                        detail.ProductVariant.Stock += detail.Quantity;
+                        detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                        detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                    }
+                }
+
+                // TODO: Hoàn voucher, điểm, hoàn tiền nếu có (tùy nghiệp vụ)
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                // Gửi email thông báo hủy đơn cho khách hàng
+                if (order.User != null && !string.IsNullOrEmpty(order.User.Email))
+                {
+                    await _emailService.SendOrderCancelledEmailAsync(
+                        order.User.Email,
+                        order.User.FullName,
+                        order.OrderCode,
+                        !string.IsNullOrWhiteSpace(request.CancelReason) ? request.CancelReason : "Khách hủy đơn hàng"
+                    );
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error canceling order {OrderId}", request.OrderId);
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateOrderStatusAsync(UpdateOrderStatusRequestDTO request)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductVariant)
+                        .ThenInclude(pv => pv.Product)
+                .Include(o => o.OrderStatusHistories)
+                .FirstOrDefaultAsync(o => o.OrderId == request.OrderId);
+
+            if (order == null)
+            {
+                _logger.LogError("Order not found for update. OrderId: {OrderId}", request.OrderId);
+                return false;
+            }
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var oldStatus = order.Status;
+                // Đảm bảo lưu trạng thái đúng chuẩn enum (chữ hoa/thường)
+                order.Status = request.NewStatus.ToString();
+
+                // Nếu xác nhận đơn hàng
+                if (request.NewStatus == OrderStatus.Confirmed)
+                {
+                    order.ConfirmedDate = DateTime.Now;
+                }
+
+                // Nếu giao hàng
+                if (request.NewStatus == OrderStatus.Delivered)
+                {
+                    order.PaymentStatus = nameof(PaymentStatus.Paid);
+                    order.DeliveredDate = DateTime.Now;
+                }
+
+                // Nếu hủy đơn
+                if (request.NewStatus == OrderStatus.Cancelled && !string.Equals(oldStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase))
+                {
+                    order.CancelledDate = DateTime.Now;
+                    string cancelNote = !string.IsNullOrWhiteSpace(request.CancelReason)
+                        ? $"Lý do hủy: {request.CancelReason}"
+                        : "Admin hủy đơn hàng";
+                    order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
+                        ? cancelNote
+                        : $"{order.AdminNote}\n{cancelNote}";
+                    // Hoàn lại tồn kho
+                    foreach (var detail in order.OrderDetails)
+                    {
+                        if (detail.ProductVariant != null)
+                        {
+                            detail.ProductVariant.Stock += detail.Quantity;
+                            detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                            detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                        }
+                    }
+                }
+
+                // Thêm ghi chú admin nếu có (nếu không phải hủy đơn thì mới thêm ghi chú này)
+                if (!string.IsNullOrEmpty(request.AdminNote) && request.NewStatus != OrderStatus.Cancelled)
+                {
+                    order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
+                        ? request.AdminNote
+                        : $"{order.AdminNote}\n{request.AdminNote}";
+                }
+
+                // Thêm lịch sử trạng thái
+                MINHTAM_Original.Models.Enums.OrderStatus oldStEnum;
+                if (!Enum.TryParse<MINHTAM_Original.Models.Enums.OrderStatus>(oldStatus, true, out oldStEnum))
+                {
+                    oldStEnum = MINHTAM_Original.Models.Enums.OrderStatus.Pending;
+                }
+                var history = new MINHTAM_Original.Models.Entities.OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    OldStatus = oldStEnum,
+                    NewStatus = request.NewStatus,
+                    Note = request.AdminNote ?? (request.NewStatus == OrderStatus.Cancelled ? (!string.IsNullOrWhiteSpace(request.CancelReason) ? $"Admin hủy: {request.CancelReason}" : "Admin hủy đơn hàng") : null),
+                    ChangedDate = DateTime.Now
+                };
+                order.OrderStatusHistories.Add(history);
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error updating order status {OrderId}. Exception: {Exception}", request.OrderId, ex.ToString());
+                return false;
+            }
+        }
+
+        public async Task<OrderDetailDTO?> GetOrderDetailAdminAsync(int orderId)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductVariant)
+                .Include(o => o.User)
+                .Include(o => o.Coupon)
+                .Include(o => o.OrderStatusHistories)
+                    .ThenInclude(h => h.ChangedByUser)
+                .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+            if (order == null) return null;
+
+            return new OrderDetailDTO
+            {
+                OrderId = order.OrderId,
+                OrderCode = order.OrderCode,
+                OrderDate = order.OrderDate,
+                OrderStatus = order.Status,
+                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
+                PaymentMethod = order.PaymentMethod,
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
+                PaymentStatus = order.PaymentStatus,
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                RecipientName = order.RecipientName,
+                RecipientPhone = order.RecipientPhone,
+                ShippingAddress = order.ShippingAddress,
+                Ward = order.Ward,
+                District = order.District,
+                City = order.City,
+                CustomerNote = order.CustomerNote,
+                AdminNote = order.AdminNote,
+                SubTotal = order.SubTotal,
+                DiscountAmount = order.DiscountAmount,
+                ShippingFee = order.ShippingFee,
+                TotalAmount = order.TotalAmount,
+                UserId = order.UserId,
+                CustomerEmail = order.User?.Email ?? "",
+                CustomerName = order.User?.FullName ?? "",
+                CustomerPhone = order.User?.Phone ?? order.RecipientPhone,
+                CustomerGender = order.User?.Gender ?? string.Empty,
+                CustomerAvatar = order.User?.Avatar ?? string.Empty,
+                CustomerDateOfBirth = order.User?.DateOfBirth,
+                CouponId = order.CouponId,
+                CouponCode = order.Coupon?.CouponCode,
+                Items = order.OrderDetails.Select(od => new OrderItemDTO
+                {
+                    OrderDetailId = od.OrderDetailId,
+                    ProductId = od.ProductId,
+                    VariantId = od.VariantId,
+                    ProductName = od.ProductName,
+                    VariantInfo = od.VariantInfo,
+                    ProductImage = od.ProductImage,
+                    ProductSKU = "",
+                    Size = od.ProductVariant != null ? od.ProductVariant.Size : string.Empty,
+                    Color = od.ProductVariant != null ? od.ProductVariant.Color : string.Empty,
+                    UnitPrice = od.UnitPrice,
+                    Quantity = od.Quantity,
+                    TotalPrice = od.TotalPrice
+                }).ToList(),
+                OrderItems = order.OrderDetails.Select(od => new OrderItemDTO
+                {
+                    OrderDetailId = od.OrderDetailId,
+                    ProductId = od.ProductId,
+                    VariantId = od.VariantId,
+                    ProductName = od.ProductName,
+                    VariantInfo = od.VariantInfo,
+                    ProductImage = od.ProductImage,
+                    ProductSKU = "",
+                    Size = od.ProductVariant != null ? od.ProductVariant.Size : string.Empty,
+                    Color = od.ProductVariant != null ? od.ProductVariant.Color : string.Empty,
+                    UnitPrice = od.UnitPrice,
+                    Quantity = od.Quantity,
+                    TotalPrice = od.TotalPrice
+                }).ToList(),
+                StatusHistory = order.OrderStatusHistories
+                    .OrderBy(h => h.ChangedDate)
+                    .Select(h => new OrderStatusHistoryDTO
+                    {
+                        HistoryId = h.HistoryId,
+                        OldStatus = h.OldStatus.ToString(),
+                        NewStatus = h.NewStatus.ToString(),
+                        Note = h.Note,
+                        ChangedDate = h.ChangedDate,
+                        ChangedByUserId = h.ChangedByUserId,
+                        ChangedByName = h.ChangedByUser != null ? h.ChangedByUser.FullName : null
+                    }).ToList()
+            };
+        }
+
+        public async Task<OrderDetailDTO?> GetOrderByCodeAsync(string orderCode)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                .Include(o => o.User)
+                .Include(o => o.Coupon)
+                .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+
+            if (order == null) return null;
+
+            return new OrderDetailDTO
+            {
+                OrderId = order.OrderId,
+                OrderCode = order.OrderCode,
+                OrderDate = order.OrderDate,
+                OrderStatus = order.Status,
+                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
+                PaymentMethod = order.PaymentMethod,
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
+                PaymentStatus = order.PaymentStatus,
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                RecipientName = order.RecipientName,
+                RecipientPhone = order.RecipientPhone,
+                ShippingAddress = order.ShippingAddress,
+                Ward = order.Ward,
+                District = order.District,
+                City = order.City,
+                CustomerNote = order.CustomerNote,
+                AdminNote = order.AdminNote,
+                SubTotal = order.SubTotal,
+                DiscountAmount = order.DiscountAmount,
+                ShippingFee = order.ShippingFee,
+                TotalAmount = order.TotalAmount,
+                UserId = order.UserId,
+                CustomerEmail = order.User?.Email ?? "",
+                CustomerName = order.User?.FullName ?? "",
+                CouponId = order.CouponId,
+                CouponCode = order.Coupon?.CouponCode,
+                Items = order.OrderDetails.Select(od => new OrderItemDTO
+                {
+                    OrderDetailId = od.OrderDetailId,
+                    ProductId = od.ProductId,
+                    VariantId = od.VariantId,
+                    ProductName = od.ProductName,
+                    VariantInfo = od.VariantInfo,
+                    ProductImage = od.ProductImage,
+                    UnitPrice = od.UnitPrice,
+                    Quantity = od.Quantity,
+                    TotalPrice = od.TotalPrice
+                }).ToList()
+            };
+        }
+
+        public async Task<bool> MarkOrderAsPaidAsync(int orderId)
+        {
+            var order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderId == orderId);
+            if (order == null) return false;
+
+            if (order.PaymentStatus == nameof(PaymentStatus.Paid))
+                return true; // Đã thanh toán rồi
+
+            order.PaymentStatus = nameof(PaymentStatus.Paid);
+            order.Status = nameof(OrderStatus.Delivered);
+            order.DeliveredDate = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<Dictionary<string, int>> GetOrderStatisticsByStatusAsync()
+        {
+            // Đếm số lượng đơn theo từng trạng thái
+			// Sử dụng đúng các trạng thái có trong enum OrderStatus
+            var statuses = new[]
+            {
+                nameof(OrderStatus.Pending),
+                nameof(OrderStatus.Confirmed),
+                nameof(OrderStatus.Processing),
+                nameof(OrderStatus.Shipping),
+                nameof(OrderStatus.Delivered),
+                nameof(OrderStatus.Cancelled),
+                nameof(OrderStatus.Returned)
+            };
+
+            var result = new Dictionary<string, int>();
+            foreach (var status in statuses)
+            {
+                result[status] = await _context.Orders.CountAsync(o => o.Status == status);
+            }
+            return result;
+        }
+
+        public async Task<string> GenerateOrderCodeAsync()
+        {
+            // TODO: Implement actual logic
+            return Guid.NewGuid().ToString("N").Substring(0, 10).ToUpper();
+        }
+    }
+}

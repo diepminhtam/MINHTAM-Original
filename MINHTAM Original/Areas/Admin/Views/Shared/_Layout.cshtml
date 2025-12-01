@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MINHTAM Admin</title>
+
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="~/css/sweetalert-custom.css" asp-append-version="true" />
+
+    <!-- Chart.js (for Dashboard) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+
+    <style>
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 250px;
+            padding: 0;
+            background: #2c3e50;
+            color: white;
+            overflow-y: auto;
+            z-index: 1000;
+            scroll-behavior: smooth;
+        }
+        
+        /* Custom scrollbar for sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: #1a252f;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #34495e;
+            border-radius: 3px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #3498db;
+        }
+        .sidebar .nav-link {
+            color: #ecf0f1;
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #34495e;
+            border-left-color: #3498db;
+        }
+        .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .top-navbar {
+            margin-left: 250px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 250px;
+            z-index: 999;
+        }
+        .content-area {
+            margin-top: 70px;
+        }
+        .sidebar-brand {
+            padding: 20px;
+            background: #1a252f;
+            text-align: center;
+        }
+        .sidebar-brand h4 {
+            margin: 0;
+            color: #3498db;
+            font-weight: bold;
+        }
+        .nav-section-title {
+            padding: 15px 20px 5px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #95a5a6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-tachometer-alt" style="font-size: 2rem; color: #3498db;"></i>
+            <h4 class="mt-2">MINHTAM Admin</h4>
+            <small class="text-muted">Management Panel</small>
+        </div>
+
+        <ul class="nav flex-column">
+            <!-- Dashboard -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Dashboard" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+            </li>
+
+            <div class="nav-section-title">SẢN PHẨM</div>
+
+            <!-- Sản phẩm -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Product" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Product" asp-action="Index">
+                    <i class="fas fa-box"></i> Sản phẩm
+                </a>
+            </li>
+
+            <!-- Danh mục -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Category" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Category" asp-action="Index">
+                    <i class="fas fa-folder"></i> Danh mục
+                </a>
+            </li>
+
+            <!-- Thương hiệu -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Brand" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Brand" asp-action="Index">
+                    <i class="fas fa-tag"></i> Thương hiệu
+                </a>
+            </li>
+
+            <div class="nav-section-title">ĐƠN HÀNG</div>
+
+            <!-- Đơn hàng -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Order" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Order" asp-action="Index">
+                    <i class="fas fa-shopping-cart"></i> Đơn hàng
+                </a>
+            </li>
+
+            <!-- Đánh giá -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Review" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Review" asp-action="Index">
+                    <i class="fas fa-star"></i> Đánh giá
+                </a>
+            </li>
+
+            <div class="nav-section-title">BÁO CÁO</div>
+
+            <!-- Báo cáo Doanh thu - Admin & Staff -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["Action"]?.ToString() == "Revenue" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Report" asp-action="Revenue">
+                    <i class="fas fa-chart-line"></i> Doanh thu
+                </a>
+            </li>
+
+            <!-- Báo cáo Sản phẩm bán chạy - Admin & Staff -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["Action"]?.ToString() == "TopProducts" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Report" asp-action="TopProducts">
+                    <i class="fas fa-fire"></i> Sản phẩm bán chạy
+                </a>
+            </li>
+
+            <!-- Báo cáo Tồn kho - Admin & Staff -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["Action"]?.ToString() == "Inventory" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Report" asp-action="Inventory">
+                    <i class="fas fa-boxes"></i> Tồn kho
+                </a>
+            </li>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <!-- Báo cáo Khách hàng - Admin only -->
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["Action"]?.ToString() == "Customers" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Report" asp-action="Customers">
+                        <i class="fas fa-users"></i> Khách hàng
+                    </a>
+                </li>
+            }
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="nav-section-title">NGƯỜI DÙNG</div>
+
+                <!-- Quản lý tài khoản -->
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "User" ? "active" : "")"
+                       asp-area="Admin" asp-controller="User" asp-action="Index">
+                        <i class="fas fa-user-cog"></i> Quản lý tài khoản
+                    </a>
+                </li>
+
+                <div class="nav-section-title">KHUYẾN MÃI</div>
+
+                <!-- Mã giảm giá -->
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Coupon" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Coupon" asp-action="Index">
+                        <i class="fas fa-ticket-alt"></i> Mã giảm giá
+                    </a>
+                </li>
+
+                <div class="nav-section-title">CẤU HÌNH</div>
+
+                <!-- Settings -->
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Settings" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Settings" asp-action="Index">
+                        <i class="fas fa-cog"></i> Cài đặt
+                    </a>
+                </li>
+            }
+            else
+            {
+                <div class="nav-section-title">ĐÁNH GIÁ</div>
+
+                <!-- Đánh giá cho Staff -->
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Review" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Review" asp-action="Index">
+                        <i class="fas fa-star"></i> Đánh giá
+                    </a>
+                </li>
+            }
+
+            <div class="nav-section-title">HỆ THỐNG</div>
+
+            <!-- Quay lại trang chính -->
+            <li class="nav-item">
+                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-home"></i> Trang chủ Website
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light top-navbar">
+        <div class="container-fluid">
+            <span class="navbar-text">
+                <i class="fas fa-bars me-2"></i>
+                @ViewData["Title"]
+            </span>
+
+            <div class="ms-auto d-flex align-items-center">
+                <!-- User Info -->
+                <div class="dropdown">
+                    <button class="btn btn-link dropdown-toggle text-decoration-none" type="button" id="userDropdown" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle me-2"></i>
+                        @(User.FindFirst("FullName")?.Value ?? User.Identity?.Name)
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index"><i class="fas fa-user me-2"></i>Hồ sơ</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fas fa-key me-2"></i>Đổi mật khẩu</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Đăng xuất
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content content-area">
+        @RenderBody()
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
+    <script src="~/js/sweetalert-helper.js" asp-append-version="true"></script>
+    
+    <script>
+        // Lưu và khôi phục vị trí scroll của sidebar
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content.content-area');
+            
+            // Khôi phục vị trí scroll khi load trang
+            const savedScrollPos = sessionStorage.getItem('adminSidebarScrollPos');
+            if (savedScrollPos !== null) {
+                sidebar.scrollTop = parseInt(savedScrollPos);
+            }
+            
+            // Đảm bảo main content không bị aria-hidden gây chặn focus cho SweetAlert/modal
+            if (mainContent) {
+                const ensureMainContentVisible = () => {
+                    if (mainContent.hasAttribute('aria-hidden')) {
+                        mainContent.removeAttribute('aria-hidden');
+                    }
+                };
+                ensureMainContentVisible();
+                const observer = new MutationObserver(mutations => {
+                    mutations.forEach(mutation => {
+                        if (mutation.attributeName === 'aria-hidden') {
+                            ensureMainContentVisible();
+                        }
+                    });
+                });
+                observer.observe(mainContent, { attributes: true });
+            }
+            
+            // Lưu vị trí scroll trước khi navigate
+            sidebar.addEventListener('scroll', function() {
+                sessionStorage.setItem('adminSidebarScrollPos', this.scrollTop);
+            });
+            
+            // Lưu vị trí scroll khi click vào link
+            const sidebarLinks = sidebar.querySelectorAll('a.nav-link');
+            sidebarLinks.forEach(function(link) {
+                link.addEventListener('click', function() {
+                    sessionStorage.setItem('adminSidebarScrollPos', sidebar.scrollTop);
+                });
+            });
+        });
+    </script>
+    
+    <!-- SweetAlert Notifications -->
+    @await Html.PartialAsync("_SweetAlertNotifications")
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

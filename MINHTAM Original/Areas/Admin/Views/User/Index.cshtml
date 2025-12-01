@@ -1,0 +1,593 @@
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.UserDTO>
+
+@{
+    ViewData["Title"] = "Quản lý Người dùng";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-users"></i> Quản lý Người dùng</h2>
+        <button class="btn btn-primary" onclick="showCreateUserModal()">
+            <i class="fas fa-user-plus"></i> Thêm người dùng mới
+        </button>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Admin</h6>
+                            <h3 class="mb-0">@ViewBag.AdminCount</h3>
+                        </div>
+                        <div class="fs-1 text-primary">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Nhân viên</h6>
+                            <h3 class="mb-0">@ViewBag.StaffCount</h3>
+                        </div>
+                        <div class="fs-1 text-warning">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Khách hàng</h6>
+                            <h3 class="mb-0">@ViewBag.CustomerCount</h3>
+                        </div>
+                        <div class="fs-1 text-success">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tổng số</h6>
+                            <h3 class="mb-0">@Model.TotalItems</h3>
+                        </div>
+                        <div class="fs-1 text-info">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" method="get" asp-action="Index">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Tìm kiếm</label>
+                        <input type="text" name="searchTerm" class="form-control" placeholder="Tên, email, số điện thoại..." value="@ViewBag.SearchTerm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Vai trò</label>
+                        <select name="roleId" class="form-select">
+                            <option value="">Tất cả</option>
+                            @foreach (var role in ViewBag.Roles as List<RoleDTO>)
+                            {
+                                <option value="@role.RoleId" selected="@(role.RoleId == ViewBag.RoleId)">@role.RoleName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="isActive" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="true" selected="@(ViewBag.IsActive == true)">Hoạt động</option>
+                            <option value="false" selected="@(ViewBag.IsActive == false)">Bị khóa</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Email xác thực</label>
+                        <select name="emailConfirmed" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="true" selected="@(ViewBag.EmailConfirmed == true)">Đã xác thực</option>
+                            <option value="false" selected="@(ViewBag.EmailConfirmed == false)">Chưa xác thực</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Lọc
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">Avatar</th>
+                                <th>Họ tên</th>
+                                <th>Email</th>
+                                <th style="width: 120px;">Số ĐT</th>
+                                <th style="width: 100px;">Vai trò</th>
+                                <th style="width: 100px;">Trạng thái</th>
+                                <th style="width: 120px;">Ngày tạo</th>
+                                <th style="width: 150px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(user.Avatar))
+                                        {
+                                            <img src="@user.Avatar" alt="@user.FullName" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                @user.FullName?.Substring(0, 1).ToUpper()
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@user.FullName</div>
+                                        @if (user.EmailConfirmed)
+                                        {
+                                            <small class="text-success"><i class="fas fa-check-circle"></i> Email đã xác thực</small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted"><i class="fas fa-exclamation-circle"></i> Chưa xác thực</small>
+                                        }
+                                    </td>
+                                    <td><a href="mailto:@user.Email">@user.Email</a></td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                                        {
+                                            <a href="tel:@user.PhoneNumber">@user.PhoneNumber</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @switch (user.RoleName)
+                                        {
+                                            case "Admin":
+                                                <span class="badge bg-danger">Admin</span>
+                                                break;
+                                            case "Staff":
+                                                <span class="badge bg-warning text-dark">Nhân viên</span>
+                                                break;
+                                            case "Customer":
+                                                <span class="badge bg-success">Khách hàng</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@user.RoleName</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (user.IsActive)
+                                        {
+                                            <span class="badge bg-success">Hoạt động</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Bị khóa</span>
+                                        }
+                                    </td>
+                                    <td>@user.CreatedDate.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-info" onclick="viewUserDetails(@user.UserId)" title="Chi tiết">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="editUser(@user.UserId)" title="Sửa">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="changeRole(@user.UserId)" title="Đổi vai trò">
+                                                <i class="fas fa-user-tag"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-@(user.IsActive ? "danger" : "success")" onclick="toggleActive(@user.UserId, @user.IsActive.ToString().ToLower())" title="@(user.IsActive ? "Khóa" : "Mở khóa")">
+                                                <i class="fas fa-@(user.IsActive ? "lock" : "unlock")"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="User pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage - 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    roleId = ViewBag.RoleId,
+                                    isActive = ViewBag.IsActive,
+                                    emailConfirmed = ViewBag.EmailConfirmed
+                                })">Trước</a>
+                            </li>
+
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", new { 
+                                        pageNumber = i,
+                                        searchTerm = ViewBag.SearchTerm,
+                                        roleId = ViewBag.RoleId,
+                                        isActive = ViewBag.IsActive,
+                                        emailConfirmed = ViewBag.EmailConfirmed
+                                    })">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage + 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    roleId = ViewBag.RoleId,
+                                    isActive = ViewBag.IsActive,
+                                    emailConfirmed = ViewBag.EmailConfirmed
+                                })">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+
+                <div class="text-muted text-center mt-3">
+                    Hiển thị @((Model.CurrentPage - 1) * Model.PageSize + 1) - @Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems) trong tổng số @Model.TotalItems người dùng
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                    <h5>Không tìm thấy người dùng nào</h5>
+                    <p class="text-muted">Thử điều chỉnh bộ lọc hoặc thêm người dùng mới</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit User Modal -->
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="userModalTitle">Thêm người dùng mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="userId" />
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fullName" class="form-label">Họ tên <span class="text-danger">*</span></label>
+                        <input type="text" id="fullName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" id="email" class="form-control" required />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="phoneNumber" class="form-label">Số điện thoại</label>
+                        <input type="tel" id="phoneNumber" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="dateOfBirth" class="form-label">Ngày sinh</label>
+                        <input type="date" id="dateOfBirth" class="form-control" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="gender" class="form-label">Giới tính</label>
+                        <select id="gender" class="form-select">
+                            <option value="">-- Chọn --</option>
+                            <option value="Male">Nam</option>
+                            <option value="Female">Nữ</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="userRole" class="form-label">Vai trò <span class="text-danger">*</span></label>
+                        <select id="userRole" class="form-select" required>
+                            @foreach (var role in ViewBag.Roles as List<RoleDTO>)
+                            {
+                                <option value="@role.RoleId">@role.RoleName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="row" id="passwordSection">
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" id="password" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="confirmPassword" class="form-label">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" id="confirmPassword" class="form-control" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" id="isActive" class="form-check-input" checked />
+                        <label class="form-check-label" for="isActive">Kích hoạt tài khoản</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveUser()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Change Role Modal -->
+<div class="modal fade" id="changeRoleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thay đổi vai trò</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="changeRoleUserId" />
+                <div class="mb-3">
+                    <label for="newRole" class="form-label">Vai trò mới <span class="text-danger">*</span></label>
+                    <select id="newRole" class="form-select" required>
+                        @foreach (var role in ViewBag.Roles as List<RoleDTO>)
+                        {
+                            <option value="@role.RoleId">@role.RoleName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveRoleChange()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết người dùng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userDetailsContent">
+                <div class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Show create user modal
+        function showCreateUserModal() {
+            document.getElementById('userModalTitle').textContent = 'Thêm người dùng mới';
+            document.getElementById('userId').value = '';
+            document.getElementById('fullName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('phoneNumber').value = '';
+            document.getElementById('dateOfBirth').value = '';
+            document.getElementById('gender').value = '';
+            document.getElementById('userRole').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('isActive').checked = true;
+            document.getElementById('passwordSection').style.display = 'flex';
+            new bootstrap.Modal(document.getElementById('userModal')).show();
+        }
+
+        // Edit user
+        function editUser(userId) {
+            fetch(`/Admin/User/GetUser/${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const user = data.data;
+                        document.getElementById('userModalTitle').textContent = 'Chỉnh sửa người dùng';
+                        document.getElementById('userId').value = user.userId;
+                        document.getElementById('fullName').value = user.fullName || '';
+                        document.getElementById('email').value = user.email || '';
+                        document.getElementById('phoneNumber').value = user.phoneNumber || '';
+                        document.getElementById('dateOfBirth').value = user.dateOfBirth ? user.dateOfBirth.split('T')[0] : '';
+                        document.getElementById('gender').value = user.gender || '';
+                        document.getElementById('userRole').value = user.roleId || '';
+                        document.getElementById('isActive').checked = user.isActive;
+                        document.getElementById('passwordSection').style.display = 'none';
+                        new bootstrap.Modal(document.getElementById('userModal')).show();
+                    }
+                });
+        }
+
+        // Save user
+        function saveUser() {
+            const userId = document.getElementById('userId').value;
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const phoneNumber = document.getElementById('phoneNumber').value;
+            const dateOfBirth = document.getElementById('dateOfBirth').value;
+            const gender = document.getElementById('gender').value;
+            const roleId = document.getElementById('userRole').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const isActive = document.getElementById('isActive').checked;
+
+            if (!fullName || !email || !roleId) {
+                Swal.fire('Lỗi', 'Vui lòng điền đầy đủ thông tin bắt buộc', 'error');
+                return;
+            }
+
+            if (!userId && (!password || password !== confirmPassword)) {
+                Swal.fire('Lỗi', 'Mật khẩu không khớp', 'error');
+                return;
+            }
+
+            const url = userId ? `/Admin/User/Update/${userId}` : '/Admin/User/Create';
+            const body = { fullName, email, phoneNumber, dateOfBirth, gender, roleId: parseInt(roleId), password, isActive };
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Thành công!', data.message, 'success')
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire('Lỗi!', data.message, 'error');
+                }
+            });
+        }
+
+        // Change role
+        function changeRole(userId) {
+            document.getElementById('changeRoleUserId').value = userId;
+            new bootstrap.Modal(document.getElementById('changeRoleModal')).show();
+        }
+
+        // Save role change
+        function saveRoleChange() {
+            const userId = document.getElementById('changeRoleUserId').value;
+            const roleId = document.getElementById('newRole').value;
+
+            fetch(`/Admin/User/ChangeRole/${userId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roleId: parseInt(roleId) })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Thành công!', data.message, 'success')
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire('Lỗi!', data.message, 'error');
+                }
+            });
+        }
+
+        // Toggle active
+        function toggleActive(userId, isActive) {
+            const action = isActive ? 'khóa' : 'mở khóa';
+            Swal.fire({
+                title: `Xác nhận ${action}?`,
+                text: `Bạn có chắc chắn muốn ${action} tài khoản này?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: `Có, ${action}!`,
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/Admin/User/ToggleActive/${userId}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Thành công!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        // View user details
+        function viewUserDetails(userId) {
+            const modal = new bootstrap.Modal(document.getElementById('userDetailsModal'));
+            modal.show();
+
+            fetch(`/Admin/User/GetUserDetails/${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const user = data.data;
+                        document.getElementById('userDetailsContent').innerHTML = `
+                            <div class="row">
+                                <div class="col-md-4 text-center mb-3">
+                                    ${user.avatar ? 
+                                        `<img src="${user.avatar}" class="rounded-circle mb-2" style="width: 150px; height: 150px; object-fit: cover;">` :
+                                        `<div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-2" style="width: 150px; height: 150px; font-size: 48px;">${user.fullName.substring(0, 1).toUpperCase()}</div>`
+                                    }
+                                    <h5>${user.fullName}</h5>
+                                    <p class="text-muted">${user.email}</p>
+                                </div>
+                                <div class="col-md-8">
+                                    <h6>Thông tin cá nhân</h6>
+                                    <hr>
+                                    <p><strong>Số điện thoại:</strong> ${user.phoneNumber || 'Chưa cập nhật'}</p>
+                                    <p><strong>Ngày sinh:</strong> ${user.dateOfBirth ? new Date(user.dateOfBirth).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}</p>
+                                    <p><strong>Giới tính:</strong> ${user.gender || 'Chưa cập nhật'}</p>
+                                    <p><strong>Vai trò:</strong> <span class="badge bg-primary">${user.roleName}</span></p>
+                                    <p><strong>Trạng thái:</strong> ${user.isActive ? '<span class="badge bg-success">Hoạt động</span>' : '<span class="badge bg-danger">Bị khóa</span>'}</p>
+                                    <p><strong>Email xác thực:</strong> ${user.emailConfirmed ? '<span class="text-success"><i class="fas fa-check-circle"></i> Đã xác thực</span>' : '<span class="text-muted">Chưa xác thực</span>'}</p>
+                                    <p><strong>Ngày tạo:</strong> ${new Date(user.createdDate).toLocaleDateString('vi-VN')}</p>
+                                    
+                                    <h6 class="mt-4">Thống kê</h6>
+                                    <hr>
+                                    <p><strong>Tổng đơn hàng:</strong> ${user.totalOrders || 0}</p>
+                                    <p><strong>Tổng chi tiêu:</strong> ${user.totalSpent ? user.totalSpent.toLocaleString() + 'đ' : '0đ'}</p>
+                                    <p><strong>Đánh giá:</strong> ${user.totalReviews || 0}</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+        }
+    </script>
+}

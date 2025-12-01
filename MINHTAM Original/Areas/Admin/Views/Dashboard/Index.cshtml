@@ -1,0 +1,270 @@
+@model MINHTAM_Original.Models.ViewModels.Admin.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+        </h2>
+        <p class="text-muted">Tổng quan hệ thống MINHTAM Fashion</p>
+    </div>
+</div>
+
+@if (Model == null || Model.Statistics == null)
+{
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h4><i class="fas fa-info-circle me-2"></i>Chào mừng đến với MINHTAM Fashion Admin</h4>
+                <p class="mb-0">Trang quản trị đang được phát triển. Vui lòng quay lại sau.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Quick Links -->
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-primary shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-box fa-3x text-primary mb-3"></i>
+                    <h5>Quản lý Sản phẩm</h5>
+                    <a href="@Url.Action("Index", "Product", new { area = "Admin" })" class="btn btn-primary btn-sm mt-2">
+                        Truy cập
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-success shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-shopping-cart fa-3x text-success mb-3"></i>
+                    <h5>Quản lý Đơn hàng</h5>
+                    <a href="@Url.Action("Index", "Order", new { area = "Admin" })" class="btn btn-success btn-sm mt-2">
+                        Truy cập
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-warning shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-3x text-warning mb-3"></i>
+                    <h5>Quản lý Khách hàng</h5>
+                    <a href="@Url.Action("Index", "User", new { area = "Admin" })" class="btn btn-warning btn-sm mt-2">
+                        Truy cập
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-info shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-tags fa-3x text-info mb-3"></i>
+                    <h5>Quản lý Danh mục</h5>
+                    <a href="@Url.Action("Index", "Category", new { area = "Admin" })" class="btn btn-info btn-sm mt-2">
+                        Truy cập
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <!-- Today Revenue -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-left-primary shadow h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Doanh thu hôm nay</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Statistics.TodayRevenue.ToString("N0")đ</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today Orders -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-left-success shadow h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Đơn hàng hôm nay</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Statistics.TodayOrders</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-shopping-cart fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Orders -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-left-warning shadow h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Đơn chờ xử lý</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Statistics.PendingOrders</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Products -->
+    <div class="col-md-3 mb-3">
+        <div class="card border-left-info shadow h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Tổng sản phẩm</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Statistics.TotalProducts</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-box fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts & Tables Row -->
+<div class="row">
+    <!-- Revenue Chart -->
+    <div class="col-md-8 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Doanh thu 7 ngày gần đây</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-shopping-bag me-2"></i>Đơn hàng gần đây</h5>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                @foreach (var order in Model.RecentOrders.Take(5))
+                {
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>@order.OrderCode</strong>
+                            <span class="badge bg-info">@order.Status</span>
+                        </div>
+                        <small class="text-muted">@order.CustomerName</small>
+                        <div class="text-end">
+                            <strong class="text-primary">@order.TotalAmount.ToString("N0")đ</strong>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Products -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-star me-2"></i>Sản phẩm bán chạy</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Hình ảnh</th>
+                                <th class="text-end">Đã bán</th>
+                                <th class="text-end">Doanh thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in Model.TopProducts.Take(10))
+                            {
+                                <tr>
+                                    <td>@product.ProductName</td>
+                                    <td>
+                                        <img src="@(product.ImageUrl ?? "/images/placeholder.jpg")" 
+                                             alt="@product.ProductName" 
+                                             style="width: 50px; height: 50px; object-fit: cover;">
+                                    </td>
+                                    <td class="text-end">@product.TotalSold</td>
+                                    <td class="text-end fw-bold text-primary">@product.Revenue.ToString("N0")đ</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+}
+
+@section Scripts {
+    @if (Model != null && Model.Statistics != null)
+    {
+    <script>
+        // Revenue Chart
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(Json.Serialize(Model.RevenueData.Labels)),
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: @Html.Raw(Json.Serialize(Model.RevenueData.Data)),
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('vi-VN') + 'đ';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    }
+}

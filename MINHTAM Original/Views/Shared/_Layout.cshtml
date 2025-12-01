@@ -1,0 +1,560 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MINHTAM Fashion Store</title>
+
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- SweetAlert2 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="~/css/sweetalert-custom.css" asp-append-version="true" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <!-- Page-specific Styles -->
+    @await RenderSectionAsync("Styles", required: false)
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico">
+</head>
+<body>
+    <header class="navbar-section">
+        <!-- Top Bar -->
+        <div class="top-bar" style="background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); padding: 8px 0;">
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center gap-4 text-white" style="font-size: 0.85rem;">
+                            <span class="fw-bold">Chuyên bán thời trang nam chính hãng với 15 năm kinh nghiệm</span>
+                            <span class="d-none d-lg-inline">|</span>
+                            <span class="d-none d-lg-inline"><i class="fas fa-phone-alt me-1"></i> Hotline: <strong>0123 456 789</strong></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-flex align-items-center justify-content-end gap-3 text-white" style="font-size: 0.85rem;">
+                            <a href="#" class="text-white text-decoration-none hover-opacity" title="Facebook">
+                                <i class="fab fa-facebook-f"></i>
+                            </a>
+                            <a href="#" class="text-white text-decoration-none hover-opacity" title="Instagram">
+                                <i class="fab fa-instagram"></i>
+                            </a>
+                            <a href="#" class="text-white text-decoration-none hover-opacity" title="YouTube">
+                                <i class="fab fa-youtube"></i>
+                            </a>
+                            <span class="d-none d-lg-inline">|</span>
+                            <a href="#" class="text-white text-decoration-none hover-opacity d-none d-lg-inline">
+                                <i class="fas fa-map-marker-alt me-1"></i> Tìm cửa hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+            <div class="container-fluid px-4">
+                <!-- Brand -->
+                <a class="navbar-brand d-flex align-items-center py-2 me-4" asp-controller="Home" asp-action="Index">
+                    <div class="brand-logo-wrapper d-flex align-items-center">
+                        <i class="fas fa-gem me-2" style="font-size: 1.8rem; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                        <div class="brand-text-wrapper">
+                            <span class="brand-text d-block" style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.3rem; line-height: 1; color: #2d3748;">MINHTAM</span>
+                            <span class="brand-subtitle d-block" style="font-family: 'Montserrat', sans-serif; font-size: 0.6rem; letter-spacing: 0.12em; color: #667eea; font-weight: 500;">FASHION</span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Mobile Toggle -->
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                        aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Navigation -->
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <!-- Navigation Links -->
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0" style="font-family: 'Montserrat', sans-serif; font-weight: 500; font-size: 0.9rem;">
+                        <li class="nav-item">
+                            <a class="nav-link px-3 @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")"
+                               asp-controller="Home" asp-action="Index">
+                                Trang chủ
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle px-3 @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Product" ? "active" : "")"
+                               href="#" id="productsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Sản phẩm
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="productsDropdown">
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index">Tất cả sản phẩm</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-categoryId="1">Áo thun</a></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-categoryId="2">Áo sơ mi</a></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-categoryId="3">Quần jean</a></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-categoryId="4">Quần kaki</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-isFeatured="true"><i class="fas fa-star text-warning me-1"></i> Sản phẩm nổi bật</a></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-isNew="true"><i class="fas fa-certificate text-danger me-1"></i> Sản phẩm mới</a></li>
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Index" asp-route-isBestSeller="true"><i class="fas fa-fire text-success me-1"></i> Bán chạy</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link px-3 @(ViewContext.RouteData.Values["Action"]?.ToString() == "About" ? "active" : "")"
+                               asp-controller="Home" asp-action="About">
+                                Giới thiệu
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link px-3 @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Contact" ? "active" : "")"
+                               asp-controller="Contact" asp-action="Index">
+                                Liên hệ
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Search & Icons -->
+                    <div class="d-flex align-items-center gap-3">
+                        <!-- Search Form - Prominent like SuperSport -->
+                        <form asp-controller="Product" asp-action="Search" method="get" class="search-form-main">
+                            <div class="input-group">
+                                <input class="form-control border-end-0" type="search" name="q" placeholder="Tìm kiếm sản phẩm..." aria-label="Search" style="min-width: 300px;">
+                                <button class="btn btn-outline-secondary border-start-0" type="submit" style="background: white;">
+                                    <i class="fas fa-search text-muted"></i>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Support Icon -->
+                        <a href="tel:0123456789" class="text-decoration-none d-none d-lg-flex align-items-center text-dark">
+                            <div class="icon-box text-center">
+                                <i class="fas fa-headset" style="font-size: 1.5rem; color: #667eea;"></i>
+                                <div style="font-size: 0.7rem; margin-top: -5px; color: #6c757d;">Hỗ trợ</div>
+                            </div>
+                        </a>
+
+                        <!-- Cart -->
+                        <a class="position-relative text-decoration-none cart-icon-wrapper d-flex align-items-center" asp-controller="Cart" asp-action="Index" title="Giỏ hàng">
+                            <div class="icon-box text-center">
+                                <i class="fas fa-shopping-cart" style="font-size: 1.5rem; color: #667eea;"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cart-count" style="font-size: 0.65rem;">
+                                    0
+                                </span>
+                                <div style="font-size: 0.7rem; margin-top: -5px; color: #6c757d;">Giỏ hàng</div>
+                            </div>
+                        </a>
+
+                        <!-- User Authentication -->
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary dropdown-toggle d-flex align-items-center px-3 py-2"
+                                        type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false"
+                                        style="border-radius: 25px; font-weight: 500; border-width: 2px;">
+                                    <i class="fas fa-user-circle me-2" style="font-size: 1.2rem;"></i>
+                                    <span class="d-none d-lg-inline">
+                                        @(User.FindFirst("FullName")?.Value ?? User.Identity.Name)
+                                    </span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+                                    <!-- Vai trò hiển thị -->
+                                    <li class="dropdown-header">
+                                        <small class="text-muted">
+                                            @{
+                                                var roles = User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value);
+                                                var roleDisplayNames = roles.Select(r => r switch
+                                                {
+                                                    "Admin" => "Quản trị viên",
+                                                    "Staff" => "Nhân viên",
+                                                    "Customer" => "Khách hàng",
+                                                    _ => r
+                                                });
+                                            }
+                                            @string.Join(", ", roleDisplayNames)
+                                        </small>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+
+                                    <!-- Menu Customer (All authenticated users) -->
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Profile" asp-action="Index">
+                                            <i class="fas fa-user me-2 text-primary"></i>Thông tin cá nhân
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Order" asp-action="Index">
+                                            <i class="fas fa-shopping-bag me-2 text-success"></i>Đơn hàng của tôi
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Profile" asp-action="Addresses">
+                                            <i class="fas fa-map-marker-alt me-2 text-info"></i>Địa chỉ giao hàng
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Review" asp-action="MyReviews">
+                                            <i class="fas fa-star me-2 text-warning"></i>Đánh giá của tôi
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                                            <i class="fas fa-key me-2 text-secondary"></i>Đổi mật khẩu
+                                        </a>
+                                    </li>
+
+                                    <!-- Menu Admin/Staff -->
+                                    @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                                    {
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li class="dropdown-header">
+                                            <small class="text-muted fw-bold">QUẢN LÝ HỆ THỐNG</small>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                                <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+                                            </a>
+                                        </li>
+                                        <li class="dropstart">
+                                            <a class="dropdown-item dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <span><i class="fas fa-box me-2 text-primary"></i>Quản lý sản phẩm</span>
+                                            </a>
+                                            <ul class="dropdown-menu dropdown-submenu">
+                                                <li>
+                                                    <a class="dropdown-item" asp-area="Admin" asp-controller="Product" asp-action="Index">
+                                                        <i class="fas fa-list me-2"></i>Danh sách sản phẩm
+                                                    </a>
+                                                </li>
+                                                @if (User.IsInRole("Admin"))
+                                                {
+                                                    <li>
+                                                        <a class="dropdown-item" asp-area="Admin" asp-controller="Category" asp-action="Index">
+                                                            <i class="fas fa-folder me-2"></i>Danh mục
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item" asp-area="Admin" asp-controller="Brand" asp-action="Index">
+                                                            <i class="fas fa-tag me-2"></i>Thương hiệu
+                                                        </a>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-area="Admin" asp-controller="Order" asp-action="Index">
+                                                <i class="fas fa-shopping-cart me-2 text-success"></i>Quản lý đơn hàng
+                                            </a>
+                                        </li>
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="User" asp-action="Index">
+                                                    <i class="fas fa-users me-2 text-info"></i>Quản lý người dùng
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="Coupon" asp-action="Index">
+                                                    <i class="fas fa-ticket-alt me-2 text-warning"></i>Quản lý mã giảm giá
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="Review" asp-action="Index">
+                                                    <i class="fas fa-comments me-2 text-secondary"></i>Quản lý đánh giá
+                                                </a>
+                                            </li>
+                                        }
+                                    }
+
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline w-100">
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="fas fa-sign-out-alt me-2"></i>Đăng xuất
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-outline-primary px-4 py-2" asp-controller="Account" asp-action="Login"
+                                   style="border-radius: 25px; font-weight: 500; border-width: 2px; transition: all 0.3s ease;">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Đăng nhập
+                                </a>
+                                <a class="btn btn-primary px-4 py-2" asp-controller="Account" asp-action="Register"
+                                   style="border-radius: 25px; font-weight: 500; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border: none; transition: all 0.3s ease;">
+                                    <i class="fas fa-user-plus me-2"></i>Đăng ký
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main role="main" class="main-content" style="padding-top: 80px;">
+        <!-- Breadcrumb (optional) -->
+        @if (ViewData["ShowBreadcrumb"] as bool? == true)
+        {
+            <nav aria-label="breadcrumb" class="bg-light py-2">
+                <div class="container">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a asp-controller="Home" asp-action="Index">
+                                <i class="fas fa-home"></i> Trang chủ
+                            </a>
+                        </li>
+                        @if (ViewData["BreadcrumbItems"] != null)
+                        {
+                            @Html.Raw(ViewData["BreadcrumbItems"])
+                        }
+                    </ol>
+                </div>
+            </nav>
+        }
+
+        <!-- Page Content -->
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-section bg-dark text-light mt-5">
+        <div class="container">
+            <div class="row py-5">
+                <!-- Brand Column -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="footer-brand mb-3">
+                        <i class="fas fa-shopping-bag text-primary" style="font-size: 2.5rem;"></i>
+                        <h5 class="text-white fw-bold mt-2">MINHTAM Fashion</h5>
+                    </div>
+                    <p class="text-muted mb-3">
+                        Thời trang nam chất lượng cao, phong cách hiện đại, giá cả hợp lý.
+                        Mang đến cho bạn trải nghiệm mua sắm tuyệt vời nhất.
+                    </p>
+                    <div class="social-links">
+                        <a href="#" class="text-light me-3" title="Facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="text-light me-3" title="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-light me-3" title="TikTok">
+                            <i class="fab fa-tiktok"></i>
+                        </a>
+                        <a href="#" class="text-light" title="YouTube">
+                            <i class="fab fa-youtube"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h6 class="text-white mb-3 fw-bold">Liên kết nhanh</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li><a asp-controller="Home" asp-action="Index" class="text-muted text-decoration-none">Trang chủ</a></li>
+                        <li><a asp-controller="Product" asp-action="Index" class="text-muted text-decoration-none">Sản phẩm</a></li>
+                        <li><a asp-controller="Home" asp-action="About" class="text-muted text-decoration-none">Giới thiệu</a></li>
+                        <li><a asp-controller="Contact" asp-action="Index" class="text-muted text-decoration-none">Liên hệ</a></li>
+                    </ul>
+                </div>
+
+                <!-- Support -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="text-white mb-3 fw-bold">Hỗ trợ</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li><a asp-controller="Policy" asp-action="Support" class="text-muted text-decoration-none">Hỗ trợ khách hàng</a></li>
+                        <li><a asp-controller="Policy" asp-action="Shipping" class="text-muted text-decoration-none">Chính sách giao hàng</a></li>
+                        <li><a asp-controller="Policy" asp-action="Return" class="text-muted text-decoration-none">Chính sách đổi trả</a></li>
+                        <li><a asp-controller="Policy" asp-action="Privacy" class="text-muted text-decoration-none">Chính sách bảo mật</a></li>
+                        <li><a asp-controller="Policy" asp-action="Terms" class="text-muted text-decoration-none">Điều khoản sử dụng</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="text-white mb-3 fw-bold">Thông tin liên hệ</h6>
+                    <div class="contact-info">
+                        <div class="mb-2">
+                            <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                            <span class="text-muted">123 Đường ABC, Quận 1, TP.HCM</span>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-phone me-2 text-primary"></i>
+                            <a href="tel:19001234" class="text-muted text-decoration-none">1900-1234</a>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-envelope me-2 text-primary"></i>
+                            <a href="mailto:support@minhtamfashion.com" class="text-muted text-decoration-none">support@minhtamfashion.com</a>
+                        </div>
+                        <div>
+                            <i class="fas fa-clock me-2 text-primary"></i>
+                            <span class="text-muted">8:00 - 22:00 (Hàng ngày)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Bottom -->
+            <hr class="border-secondary my-4">
+            <div class="row py-3 align-items-center">
+                <div class="col-md-6">
+                    <p class="text-muted mb-0">
+                        &copy; @DateTime.Now.Year MINHTAM Fashion Store. All rights reserved.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-muted mb-0">
+                        Developed with <i class="fas fa-heart text-danger"></i> in Vietnam
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button type="button" class="btn btn-primary btn-floating btn-lg" id="btn-back-to-top" title="Về đầu trang" style="display: none; position: fixed; bottom: 20px; right: 20px; z-index: 999;">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- SweetAlert2 JS --> 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
+    <script src="~/js/sweetalert-helper.js" asp-append-version="true"></script>
+    
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Custom Scripts -->
+    <script>
+        // Enable nested dropdown menus with smart positioning
+        document.addEventListener('DOMContentLoaded', function () {
+            const dropdowns = document.querySelectorAll('.dropdown-menu .dropend, .dropdown-menu .dropstart');
+            
+            dropdowns.forEach(function (dropdown) {
+                const toggle = dropdown.querySelector('[data-bs-toggle="dropdown"]');
+                const submenu = dropdown.querySelector('.dropdown-menu');
+                
+                if (!toggle || !submenu) return;
+
+                // Show submenu on hover
+                dropdown.addEventListener('mouseenter', function () {
+                    // Smart positioning: check if there's enough space on the right
+                    const rect = this.getBoundingClientRect();
+                    const submenuWidth = 200; // Approximate submenu width
+                    const windowWidth = window.innerWidth;
+                    const spaceOnRight = windowWidth - rect.right;
+                    
+                    // Remove existing positioning classes
+                    this.classList.remove('dropend', 'dropstart');
+                    
+                    // Add appropriate class based on available space
+                    if (spaceOnRight > submenuWidth + 20) {
+                        this.classList.add('dropend');
+                    } else {
+                        this.classList.add('dropstart');
+                    }
+                    
+                    submenu.classList.add('show');
+                });
+
+                dropdown.addEventListener('mouseleave', function () {
+                    submenu.classList.remove('show');
+                });
+
+                // Handle click
+                toggle.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // Smart positioning on click too
+                    const rect = dropdown.getBoundingClientRect();
+                    const submenuWidth = 200;
+                    const windowWidth = window.innerWidth;
+                    const spaceOnRight = windowWidth - rect.right;
+                    
+                    dropdown.classList.remove('dropend', 'dropstart');
+                    if (spaceOnRight > submenuWidth + 20) {
+                        dropdown.classList.add('dropend');
+                    } else {
+                        dropdown.classList.add('dropstart');
+                    }
+                    
+                    submenu.classList.toggle('show');
+                });
+            });
+
+            // Also enable hover on all dropdown items (optional enhancement)
+            const allDropdownItems = document.querySelectorAll('.dropdown-menu .dropdown-item:not(.dropdown-toggle)');
+            allDropdownItems.forEach(function(item) {
+                item.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateX(5px)';
+                });
+                item.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateX(0)';
+                });
+            });
+        });
+
+        // Back to top button
+        let mybutton = document.getElementById("btn-back-to-top");
+        window.onscroll = function () {
+            if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                mybutton.style.display = "block";
+            } else {
+                mybutton.style.display = "none";
+            }
+        };
+        mybutton.addEventListener("click", function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Auto-hide alerts
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () {
+                const alerts = document.querySelectorAll('.alert-dismissible');
+                alerts.forEach(function (alert) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        });
+
+        // Update cart count
+        function updateCartCount() {
+            fetch('/api/cart/count')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('cart-count').textContent = data.count || 0;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        // Load cart count on page load
+        if (document.getElementById('cart-count')) {
+            updateCartCount();
+        }
+    </script>
+
+    <!-- SweetAlert Notifications -->
+    @await Html.PartialAsync("_SweetAlertNotifications")
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

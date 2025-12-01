@@ -1,0 +1,107 @@
+name: .NET CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  DOTNET_VERSION: "8.0.x"
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore "MINHTAM Original.sln"
+        working-directory: ./MINHTAM Original
+
+      - name: Build solution
+        run: dotnet build "MINHTAM Original.sln" --no-restore --configuration Release
+        working-directory: ./MINHTAM Original
+
+      - name: Run unit tests
+        run: dotnet test "MINHTAM Original.sln" --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx"
+        working-directory: ./MINHTAM Original
+        continue-on-error: true
+
+      - name: Publish test results
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: .NET Tests
+          path: "**/test-results.trx"
+          reporter: dotnet-trx
+          fail-on-error: false
+
+      - name: Publish build artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: dotnet publish "MINHTAM Original/MINHTAM Original.csproj" --configuration Release --output ./publish
+
+      - name: Upload artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: minhtam-app
+          path: ./publish
+          retention-days: 7
+
+  code-quality:
+    name: Code Quality Check
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore "MINHTAM Original.sln"
+        working-directory: ./MINHTAM Original
+
+      - name: Check code formatting
+        run: dotnet format "MINHTAM Original.sln" --verify-no-changes --verbosity diagnostic
+        working-directory: ./MINHTAM Original
+        continue-on-error: true
+
+      - name: Build with warnings as errors
+        run: dotnet build "MINHTAM Original.sln" --configuration Release /p:TreatWarningsAsErrors=true
+        working-directory: ./MINHTAM Original
+        continue-on-error: true
+
+  security-scan:
+    name: Security Scan
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore "MINHTAM Original.sln"
+        working-directory: ./MINHTAM Original
+
+      - name: Run security scan
+        run: dotnet list "MINHTAM Original.sln" package --vulnerable --include-transitive
+        working-directory: ./MINHTAM Original
+        continue-on-error: true

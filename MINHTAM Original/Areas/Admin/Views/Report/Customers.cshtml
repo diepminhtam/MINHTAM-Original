@@ -1,0 +1,166 @@
+@{
+    ViewData["Title"] = "Báo cáo Khách hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-users text-primary"></i> Báo cáo Khách hàng</h2>
+        <div>
+            <span class="badge bg-danger me-2">Chỉ Admin</span>
+            <button class="btn btn-success" onclick="exportExcel()">
+                <i class="fas fa-file-excel me-2"></i>Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tổng khách hàng</h6>
+                            <h3 class="mb-0 text-primary">0</h3>
+                        </div>
+                        <div class="fs-1 text-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Khách mới (tháng)</h6>
+                            <h3 class="mb-0 text-success">0</h3>
+                        </div>
+                        <div class="fs-1 text-success">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Khách quay lại</h6>
+                            <h3 class="mb-0 text-warning">0%</h3>
+                        </div>
+                        <div class="fs-1 text-warning">
+                            <i class="fas fa-redo"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">CLV trung bình</h6>
+                            <h3 class="mb-0 text-info">0đ</h3>
+                        </div>
+                        <div class="fs-1 text-info">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Customers" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Sắp xếp theo</label>
+                    <select name="sortBy" class="form-select">
+                        <option value="totalSpent" selected="@(ViewBag.SortBy == "totalSpent")">Tổng chi tiêu</option>
+                        <option value="orderCount" selected="@(ViewBag.SortBy == "orderCount")">Số đơn hàng</option>
+                        <option value="lastOrder" selected="@(ViewBag.SortBy == "lastOrder")">Đơn hàng gần nhất</option>
+                        <option value="registerDate" selected="@(ViewBag.SortBy == "registerDate")">Ngày đăng ký</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Loại khách</label>
+                    <select name="customerType" class="form-select">
+                        <option value="all">Tất cả</option>
+                        <option value="vip">VIP (>10M)</option>
+                        <option value="regular">Thường xuyên (5-10M)</option>
+                        <option value="new">Mới (< 5M)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="all">Tất cả</option>
+                        <option value="active">Hoạt động</option>
+                        <option value="inactive">Không hoạt động</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Customers Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Top Khách hàng</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Khách hàng</th>
+                            <th>Email</th>
+                            <th>Số điện thoại</th>
+                            <th>Tổng đơn</th>
+                            <th>Tổng chi tiêu</th>
+                            <th>CLV</th>
+                            <th>Đơn gần nhất</th>
+                            <th>Phân loại</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportExcel() {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportCustomersExcel", "Report", new { area = "Admin" })';
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

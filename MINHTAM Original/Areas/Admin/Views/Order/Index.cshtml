@@ -1,0 +1,509 @@
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.OrderListDTO>
+
+@{
+    ViewData["Title"] = "Quản lý Đơn hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-shopping-cart"></i> Quản lý Đơn hàng</h2>
+        <div>
+            <button class="btn btn-success" onclick="exportOrders()">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Chờ xác nhận</h6>
+                            <h3 class="mb-0" id="pendingCount">@ViewBag.PendingCount</h3>
+                        </div>
+                        <div class="fs-1 text-primary">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Đang xử lý</h6>
+                            <h3 class="mb-0" id="processingCount">@ViewBag.ProcessingCount</h3>
+                        </div>
+                        <div class="fs-1 text-warning">
+                            <i class="fas fa-spinner"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Đang giao</h6>
+                            <h3 class="mb-0" id="shippingCount">@ViewBag.ShippingCount</h3>
+                        </div>
+                        <div class="fs-1 text-info">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Hoàn thành</h6>
+                            <h3 class="mb-0" id="deliveredCount">@ViewBag.DeliveredCount</h3>
+                        </div>
+                        <div class="fs-1 text-success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" method="get" asp-action="Index">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Tìm kiếm</label>
+                        <input type="text" name="searchTerm" class="form-control" placeholder="Mã đơn hàng, tên khách hàng..." value="@ViewBag.SearchTerm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="status" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="0" selected="@(ViewBag.Status == 0)">Chờ xác nhận</option>
+                            <option value="1" selected="@(ViewBag.Status == 1)">Đã xác nhận</option>
+                            <option value="2" selected="@(ViewBag.Status == 2)">Đang xử lý</option>
+                            <option value="3" selected="@(ViewBag.Status == 3)">Đang giao hàng</option>
+                            <option value="4" selected="@(ViewBag.Status == 4)">Đã giao hàng</option>
+                            <option value="5" selected="@(ViewBag.Status == 5)">Hoàn thành</option>
+                            <option value="6" selected="@(ViewBag.Status == 6)">Đã hủy</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Thanh toán</label>
+                        <select name="paymentStatus" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="0" selected="@(ViewBag.PaymentStatus == 0)">Chưa thanh toán</option>
+                            <option value="1" selected="@(ViewBag.PaymentStatus == 1)">Đã thanh toán</option>
+                            <option value="2" selected="@(ViewBag.PaymentStatus == 2)">Thất bại</option>
+                            <option value="3" selected="@(ViewBag.PaymentStatus == 3)">Hoàn tiền</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Từ ngày</label>
+                        <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Đến ngày</label>
+                        <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 120px;">Mã đơn</th>
+                                <th style="width: 150px;">Khách hàng</th>
+                                <th style="width: 120px;">Ngày đặt</th>
+                                <th style="width: 100px;">Tổng tiền</th>
+                                <th style="width: 120px;">Thanh toán</th>
+                                <th style="width: 120px;">Trạng thái</th>
+                                <th style="width: 100px;">Sản phẩm</th>
+                                <th style="width: 150px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <code class="fw-bold">@order.OrderCode</code>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@order.RecipientName</div>
+                                        <small class="text-muted">@order.RecipientPhone</small>
+                                    </td>
+                                    <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="fw-bold text-danger">@order.TotalAmount.ToString("N0")đ</td>
+                                    <td>
+                                        <div class="mb-1">
+                                            @switch (order.PaymentMethod)
+                                            {
+                                                case MINHTAM_Original.Models.Enums.PaymentMethod.COD:
+                                                    <small class="text-muted"><i class="fas fa-money-bill-wave"></i> COD</small>
+                                                    break;
+                                                case MINHTAM_Original.Models.Enums.PaymentMethod.BankTransfer:
+                                                    <small class="text-muted"><i class="fas fa-university"></i> Chuyển khoản</small>
+                                                    break;
+                                                case MINHTAM_Original.Models.Enums.PaymentMethod.VNPay:
+                                                    <small class="text-muted"><i class="fas fa-credit-card"></i> VNPay</small>
+                                                    break;
+                                                case MINHTAM_Original.Models.Enums.PaymentMethod.MoMo:
+                                                    <small class="text-muted"><i class="fas fa-wallet"></i> MoMo</small>
+                                                    break;
+                                            }
+                                        </div>
+                                        @if (order.IsPaid)
+                                        {
+                                            <span class="badge bg-success">Đã TT</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Chưa TT</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @switch (order.Status)
+                                        {
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Pending:
+                                                <span class="badge bg-secondary">Chờ xác nhận</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Confirmed:
+                                                <span class="badge bg-primary">Đã xác nhận</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Processing:
+                                                <span class="badge bg-warning text-dark">Đang xử lý</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Shipping:
+                                                <span class="badge bg-info">Đang giao</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Delivered:
+                                                <span class="badge bg-success">Đã giao</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Cancelled:
+                                                <span class="badge bg-danger">Đã hủy</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Returned:
+                                                <span class="badge bg-info">Trả hàng</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td>@order.TotalItems sản phẩm</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-info" title="Chi tiết">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Pending)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-success" onclick="confirmOrder(@order.OrderId)" title="Xác nhận">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            }
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Confirmed || order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Processing)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="updateStatus(@order.OrderId)" title="Cập nhật">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            }
+                                            @if (order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Cancelled && order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Delivered)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelOrder(@order.OrderId)" title="Hủy">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            }
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="printOrder(@order.OrderId)" title="In">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Order pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage - 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    status = ViewBag.Status,
+                                    paymentStatus = ViewBag.PaymentStatus,
+                                    fromDate = ViewBag.FromDate,
+                                    toDate = ViewBag.ToDate
+                                })">Trước</a>
+                            </li>
+
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", new { 
+                                        pageNumber = i,
+                                        searchTerm = ViewBag.SearchTerm,
+                                        status = ViewBag.Status,
+                                        paymentStatus = ViewBag.PaymentStatus,
+                                        fromDate = ViewBag.FromDate,
+                                        toDate = ViewBag.ToDate
+                                    })">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage + 1,
+                                    searchTerm = ViewBag.SearchTerm,
+                                    status = ViewBag.Status,
+                                    paymentStatus = ViewBag.PaymentStatus,
+                                    fromDate = ViewBag.FromDate,
+                                    toDate = ViewBag.ToDate
+                                })">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+
+                <div class="text-muted text-center mt-3">
+                    Hiển thị @((Model.CurrentPage - 1) * Model.PageSize + 1) - @Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems) trong tổng số @Model.TotalItems đơn hàng
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5>Không tìm thấy đơn hàng nào</h5>
+                    <p class="text-muted">Thử điều chỉnh bộ lọc để tìm kiếm</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cập nhật trạng thái đơn hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="updateOrderId" />
+                <div class="mb-3">
+                    <label for="newStatus" class="form-label">Trạng thái mới <span class="text-danger">*</span></label>
+                    <select id="newStatus" class="form-select" required>
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="Confirmed">Đã xác nhận</option>
+                        <option value="Processing">Đang xử lý</option>
+                        <option value="Shipping">Đang giao hàng</option>
+                        <option value="Delivered">Đã giao hàng</option>
+                        <option value="Cancelled">Đã hủy</option>
+                        <option value="Returned">Trả hàng</option>
+                        <option value="Refunded">Đã hoàn tiền</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="statusNote" class="form-label">Ghi chú</label>
+                    <textarea id="statusNote" class="form-control" rows="3" placeholder="Nhập ghi chú về thay đổi trạng thái..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveStatusUpdate()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Hủy đơn hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="cancelOrderId" />
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> Bạn có chắc chắn muốn hủy đơn hàng này?
+                </div>
+                <p class="text-muted small mb-0">Việc hủy sẽ chuyển trạng thái đơn sang "Đã hủy" ngay lập tức.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger" onclick="saveCancelOrder()">Xác nhận hủy</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const getAntiForgeryToken = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
+        const showAdminAlert = (title, message, icon) => Swal.fire(title, message, icon);
+
+        function confirmOrder(orderId) {
+            console.log('confirmOrder triggered', orderId);
+            Swal.fire({
+                title: 'Xác nhận đơn hàng?',
+                text: "Đơn hàng sẽ chuyển sang trạng thái 'Đã xác nhận'",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#28a745',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Xác nhận',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const headers = {
+                        'Content-Type': 'application/json'
+                    };
+                    const token = getAntiForgeryToken();
+                    if (token) headers['RequestVerificationToken'] = token;
+
+                    fetch(`/Admin/Order/Confirm/${orderId}`, {
+                        method: 'POST',
+                        headers
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showAdminAlert('Thành công!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            showAdminAlert('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(() => {
+                        showAdminAlert('Lỗi!', 'Đã xảy ra lỗi khi xác nhận đơn hàng', 'error');
+                    });
+                }
+            });
+        }
+
+        function updateStatus(orderId) {
+            document.getElementById('updateOrderId').value = orderId;
+            document.getElementById('newStatus').value = '';
+            document.getElementById('statusNote').value = '';
+            new bootstrap.Modal(document.getElementById('updateStatusModal')).show();
+        }
+
+        function saveStatusUpdate() {
+            const orderId = parseInt(document.getElementById('updateOrderId').value, 10);
+            const newStatus = document.getElementById('newStatus').value;
+            const note = document.getElementById('statusNote').value.trim();
+
+            if (!orderId || !newStatus) {
+                showAdminAlert('Lỗi', 'Vui lòng chọn trạng thái mới', 'error');
+                return;
+            }
+
+            const payload = {
+                orderId,
+                newStatus,
+                adminNote: note || null
+            };
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            const token = getAntiForgeryToken();
+            if (token) headers['RequestVerificationToken'] = token;
+
+            fetch(`/Admin/Order/UpdateStatus`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAdminAlert('Thành công!', data.message, 'success')
+                        .then(() => location.reload());
+                } else {
+                    showAdminAlert('Lỗi!', data.message, 'error');
+                }
+            })
+            .catch(() => {
+                showAdminAlert('Lỗi!', 'Đã xảy ra lỗi khi cập nhật trạng thái', 'error');
+            });
+        }
+
+        function cancelOrder(orderId) {
+            document.getElementById('cancelOrderId').value = orderId;
+            new bootstrap.Modal(document.getElementById('cancelOrderModal')).show();
+        }
+
+        function saveCancelOrder() {
+            const orderId = parseInt(document.getElementById('cancelOrderId').value, 10);
+            if (!orderId) {
+                showAdminAlert('Lỗi', 'Không xác định được đơn hàng', 'error');
+                return;
+            }
+
+            const payload = { orderId };
+            const headers = { 'Content-Type': 'application/json' };
+            const token = getAntiForgeryToken();
+            if (token) headers['RequestVerificationToken'] = token;
+
+            fetch(`/Admin/Order/CancelOrder`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('cancelOrderModal')).hide();
+                    showAdminAlert('Đã hủy!', data.message, 'success')
+                        .then(() => location.reload());
+                } else {
+                    showAdminAlert('Lỗi!', data.message, 'error');
+                }
+            });
+        }
+
+        function printOrder(orderId) {
+            window.open(`/Admin/Order/Print/${orderId}`, '_blank');
+        }
+
+        function exportOrders() {
+            const searchParams = new URLSearchParams(window.location.search);
+            window.location.href = `/Admin/Order/Export?${searchParams.toString()}`;
+        }
+    </script>
+}

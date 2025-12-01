@@ -1,0 +1,315 @@
+@{
+    ViewData["Title"] = "Cài đặt hệ thống";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold">
+            <i class="fas fa-cog me-2 text-primary"></i>Cài đặt hệ thống
+        </h2>
+        <p class="text-muted">Quản lý thông tin và cấu hình website</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Settings Menu -->
+    <div class="col-md-3">
+        <div class="list-group shadow-sm">
+            <a href="#general" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                <i class="fas fa-info-circle me-2"></i>Thông tin chung
+            </a>
+            <a href="#contact" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="fas fa-address-book me-2"></i>Thông tin liên hệ
+            </a>
+            <a href="#shipping" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="fas fa-shipping-fast me-2"></i>Vận chuyển
+            </a>
+            <a href="#payment" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="fas fa-credit-card me-2"></i>Thanh toán
+            </a>
+            <a href="#email" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="fas fa-envelope me-2"></i>Email
+            </a>
+            <a href="#social" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="fas fa-share-alt me-2"></i>Mạng xã hội
+            </a>
+        </div>
+    </div>
+
+    <!-- Settings Content -->
+    <div class="col-md-9">
+        <div class="tab-content">
+            <!-- General Settings -->
+            <div class="tab-pane fade show active" id="general">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Thông tin chung</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="generalForm">
+                            <div class="mb-3">
+                                <label class="form-label">Tên website</label>
+                                <input type="text" class="form-control" name="SiteName" value="MINHTAM Fashion">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Slogan</label>
+                                <input type="text" class="form-control" name="SiteSlogan" 
+                                       value="Thời trang nam hiện đại, phong cách riêng của bạn">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Mô tả</label>
+                                <textarea class="form-control" name="SiteDescription" rows="3">MINHTAM Fashion - Thời trang nam chất lượng cao, phong cách hiện đại, giá cả hợp lý</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Logo</label>
+                                <input type="file" class="form-control" name="Logo" accept="image/*">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Favicon</label>
+                                <input type="file" class="form-control" name="Favicon" accept="image/*">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Settings -->
+            <div class="tab-pane fade" id="contact">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Thông tin liên hệ</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="contactForm">
+                            <div class="mb-3">
+                                <label class="form-label">Địa chỉ</label>
+                                <input type="text" class="form-control" name="Address" 
+                                       value="123 Đường ABC, Quận 1, TP.HCM">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Số điện thoại</label>
+                                    <input type="tel" class="form-control" name="Phone" value="1900-1234">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Hotline</label>
+                                    <input type="tel" class="form-control" name="Hotline" value="0901-234-567">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" name="Email" 
+                                       value="support@minhtamfashion.com">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Giờ làm việc</label>
+                                <input type="text" class="form-control" name="WorkingHours" 
+                                       value="8:00 - 22:00 (Hàng ngày)">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipping Settings -->
+            <div class="tab-pane fade" id="shipping">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Cài đặt vận chuyển</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="shippingForm">
+                            <div class="mb-3">
+                                <label class="form-label">Phí vận chuyển mặc định</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="DefaultShippingFee" value="30000">
+                                    <span class="input-group-text">₫</span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Miễn phí ship cho đơn từ</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="FreeShippingThreshold" value="500000">
+                                    <span class="input-group-text">₫</span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Thời gian giao hàng dự kiến</label>
+                                <input type="text" class="form-control" name="EstimatedDelivery" 
+                                       value="2-5 ngày làm việc">
+                            </div>
+                            <div class="form-check mb-3">
+                                <input type="checkbox" class="form-check-input" name="EnableCOD" checked>
+                                <label class="form-check-label">Cho phép thanh toán khi nhận hàng (COD)</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Settings -->
+            <div class="tab-pane fade" id="payment">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Cài đặt thanh toán</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="paymentForm">
+                            <h6 class="mb-3">VNPay</h6>
+                            <div class="mb-3">
+                                <label class="form-label">TmnCode</label>
+                                <input type="text" class="form-control" name="VNPay_TmnCode">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">HashSecret</label>
+                                <input type="text" class="form-control" name="VNPay_HashSecret">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Return URL</label>
+                                <input type="text" class="form-control" name="VNPay_ReturnUrl">
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <h6 class="mb-3">MoMo</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Partner Code</label>
+                                <input type="text" class="form-control" name="MoMo_PartnerCode">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Access Key</label>
+                                <input type="text" class="form-control" name="MoMo_AccessKey">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Secret Key</label>
+                                <input type="text" class="form-control" name="MoMo_SecretKey">
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Email Settings -->
+            <div class="tab-pane fade" id="email">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Cài đặt Email</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="emailForm">
+                            <div class="mb-3">
+                                <label class="form-label">SMTP Host</label>
+                                <input type="text" class="form-control" name="SMTP_Host" value="smtp.gmail.com">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">SMTP Port</label>
+                                <input type="number" class="form-control" name="SMTP_Port" value="587">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email gửi</label>
+                                <input type="email" class="form-control" name="SMTP_Email">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Mật khẩu</label>
+                                <input type="password" class="form-control" name="SMTP_Password">
+                            </div>
+                            <div class="form-check mb-3">
+                                <input type="checkbox" class="form-check-input" name="SMTP_EnableSSL" checked>
+                                <label class="form-check-label">Sử dụng SSL</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Media Settings -->
+            <div class="tab-pane fade" id="social">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Mạng xã hội</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="socialForm">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fab fa-facebook text-primary me-2"></i>Facebook
+                                </label>
+                                <input type="url" class="form-control" name="FacebookUrl" 
+                                       placeholder="https://facebook.com/minhtamfashion">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fab fa-instagram text-danger me-2"></i>Instagram
+                                </label>
+                                <input type="url" class="form-control" name="InstagramUrl" 
+                                       placeholder="https://instagram.com/minhtamfashion">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fab fa-youtube text-danger me-2"></i>YouTube
+                                </label>
+                                <input type="url" class="form-control" name="YouTubeUrl" 
+                                       placeholder="https://youtube.com/@@minhtamfashion">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fab fa-twitter text-info me-2"></i>Twitter
+                                </label>
+                                <input type="url" class="form-control" name="TwitterUrl" 
+                                       placeholder="https://twitter.com/minhtamfashion">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu thay đổi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Handle all form submissions
+        $('form').on('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            $.ajax({
+                url: '/Admin/Settings/Save',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire('Thành công!', 'Đã lưu cài đặt', 'success');
+                    } else {
+                        Swal.fire('Lỗi!', response.message, 'error');
+                    }
+                },
+                error: function() {
+                    Swal.fire('Lỗi!', 'Có lỗi xảy ra khi lưu cài đặt', 'error');
+                }
+            });
+        });
+    </script>
+}

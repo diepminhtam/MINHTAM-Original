@@ -1,0 +1,311 @@
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.ProductCardDTO>
+
+@{
+    ViewData["Title"] = ViewBag.Title ?? "Sản Phẩm";
+}
+
+<div class="container my-5">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3">
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-filter"></i> Bộ Lọc</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" id="filterForm">
+                        <!-- Search -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tìm kiếm</label>
+                            <input type="text" class="form-control" name="SearchKeyword" 
+                                   value="@Context.Request.Query["SearchKeyword"]" 
+                                   placeholder="Nhập từ khóa...">
+                        </div>
+
+                        <!-- Category Filter -->
+                        @if (ViewBag.Categories != null)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Danh Mục</label>
+                                <select class="form-select" name="CategoryId">
+                                    <option value="">Tất cả</option>
+                                    @foreach (var category in ViewBag.Categories)
+                                    {
+                                        var isSelected = Context.Request.Query["CategoryId"] == category.CategoryId.ToString();
+                                        <option value="@category.CategoryId" selected="@isSelected">
+                                            @category.CategoryName
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        }
+
+                        <!-- Brand Filter -->
+                        @if (ViewBag.Brands != null)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Thương Hiệu</label>
+                                <select class="form-select" name="BrandId">
+                                    <option value="">Tất cả</option>
+                                    @foreach (var brand in ViewBag.Brands)
+                                    {
+                                        var isBrandSelected = Context.Request.Query["BrandId"] == brand.BrandId.ToString();
+                                        <option value="@brand.BrandId" selected="@isBrandSelected">
+                                            @brand.BrandName
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        }
+
+                        <!-- Price Range -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Khoảng Giá</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="MinPrice" 
+                                           value="@Context.Request.Query["MinPrice"]" 
+                                           placeholder="Từ">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="MaxPrice" 
+                                           value="@Context.Request.Query["MaxPrice"]" 
+                                           placeholder="Đến">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sort By -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sắp Xếp</label>
+                            <select class="form-select" name="SortBy">
+                                <option value="">Mặc định</option>
+                                <option value="price_asc" selected="@(Context.Request.Query["SortBy"] == "price_asc")">Giá: Thấp đến Cao</option>
+                                <option value="price_desc" selected="@(Context.Request.Query["SortBy"] == "price_desc")">Giá: Cao đến Thấp</option>
+                                <option value="newest" selected="@(Context.Request.Query["SortBy"] == "newest")">Mới Nhất</option>
+                                <option value="popular" selected="@(Context.Request.Query["SortBy"] == "popular")">Phổ Biến</option>
+                                <option value="rating" selected="@(Context.Request.Query["SortBy"] == "rating")">Đánh Giá Cao</option>
+                            </select>
+                        </div>
+
+                        <!-- Quick Filters -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Bộ Lọc Nhanh</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsFeatured" 
+                                       value="true" id="isFeatured"
+                                       @(Context.Request.Query["IsFeatured"] == "true" ? "checked" : "")>
+                                <label class="form-check-label" for="isFeatured">
+                                    Nổi Bật
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsNew" 
+                                       value="true" id="isNew"
+                                       @(Context.Request.Query["IsNew"] == "true" ? "checked" : "")>
+                                <label class="form-check-label" for="isNew">
+                                    Hàng Mới
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsBestSeller" 
+                                       value="true" id="isBestSeller"
+                                       @(Context.Request.Query["IsBestSeller"] == "true" ? "checked" : "")>
+                                <label class="form-check-label" for="isBestSeller">
+                                    Bán Chạy
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-search"></i> Áp Dụng
+                        </button>
+                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-redo"></i> Đặt Lại
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>@ViewData["Title"]</h2>
+                    <p class="text-muted mb-0">
+                        Hiển thị <strong>@((Model.CurrentPage - 1) * Model.PageSize + 1)</strong> 
+                        đến <strong>@Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems)</strong> 
+                        trong tổng số <strong>@Model.TotalItems</strong> sản phẩm
+                    </p>
+                </div>
+            </div>
+
+            <!-- Products -->
+            @if (Model.Items.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var product in Model.Items)
+                    {
+                        <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
+                            <div class="card product-card h-100 border-0 shadow-sm position-relative product-hover-card">
+                                <div class="product-image-wrapper overflow-hidden rounded-4 position-relative">
+                                    <a asp-action="Details" asp-route-slug="@product.Slug">
+                                        <img src="@product.MainImageUrl" class="card-img-top product-img-hover" alt="@product.ProductName" style="height: 270px; object-fit: cover; transition: transform 0.4s;">
+                                    </a>
+                                    <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1">
+                                        @if (product.IsNew)
+                                        {
+                                            <span class="badge bg-success shadow">Mới</span>
+                                        }
+                                        @if (product.IsFeatured)
+                                        {
+                                            <span class="badge bg-warning text-dark shadow">Nổi Bật</span>
+                                        }
+                                        @if (product.DiscountPercent > 0)
+                                        {
+                                            <span class="badge bg-danger shadow">-@product.DiscountPercent%</span>
+                                        }
+                                    </div>
+                                    @if (product.TotalStock == 0)
+                                    {
+                                        <span class="position-absolute top-50 start-50 translate-middle badge bg-dark bg-opacity-75 px-4 py-2 fs-6">Hết hàng</span>
+                                    }
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title mb-2 text-truncate">
+                                        <a asp-action="Details" asp-route-slug="@product.Slug" class="text-decoration-none text-dark fw-bold">@product.ProductName</a>
+                                    </h5>
+                                    <div class="d-flex align-items-center mb-2">
+                                        @if (product.TotalReviews > 0)
+                                        {
+                                            <div class="me-2">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= product.AverageRating)
+                                                    {
+                                                        <i class="fas fa-star text-warning"></i>
+                                                    }
+                                                    else if (i - 0.5 <= product.AverageRating)
+                                                    {
+                                                        <i class="fas fa-star-half-alt text-warning"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="far fa-star text-warning"></i>
+                                                    }
+                                                }
+                                            </div>
+                                            <span class="text-muted small">(@product.TotalReviews)</span>
+                                        }
+                                    </div>
+                                    <div class="mb-2">
+                                        <span class="badge bg-secondary">Tồn kho: @product.TotalStock</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        @if (product.SalePrice.HasValue && product.SalePrice < product.BasePrice)
+                                        {
+                                            <span class="h5 text-danger mb-0 fw-bold">@product.SalePrice.Value.ToString("N0")₫</span>
+                                            <span class="text-decoration-line-through text-muted ms-2">@product.BasePrice.ToString("N0")₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="h5 text-dark mb-0 fw-bold">@product.BasePrice.ToString("N0")₫</span>
+                                        }
+                                    </div>
+                                    <a asp-action="Details" asp-route-slug="@product.Slug" class="btn btn-primary w-100 mt-auto fw-bold shadow-sm">
+                                        <i class="fas fa-shopping-bag"></i> Xem Chi Tiết
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <style>
+                    .product-hover-card:hover .product-img-hover {
+                        transform: scale(1.08) rotate(-2deg);
+                        box-shadow: 0 8px 32px rgba(59,130,246,0.15);
+                    }
+                    .product-hover-card {
+                        transition: box-shadow 0.3s;
+                    }
+                    .product-hover-card:hover {
+                        box-shadow: 0 8px 32px rgba(59,130,246,0.18);
+                    }
+                </style>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="mt-5">
+                        <ul class="pagination justify-content-center">
+                            <!-- Previous -->
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="?PageNumber=@(Model.CurrentPage - 1)@GetQueryString()">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+
+                            <!-- Page Numbers -->
+                            @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                    <a class="page-link" href="?PageNumber=@i@GetQueryString()">@i</a>
+                                </li>
+                            }
+
+                            <!-- Next -->
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="?PageNumber=@(Model.CurrentPage + 1)@GetQueryString()">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+            else
+            {
+                <!-- No Products Found -->
+                <div class="text-center py-5">
+                    <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                    <h4>Không tìm thấy sản phẩm nào</h4>
+                    <p class="text-muted">Vui lòng thử lại với bộ lọc khác</p>
+                    <a href="@Url.Action("Index")" class="btn btn-primary">
+                        <i class="fas fa-redo"></i> Xem Tất Cả Sản Phẩm
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@functions {
+    private string GetQueryString()
+    {
+        var queryParams = Context.Request.Query
+            .Where(q => q.Key != "PageNumber")
+            .Select(q => $"&{q.Key}={q.Value}");
+        return string.Join("", queryParams);
+    }
+}
+
+<style>
+    .product-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+    }
+
+    .product-card img {
+        transition: transform 0.3s ease;
+    }
+
+    .product-card:hover img {
+        transform: scale(1.05);
+    }
+</style>

@@ -1,0 +1,493 @@
+@model MINHTAM_Original.Models.ViewModels.CheckoutViewModel
+
+@{
+    ViewData["Title"] = "Thanh Toán";
+}
+
+<div class="container my-5">
+    <h2 class="mb-4">
+        <i class="fas fa-credit-card"></i> Thanh Toán
+    </h2>
+
+    <form asp-action="PlaceOrder" method="post" id="checkoutForm">
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+                }
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+        <div class="row">
+            <!-- Thông Tin Giao Hàng -->
+            <div class="col-lg-8">
+                <!-- Địa chỉ đã lưu -->
+                @if (Model.SavedAddresses.Any())
+                {
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-map-marker-alt"></i> Địa Chỉ Đã Lưu</h5>
+                        </div>
+                        <div class="card-body">
+                            @foreach (var address in Model.SavedAddresses)
+                            {
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input saved-address" type="radio" name="savedAddressId" 
+                                           value="@address.AddressId" id="address_@address.AddressId"
+                                           data-name="@address.RecipientName"
+                                           data-phone="@address.Phone"
+                                           data-address="@address.AddressLine"
+                                           data-city="@address.City"
+                                           data-district="@address.District"
+                                           data-ward="@address.Ward">
+                                    <label class="form-check-label w-100" for="address_@address.AddressId">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <strong>@address.RecipientName</strong> - @address.Phone
+                                                @if (address.IsDefault)
+                                                {
+                                                    <span class="badge bg-success ms-2">Mặc định</span>
+                                                }
+                                                <br />
+                                                <small class="text-muted">
+                                                    @address.AddressLine, @address.Ward, @address.District, @address.City
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            }
+                            <hr />
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="savedAddressId" value="0" id="newAddress" checked>
+                                <label class="form-check-label" for="newAddress">
+                                    <strong>Nhập địa chỉ mới</strong>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Form Địa Chỉ Mới -->
+                <div class="card shadow-sm mb-4" id="newAddressForm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-shipping-fast"></i> Thông Tin Giao Hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="RecipientName" class="form-label">Họ Tên <span class="text-danger">*</span></label>
+                                <input asp-for="RecipientName" class="form-control" placeholder="Nguyễn Văn A" />
+                                <span asp-validation-for="RecipientName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="RecipientPhone" class="form-label">Số Điện Thoại <span class="text-danger">*</span></label>
+                                <input asp-for="RecipientPhone" class="form-control" placeholder="0901234567" />
+                                <span asp-validation-for="RecipientPhone" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="City" class="form-label">Tỉnh/Thành Phố <span class="text-danger">*</span></label>
+                                <select asp-for="City" class="form-select" id="citySelect">
+                                    <option value="">-- Chọn Tỉnh/TP --</option>
+                                </select>
+                                <span asp-validation-for="City" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="District" class="form-label">Quận/Huyện <span class="text-danger">*</span></label>
+                                <select asp-for="District" class="form-select" id="districtSelect" disabled>
+                                    <option value="">-- Chọn Quận/Huyện --</option>
+                                </select>
+                                <span asp-validation-for="District" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Ward" class="form-label">Phường/Xã <span class="text-danger">*</span></label>
+                                <select asp-for="Ward" class="form-select" id="wardSelect" disabled>
+                                    <option value="">-- Chọn Phường/Xã --</option>
+                                </select>
+                                <span asp-validation-for="Ward" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ShippingAddress" class="form-label">Địa Chỉ Cụ Thể <span class="text-danger">*</span></label>
+                            <input asp-for="ShippingAddress" class="form-control" placeholder="Số nhà, tên đường..." />
+                            <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Note" class="form-label">Ghi Chú</label>
+                            <textarea asp-for="Note" class="form-control" rows="3" placeholder="Ghi chú cho người giao hàng..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Mã Giảm Giá</label>
+                            <select id="couponSelect" name="CouponCode" class="form-select">
+                                <option value="">-- Chọn mã giảm giá --</option>
+                            </select>
+                            <div id="couponMessage" class="mt-2"></div>
+                        </div>
+
+                        <div class="form-check">
+                            <input asp-for="SaveAddress" class="form-check-input" type="checkbox" />
+                            <label asp-for="SaveAddress" class="form-check-label">
+                                Lưu địa chỉ này cho lần mua sau
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phương Thức Thanh Toán -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-money-bill-wave"></i> Phương Thức Thanh Toán</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="PaymentMethod" value="COD" id="paymentCOD" checked>
+                            <label class="form-check-label w-100" for="paymentCOD">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-money-bill-wave fa-2x text-success me-3"></i>
+                                    <div>
+                                        <strong>Thanh toán khi nhận hàng (COD)</strong>
+                                        <br />
+                                        <small class="text-muted">Thanh toán bằng tiền mặt khi nhận hàng</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="PaymentMethod" value="BankTransfer" id="paymentBank">
+                            <label class="form-check-label w-100" for="paymentBank">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-university fa-2x text-primary me-3"></i>
+                                    <div>
+                                        <strong>Chuyển khoản ngân hàng</strong>
+                                        <br />
+                                        <small class="text-muted">Chuyển khoản qua tài khoản ngân hàng</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="PaymentMethod" value="CreditCard" id="paymentCard">
+                            <label class="form-check-label w-100" for="paymentCard">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-credit-card fa-2x text-info me-3"></i>
+                                    <div>
+                                        <strong>Thẻ tín dụng/Ghi nợ</strong>
+                                        <br />
+                                        <small class="text-muted">Visa, Mastercard, JCB</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="PaymentMethod" value="EWallet" id="paymentEWallet">
+                            <label class="form-check-label w-100" for="paymentEWallet">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-wallet fa-2x text-warning me-3"></i>
+                                    <div>
+                                        <strong>Ví điện tử</strong>
+                                        <br />
+                                        <small class="text-muted">MoMo, ZaloPay, VNPay</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tóm Tắt Đơn Hàng -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm sticky-top" style="top: 20px;">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="fas fa-shopping-bag"></i> Đơn Hàng (@Model.Cart.Items.Count sản phẩm)</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Product List -->
+                        <div style="max-height: 300px; overflow-y: auto;" class="mb-3">
+                            @foreach (var item in Model.Cart.Items)
+                            {
+                                <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                                    <img src="@item.Image" alt="@item.ProductName" class="img-thumbnail me-2" 
+                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                    <div class="flex-grow-1">
+                                        <small class="d-block">@item.ProductName</small>
+                                        <small class="text-muted">@item.Size - @item.Color</small>
+                                        <br />
+                                        <small><strong>@item.Quantity x @item.Price.ToString("N0")₫</strong></small>
+                                    </div>
+                                    <strong class="text-nowrap">@item.Subtotal.ToString("N0")₫</strong>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Coupon -->
+                        @if (!string.IsNullOrEmpty(Model.CouponCode))
+                        {
+                            <div class="alert alert-success p-2 mb-3">
+                                <small>
+                                    <i class="fas fa-tag"></i> Mã: <strong>@Model.CouponCode</strong>
+                                </small>
+                            </div>
+                        }
+
+                        <!-- Summary -->
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tạm Tính:</span>
+                            <strong>@Model.Cart.Subtotal.ToString("N0") ₫</strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Phí Vận Chuyển:</span>
+                            <strong>@Model.Cart.ShippingFee.ToString("N0") ₫</strong>
+                        </div>
+
+                        @if (Model.Cart.DiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span><i class="fas fa-tag"></i> Giảm Giá:</span>
+                                <strong>-@Model.Cart.DiscountAmount.ToString("N0") ₫</strong>
+                            </div>
+                        }
+
+                        <hr />
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <h5>Tổng Cộng:</h5>
+                            <h5 class="text-danger">@Model.Cart.Total.ToString("N0") ₫</h5>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg">
+                            <i class="fas fa-check-circle"></i> Đặt Hàng
+                        </button>
+
+                        <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                            <i class="fas fa-arrow-left"></i> Quay Lại Giỏ Hàng
+                        </a>
+
+                        <div class="text-center mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt"></i> Giao dịch bảo mật và được mã hóa
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const citySelect = document.getElementById('citySelect');
+            const districtSelect = document.getElementById('districtSelect');
+            const wardSelect = document.getElementById('wardSelect');
+
+            // Lưu code vào value, text là tên
+            async function loadProvinces(selectedCode) {
+                citySelect.innerHTML = '<option value="">-- Chọn Tỉnh/TP --</option>';
+                districtSelect.innerHTML = '<option value="">-- Chọn Quận/Huyện --</option>';
+                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
+                districtSelect.disabled = true;
+                wardSelect.disabled = true;
+                try {
+                    const res = await fetch('https://provinces.open-api.vn/api/p/');
+                    const provinces = await res.json();
+                    provinces.forEach(p => {
+                        const opt = new Option(p.name, p.code);
+                        citySelect.add(opt);
+                    });
+                    if (selectedCode) {
+                        citySelect.value = selectedCode;
+                        districtSelect.disabled = false;
+                        await loadDistricts(selectedCode);
+                    }
+                } catch (e) { console.error(e); }
+            }
+
+            window.loadDistricts = async function loadDistricts(provinceCode, selectedCode) {
+                districtSelect.innerHTML = '<option value="">-- Chọn Quận/Huyện --</option>';
+                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
+                wardSelect.disabled = true;
+                if (!provinceCode) return;
+                districtSelect.disabled = false;
+                try {
+                    const res = await fetch(`https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`);
+                    const data = await res.json();
+                    data.districts.forEach(d => {
+                        const opt = new Option(d.name, d.code);
+                        districtSelect.add(opt);
+                    });
+                    if (selectedCode) {
+                        districtSelect.value = selectedCode;
+                        wardSelect.disabled = false;
+                        await loadWards(selectedCode);
+                    }
+                } catch (e) { console.error(e); }
+            }
+
+            window.loadWards = async function loadWards(districtCode, selectedName) {
+                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
+                if (!districtCode) return;
+                wardSelect.disabled = false;
+                try {
+                    const res = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
+                    const data = await res.json();
+                    data.wards.forEach(w => {
+                        const opt = new Option(w.name, w.name);
+                        wardSelect.add(opt);
+                    });
+                    if (selectedName) {
+                        wardSelect.value = selectedName;
+                    }
+                } catch (e) { console.error(e); }
+            }
+
+            citySelect.addEventListener('change', async function() {
+                await loadDistricts(this.value);
+            });
+            districtSelect.addEventListener('change', async function() {
+                await loadWards(this.value);
+            });
+
+            // Fill lại địa chỉ đã lưu
+            document.querySelectorAll('.saved-address').forEach(radio => {
+                radio.addEventListener('change', async function() {
+                    if (this.value !== '0') {
+                        const name = this.getAttribute('data-name');
+                        const phone = this.getAttribute('data-phone');
+                        const address = this.getAttribute('data-address');
+                        const cityCode = this.getAttribute('data-citycode');
+                        const districtCode = this.getAttribute('data-districtcode');
+                        const wardName = this.getAttribute('data-ward');
+                        document.getElementById('RecipientName').value = name;
+                        document.getElementById('RecipientPhone').value = phone;
+                        document.getElementById('ShippingAddress').value = address;
+                        await loadProvinces(cityCode);
+                        await loadDistricts(cityCode, districtCode);
+                        await loadWards(districtCode, wardName);
+                        document.querySelectorAll('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').forEach(e => e.readOnly = true);
+                    } else {
+                        document.querySelectorAll('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').forEach(e => e.readOnly = false);
+                    }
+                });
+            });
+
+            // Khi load trang, nếu có giá trị cũ thì fill lại
+            const oldCity = '@Model.CityCode';
+            const oldDistrict = '@Model.DistrictCode';
+            const oldWard = '@Model.Ward';
+            if (oldCity) {
+                loadProvinces(oldCity).then(() => {
+                    if (oldDistrict) loadDistricts(oldCity, oldDistrict).then(() => {
+                        if (oldWard) loadWards(oldDistrict, oldWard);
+                    });
+                });
+            } else {
+                loadProvinces();
+            }
+        });
+
+                    // Khi chọn tỉnh/thành
+                    $(document).on('change', 'select[name="City"]', function () {
+                        const provinceName = $(this).val();
+                        if (provinceName) {
+                            loadDistricts(provinceName);
+                        } else {
+                            $('select[name="District"]').empty().append('<option value="">-- Chọn Quận/Huyện --</option>');
+                            $('select[name="Ward"]').empty().append('<option value="">-- Chọn Phường/Xã --</option>');
+                        }
+                    });
+
+                    // Khi chọn quận/huyện
+                    $(document).on('change', 'select[name="District"]', function () {
+                        const provinceName = $('select[name="City"]').val();
+                        const districtName = $(this).val();
+                        if (provinceName && districtName) {
+                            loadWards(provinceName, districtName);
+                        } else {
+                            $('select[name="Ward"]').empty().append('<option value="">-- Chọn Phường/Xã --</option>');
+                        }
+                    });
+        $(document).ready(function () {
+            // Xử lý chọn địa chỉ đã lưu
+            $('.saved-address').change(function () {
+                if ($(this).val() !== '0') {
+                    const name = $(this).data('name');
+                    const phone = $(this).data('phone');
+                    const address = $(this).data('address');
+                    const city = $(this).data('city');
+                    const district = $(this).data('district');
+                    const ward = $(this).data('ward');
+
+                    $('#RecipientName').val(name);
+                    $('#RecipientPhone').val(phone);
+                    $('#ShippingAddress').val(address);
+                    fillAddressSelects(city, district, ward);
+                    $('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').prop('readonly', true);
+                } else {
+                    $('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').prop('readonly', false);
+                }
+            });
+
+            // Tải danh sách mã giảm giá hợp lệ
+            function loadValidCoupons() {
+                $.get('/Cart/GetValidCoupons', function (data) {
+                    const $coupon = $('#couponSelect');
+                    $coupon.empty().append('<option value="">-- Chọn mã giảm giá --</option>');
+                    if (data && data.length > 0) {
+                        data.forEach(function (c) {
+                            $coupon.append(`<option value="${c.code}">${c.code} - ${c.description} (${c.discountDisplay})</option>`);
+                        });
+                    } else {
+                        $coupon.append('<option value="">Không có mã giảm giá phù hợp</option>');
+                    }
+                });
+            }
+            loadValidCoupons();
+
+            // Áp dụng mã giảm giá khi chọn
+            $('#couponSelect').change(function () {
+                const code = $(this).val();
+                if (!code) return;
+                $.post('/Cart/ApplyCoupon', {
+                    couponCode: code,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }, function (response) {
+                    if (response.success) {
+                        $('#couponMessage').html(`<small class="text-success"><i class="fas fa-check-circle"></i> ${response.message}</small>`);
+                        location.reload();
+                    } else {
+                        $('#couponMessage').html(`<small class="text-danger"><i class="fas fa-exclamation-circle"></i> ${response.message}</small>`);
+                    }
+                });
+            });
+
+            // Form submission
+            $('#checkoutForm').submit(function (e) {
+                const paymentMethod = $('input[name="PaymentMethod"]:checked').val();
+                if (!paymentMethod) {
+                    e.preventDefault();
+                    Swal.fire('Thông báo', 'Vui lòng chọn phương thức thanh toán', 'warning');
+                    return false;
+                }
+            });
+        });
+    </script>
+}

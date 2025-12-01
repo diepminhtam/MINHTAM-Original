@@ -1,0 +1,379 @@
+@model PagedResultDTO<CategoryDTO>
+
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold">
+                    <i class="fas fa-th-large me-2 text-primary"></i>Quản lý danh mục
+                </h2>
+                <p class="text-muted">Tổng số: @Model.TotalItems danh mục</p>
+            </div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal" onclick="openCreateModal()">
+                <i class="fas fa-plus me-2"></i>Thêm danh mục
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" class="form-control" name="search" placeholder="Tìm kiếm danh mục..." 
+                       value="@Context.Request.Query["search"]">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="parentId">
+                    <option value="">Tất cả cấp độ</option>
+                    <option value="0" selected="@(Context.Request.Query["parentId"] == "0")">Danh mục gốc</option>
+                    @* Load parent categories from ViewBag *@
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="isActive">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Hoạt động</option>
+                    <option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Ngừng hoạt động</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Tìm
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Categories Table -->
+<div class="card shadow">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Hình ảnh</th>
+                        <th>Tên danh mục</th>
+                        <th>Slug</th>
+                        <th>Danh mục cha</th>
+                        <th>Số sản phẩm</th>
+                        <th>Thứ tự</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Any())
+                    {
+                        foreach (var category in Model.Items)
+                        {
+                            <tr>
+                                <td>@category.CategoryId</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(category.ImageUrl))
+                                    {
+                                        <img src="@category.ImageUrl" alt="@category.CategoryName" 
+                                             style="width: 60px; height: 60px; object-fit: cover; border-radius: 0.25rem;">
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-light d-flex align-items-center justify-content-center rounded" 
+                                             style="width: 60px; height: 60px;">
+                                            <i class="fas fa-image text-muted"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@category.CategoryName</strong>
+                                    @if (!string.IsNullOrEmpty(category.Description))
+                                    {
+                                        <br><small class="text-muted">@(category.Description.Length > 50 ? category.Description.Substring(0, 50) + "..." : category.Description)</small>
+                                    }
+                                </td>
+                                <td><code>@category.Slug</code></td>
+                                <td>
+                                    @if (category.ParentCategoryName != null)
+                                    {
+                                        <span class="badge bg-secondary">@category.ParentCategoryName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@category.ProductCount</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-dark">@category.DisplayOrder</span>
+                                </td>
+                                <td>
+                                    @if (category.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>Hoạt động
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-ban me-1"></i>Ngừng
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            onclick="openEditModal(@category.CategoryId)" title="Sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteCategory(@category.CategoryId, '@category.CategoryName')" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                                <p class="text-muted">Không tìm thấy danh mục nào</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(Model.CurrentPage - 1)">Trước</a>
+                    </li>
+                    @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" href="?page=@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(Model.CurrentPage + 1)">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Thêm danh mục</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="categoryForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" id="categoryId" name="CategoryId">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tên danh mục <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="categoryName" name="CategoryName" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Slug <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="slug" name="Slug" required>
+                            <small class="text-muted">URL thân thiện</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Danh mục cha</label>
+                            <select class="form-select" id="parentCategoryId" name="ParentCategoryId">
+                                <option value="">-- Danh mục gốc --</option>
+                                @* Load from ViewBag.ParentCategories *@
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Thứ tự hiển thị</label>
+                            <input type="number" class="form-control" id="displayOrder" name="DisplayOrder" value="0">
+                        </div>
+
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Mô tả</label>
+                            <textarea class="form-control" id="description" name="Description" rows="3"></textarea>
+                        </div>
+
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Hình ảnh</label>
+                            <input type="file" class="form-control" id="imageFile" name="ImageFile" accept="image/*">
+                            <div id="currentImage" class="mt-2"></div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="isActive" name="IsActive" checked>
+                                <label class="form-check-label" for="isActive">Hoạt động</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto generate slug
+        $('#categoryName').on('input', function() {
+            if (!$('#categoryId').val()) {
+                const slug = $(this).val()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '');
+                $('#slug').val(slug);
+            }
+        });
+
+        function openCreateModal() {
+            $('#modalTitle').text('Thêm danh mục');
+            $('#categoryForm')[0].reset();
+            $('#categoryId').val('');
+            $('#currentImage').html('');
+            loadParentCategories();
+        }
+
+        function openEditModal(categoryId) {
+            $('#modalTitle').text('Sửa danh mục');
+            
+            $.ajax({
+                url: '/Admin/Category/GetById/' + categoryId,
+                type: 'GET',
+                success: function(category) {
+                    $('#categoryId').val(category.categoryId);
+                    $('#categoryName').val(category.categoryName);
+                    $('#slug').val(category.slug);
+                    $('#description').val(category.description);
+                    $('#displayOrder').val(category.displayOrder);
+                    $('#isActive').prop('checked', category.isActive);
+                    
+                    loadParentCategories(category.parentCategoryId);
+                    
+                    if (category.imageUrl) {
+                        $('#currentImage').html(`
+                            <div class="border p-2 rounded">
+                                <img src="${category.imageUrl}" style="height: 100px;" class="rounded" />
+                                <p class="small mb-0 mt-1">Hình ảnh hiện tại</p>
+                            </div>
+                        `);
+                    }
+                    
+                    $('#categoryModal').modal('show');
+                },
+                error: function() {
+                    Swal.fire('Lỗi!', 'Không thể tải thông tin danh mục', 'error');
+                }
+            });
+        }
+
+        function loadParentCategories(selectedId = null) {
+            $.ajax({
+                url: '/Admin/Category/GetParentCategories',
+                type: 'GET',
+                success: function(categories) {
+                    let options = '<option value="">-- Danh mục gốc --</option>';
+                    categories.forEach(cat => {
+                        const selected = cat.categoryId == selectedId ? 'selected' : '';
+                        options += `<option value="${cat.categoryId}" ${selected}>${cat.categoryName}</option>`;
+                    });
+                    $('#parentCategoryId').html(options);
+                }
+            });
+        }
+
+        $('#categoryForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const categoryId = $('#categoryId').val();
+            const url = categoryId ? '/Admin/Category/Update' : '/Admin/Category/Create';
+            
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire('Thành công!', response.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Lỗi!', response.message, 'error');
+                    }
+                },
+                error: function() {
+                    Swal.fire('Lỗi!', 'Có lỗi xảy ra khi lưu danh mục', 'error');
+                }
+            });
+        });
+
+        function deleteCategory(categoryId, categoryName) {
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: `Bạn có chắc muốn xóa danh mục "${categoryName}"? Tất cả danh mục con cũng sẽ bị xóa.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/Admin/Category/Delete/' + categoryId,
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Đã xóa!', response.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Lỗi!', response.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Lỗi!', 'Có lỗi xảy ra khi xóa danh mục', 'error');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

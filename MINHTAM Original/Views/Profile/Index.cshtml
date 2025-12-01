@@ -1,0 +1,387 @@
+@model MINHTAM_Original.Models.DTOs.ProfileDTO
+
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+}
+
+<div class="container my-5">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <div class="avatar-wrapper mb-3 position-relative">
+                        @if (!string.IsNullOrEmpty(Model.Avatar))
+                        {
+                            <img src="@Model.Avatar" alt="Avatar" id="avatarPreview" class="rounded-circle" style="width: 120px; height: 120px; object-fit: cover;">
+                        }
+                        else
+                        {
+                            <div id="avatarPreview" class="avatar-placeholder bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto" 
+                                 style="width: 120px; height: 120px; font-size: 3rem;">
+                                @Model.FullName?.First()
+                            </div>
+                        }
+                        <label for="avatarInput" class="position-absolute bottom-0 end-0 btn btn-sm btn-primary rounded-circle" 
+                               style="width: 35px; height: 35px; cursor: pointer; margin-right: calc(50% - 60px);" 
+                               title="Thay đổi ảnh đại diện">
+                            <i class="fas fa-camera"></i>
+                        </label>
+                        <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+                    </div>
+                    <h5 class="mb-1">@Model.FullName</h5>
+                    <p class="text-muted small mb-0">@Model.Email</p>
+                    @if (Model.EmailVerified)
+                    {
+                        <span class="badge bg-success mt-2">
+                            <i class="fas fa-check-circle"></i> Đã xác thực
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <div class="list-group shadow-sm">
+                <a href="#profile" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                    <i class="fas fa-user me-2"></i> Thông tin cá nhân
+                </a>
+                <a href="#orders" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-shopping-bag me-2"></i> Đơn hàng của tôi
+                </a>
+                <a href="#addresses" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-map-marker-alt me-2"></i> Địa chỉ
+                </a>
+                <a href="#password" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-key me-2"></i> Đổi mật khẩu
+                </a>
+                <a asp-controller="Account" asp-action="Logout" class="list-group-item list-group-item-action text-danger">
+                    <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <div class="tab-content">
+                <!-- Profile Tab -->
+                <div class="tab-pane fade show active" id="profile">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-user me-2"></i>Thông tin cá nhân</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="profileForm" asp-controller="Profile" asp-action="UpdateProfile" method="post">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Họ và tên</label>
+                                        <input type="text" class="form-control" name="FullName" value="@Model.FullName" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Email</label>
+                                        <input type="email" class="form-control" value="@Model.Email" disabled>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Số điện thoại</label>
+                                        <input type="tel" class="form-control" name="Phone" value="@Model.Phone">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Giới tính</label>
+                                        <select class="form-select" name="Gender">
+                                            <option value="">-- Chọn giới tính --</option>
+                                            <option value="Male" selected="@(Model.Gender?.ToString() == "Male")">Nam</option>
+                                            <option value="Female" selected="@(Model.Gender?.ToString() == "Female")">Nữ</option>
+                                            <option value="Other" selected="@(Model.Gender?.ToString() == "Other")">Khác</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Ngày sinh</label>
+                                        <input type="date" class="form-control" name="DateOfBirth" 
+                                               value="@Model.DateOfBirth?.ToString("yyyy-MM-dd")">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Điểm tích lũy</label>
+                                        <input type="text" class="form-control" value="@Model.LoyaltyPoints" disabled>
+                                    </div>
+                                </div>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Lưu thay đổi
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orders Tab -->
+                <div class="tab-pane fade" id="orders">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-shopping-bag me-2"></i>Đơn hàng của tôi</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="ordersContent">
+                                <p class="text-center text-muted py-5">Đang tải...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Addresses Tab -->
+                <div class="tab-pane fade" id="addresses">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Địa chỉ giao hàng</h5>
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                                <i class="fas fa-plus me-1"></i>Thêm địa chỉ
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="addressesContent">
+                                <p class="text-center text-muted py-5">Đang tải...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Password Tab -->
+                <div class="tab-pane fade" id="password">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-key me-2"></i>Đổi mật khẩu</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="changePasswordForm" asp-controller="Account" asp-action="ChangePassword" method="post">
+                                <div class="mb-3">
+                                    <label class="form-label">Mật khẩu hiện tại</label>
+                                    <input type="password" class="form-control" name="CurrentPassword" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Mật khẩu mới</label>
+                                    <input type="password" class="form-control" name="NewPassword" required>
+                                    <small class="text-muted">Tối thiểu 6 ký tự, bao gồm chữ và số</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Xác nhận mật khẩu mới</label>
+                                    <input type="password" class="form-control" name="ConfirmPassword" required>
+                                </div>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-key me-2"></i>Đổi mật khẩu
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Load orders when tab is shown
+            $('a[href="#orders"]').on('shown.bs.tab', function() {
+                loadOrders();
+            });
+
+            // Load addresses when tab is shown
+            $('a[href="#addresses"]').on('shown.bs.tab', function() {
+                loadAddresses();
+            });
+
+            // Profile form submit
+            $('#profileForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire('Thành công!', 'Cập nhật thông tin thành công', 'success');
+                        } else {
+                            Swal.fire('Lỗi!', response.message, 'error');
+                        }
+                    }
+                });
+            });
+
+            // Change password form
+            $('#changePasswordForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Thành công!',
+                                text: response.message || 'Đổi mật khẩu thành công',
+                                showConfirmButton: false,
+                                timer: 1500
+                            });
+                            $('#changePasswordForm')[0].reset();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Lỗi!',
+                                text: response.message || 'Không thể đổi mật khẩu'
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        var errorMsg = 'Đã xảy ra lỗi khi đổi mật khẩu';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Lỗi!',
+                            text: errorMsg
+                        });
+                    }
+                });
+            });
+
+            function loadOrders() {
+                $.ajax({
+                    url: '/Profile/GetOrders',
+                    type: 'GET',
+                    success: function(data) {
+                        if (!data.success || !Array.isArray(data.data) || data.data.length === 0) {
+                            $('#ordersContent').html('<p class="text-center text-muted py-5">Bạn chưa có đơn hàng nào</p>');
+                        } else {
+                            let html = '<div class="list-group">';
+                            data.data.forEach(function(order) {
+                                html += `
+                                    <a href="/Order/Details/${order.orderId}" class="list-group-item list-group-item-action">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">Đơn hàng #${order.orderId}</h6>
+                                                <small class="text-muted">${order.orderDate}</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="badge bg-${order.statusColor}">${order.status}</span>
+                                                <div class="text-primary fw-bold">${order.total}</div>
+                                            </div>
+                                        </div>
+                                    </a>
+                                `;
+                            });
+                            html += '</div>';
+                            $('#ordersContent').html(html);
+                        }
+                    }
+                });
+            }
+
+            function loadAddresses() {
+                $.ajax({
+                    url: '/Profile/GetAddresses',
+                    type: 'GET',
+                    success: function(data) {
+                        if (!data.success || !Array.isArray(data.data) || data.data.length === 0) {
+                            $('#addressesContent').html('<p class="text-center text-muted py-5">Bạn chưa có địa chỉ nào</p>');
+                        } else {
+                            let html = '<div class="row g-3">';
+                            data.data.forEach(function(address) {
+                                html += `
+                                    <div class="col-md-6">
+                                        <div class="card ${address.isDefault ? 'border-primary' : ''}">
+                                            <div class="card-body">
+                                                ${address.isDefault ? '<span class="badge bg-primary mb-2">Mặc định</span>' : ''}
+                                                <h6>${address.recipientName}</h6>
+                                                <p class="mb-1 small text-muted">${address.phone}</p>
+                                                <p class="mb-0 small">${address.fullAddress}</p>
+                                                <div class="mt-3">
+                                                    <button class="btn btn-sm btn-outline-primary" onclick="editAddress(${address.addressId})">Sửa</button>
+                                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteAddress(${address.addressId})">Xóa</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            html += '</div>';
+                            $('#addressesContent').html(html);
+                        }
+                    }
+                });
+            }
+
+            // Upload Avatar
+            $('#avatarInput').on('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                // Validate file type
+                if (!file.type.match('image.*')) {
+                    alert('Vui lòng chọn file hình ảnh!');
+                    return;
+                }
+
+                // Validate file size (max 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Kích thước file không được vượt quá 5MB!');
+                    return;
+                }
+
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('avatarPreview');
+                    if (preview.tagName === 'IMG') {
+                        preview.src = event.target.result;
+                    } else {
+                        // Replace placeholder with img
+                        preview.outerHTML = `<img src="${event.target.result}" alt="Avatar" id="avatarPreview" class="rounded-circle" style="width: 120px; height: 120px; object-fit: cover;">`;
+                    }
+                };
+                reader.readAsDataURL(file);
+
+                // Upload to server
+                const formData = new FormData();
+                formData.append('avatar', file);
+
+                $.ajax({
+                    url: '/Profile/UpdateAvatar',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Show success notification
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Thành công!',
+                                    text: 'Cập nhật ảnh đại diện thành công',
+                                    showConfirmButton: false,
+                                    timer: 1500
+                                });
+                            }
+                        } else {
+                            alert(response.message || 'Không thể cập nhật ảnh đại diện');
+                        }
+                    },
+                    error: function() {
+                        alert('Đã xảy ra lỗi khi tải ảnh lên');
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,43 @@
+@{
+    // Safely get TempData values
+    var successMessage = TempData["Success"]?.ToString() ?? TempData["SuccessMessage"]?.ToString();
+    var errorMessage = TempData["Error"]?.ToString() ?? TempData["ErrorMessage"]?.ToString();
+    var warningMessage = TempData["Warning"]?.ToString() ?? TempData["WarningMessage"]?.ToString();
+    var infoMessage = TempData["Info"]?.ToString() ?? TempData["InfoMessage"]?.ToString();
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showSuccess('Thành công!', @System.Text.Json.JsonSerializer.Serialize(successMessage));
+        });
+    </script>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showError('Lỗi!', @System.Text.Json.JsonSerializer.Serialize(errorMessage));
+        });
+    </script>
+}
+
+@if (!string.IsNullOrEmpty(warningMessage))
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showWarning('Cảnh báo!', @System.Text.Json.JsonSerializer.Serialize(warningMessage));
+        });
+    </script>
+}
+
+@if (!string.IsNullOrEmpty(infoMessage))
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showInfo('Thông tin!', @System.Text.Json.JsonSerializer.Serialize(infoMessage));
+        });
+    </script>
+}

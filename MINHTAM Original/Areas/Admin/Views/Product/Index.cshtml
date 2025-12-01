@@ -1,0 +1,430 @@
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.ProductListDTO>
+
+@{
+    ViewData["Title"] = "Quản lý Sản phẩm";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-box"></i> Quản lý Sản phẩm</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Thêm sản phẩm mới
+        </a>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" method="get" asp-action="Index">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Tìm kiếm</label>
+                        <input type="text" name="searchTerm" class="form-control" placeholder="Tên sản phẩm hoặc SKU..." value="@ViewBag.SearchTerm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Danh mục</label>
+                        <select name="categoryId" class="form-select">
+                            <option value="">Tất cả</option>
+                            @foreach (var category in ViewBag.Categories as List<CategoryDTO>)
+                            {
+                                <option value="@category.CategoryId" selected="@(category.CategoryId == ViewBag.CategoryId)">@category.CategoryName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Thương hiệu</label>
+                        <select name="brandId" class="form-select">
+                            <option value="">Tất cả</option>
+                            @foreach (var brand in ViewBag.Brands as List<BrandDTO>)
+                            {
+                                <option value="@brand.BrandId" selected="@(brand.BrandId == ViewBag.BrandId)">@brand.BrandName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="isActive" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="true" selected="@(ViewBag.IsActive == true)">Đang bán</option>
+                            <option value="false" selected="@(ViewBag.IsActive == false)">Ngừng bán</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Sắp xếp</label>
+                        <select name="sortBy" class="form-select">
+                            <option value="newest" selected="@(ViewBag.SortBy == "newest")">Mới nhất</option>
+                            <option value="oldest" selected="@(ViewBag.SortBy == "oldest")">Cũ nhất</option>
+                            <option value="name-asc" selected="@(ViewBag.SortBy == "name-asc")">Tên A-Z</option>
+                            <option value="name-desc" selected="@(ViewBag.SortBy == "name-desc")">Tên Z-A</option>
+                            <option value="price-asc" selected="@(ViewBag.SortBy == "price-asc")">Giá tăng dần</option>
+                            <option value="price-desc" selected="@(ViewBag.SortBy == "price-desc")">Giá giảm dần</option>
+                            <option value="stock-asc" selected="@(ViewBag.SortBy == "stock-asc")">Tồn kho tăng</option>
+                            <option value="stock-desc" selected="@(ViewBag.SortBy == "stock-desc")">Tồn kho giảm</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                    <a href="@Url.Action("Index")" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> Đặt lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Products Table -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 80px;">Hình ảnh</th>
+                                <th>Sản phẩm</th>
+                                <th style="width: 100px;">SKU</th>
+                                <th style="width: 120px;">Danh mục</th>
+                                <th style="width: 100px;">Thương hiệu</th>
+                                <th style="width: 100px;">Giá</th>
+                                <th style="width: 80px;">Tồn kho</th>
+                                <th style="width: 100px;">Đã bán</th>
+                                <th style="width: 100px;">Đánh giá</th>
+                                <th style="width: 100px;">Trạng thái</th>
+                                <th style="width: 150px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <img src="@product.ImageUrl" alt="@product.ProductName" class="img-thumbnail" style="width: 60px; height: 60px; object-fit: cover;">
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@product.ProductName</div>
+                                        <small class="text-muted">@product.ShortDescription</small>
+                                    </td>
+                                    <td><code>@product.SKU</code></td>
+                                    <td>@product.CategoryName</td>
+                                    <td>@product.BrandName</td>
+                                    <td>
+                                        @if (product.DiscountPrice.HasValue && product.DiscountPrice < product.Price)
+                                        {
+                                            <div class="text-danger fw-bold">@product.DiscountPrice.Value.ToString("N0")đ</div>
+                                            <div class="text-muted text-decoration-line-through" style="font-size: 0.85rem;">@product.Price.ToString("N0")đ</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="fw-bold">@product.Price.ToString("N0")đ</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (product.TotalStock <= 5)
+                                        {
+                                            <span class="badge bg-danger">@product.TotalStock</span>
+                                        }
+                                        else if (product.TotalStock <= 20)
+                                        {
+                                            <span class="badge bg-warning text-dark">@product.TotalStock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">@product.TotalStock</span>
+                                        }
+                                    </td>
+                                    <td>@product.SoldCount</td>
+                                    <td>
+                                        @if (product.ReviewCount > 0)
+                                        {
+                                            <div>
+                                                <i class="fas fa-star text-warning"></i>
+                                                <span class="fw-semibold">@product.AverageRating.ToString("0.0")</span>
+                                            </div>
+                                            <small class="text-muted">(@product.ReviewCount đánh giá)</small>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa có</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (product.IsActive)
+                                        {
+                                            <span class="badge bg-success">Đang bán</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Ngừng bán</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Edit" asp-route-id="@product.ProductId" class="btn btn-sm btn-outline-primary" title="Chỉnh sửa">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-info" onclick="viewDetails(@product.ProductId)" title="Chi tiết">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleActive(@product.ProductId, @product.IsActive.ToString().ToLower())" title="@(product.IsActive ? "Tắt" : "Bật")">
+                                                <i class="fas fa-@(product.IsActive ? "toggle-on" : "toggle-off")"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteProduct(@product.ProductId)" title="Xóa">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Product pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage - 1, 
+                                    searchTerm = ViewBag.SearchTerm,
+                                    categoryId = ViewBag.CategoryId,
+                                    brandId = ViewBag.BrandId,
+                                    isActive = ViewBag.IsActive,
+                                    sortBy = ViewBag.SortBy
+                                })">Trước</a>
+                            </li>
+
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", new { 
+                                        pageNumber = i, 
+                                        searchTerm = ViewBag.SearchTerm,
+                                        categoryId = ViewBag.CategoryId,
+                                        brandId = ViewBag.BrandId,
+                                        isActive = ViewBag.IsActive,
+                                        sortBy = ViewBag.SortBy
+                                    })">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { 
+                                    pageNumber = Model.CurrentPage + 1, 
+                                    searchTerm = ViewBag.SearchTerm,
+                                    categoryId = ViewBag.CategoryId,
+                                    brandId = ViewBag.BrandId,
+                                    isActive = ViewBag.IsActive,
+                                    sortBy = ViewBag.SortBy
+                                })">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+
+                <div class="text-muted text-center mt-3">
+                    Hiển thị @((Model.CurrentPage - 1) * Model.PageSize + 1) - @Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems) trong tổng số @Model.TotalItems sản phẩm
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                    <h5>Không tìm thấy sản phẩm nào</h5>
+                    <p class="text-muted">Thử điều chỉnh bộ lọc hoặc thêm sản phẩm mới</p>
+                    <a asp-action="Create" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Thêm sản phẩm mới
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Product Details Modal -->
+<div class="modal fade" id="productDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết sản phẩm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="productDetailsContent">
+                <div class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // View product details
+        function viewDetails(productId) {
+            const modalElement = document.getElementById('productDetailsModal');
+            const modal = new bootstrap.Modal(modalElement);
+            
+            // Fix aria-hidden issue when modal is shown
+            modalElement.addEventListener('shown.bs.modal', function () {
+                modalElement.removeAttribute('aria-hidden');
+            }, { once: true });
+            
+            modal.show();
+
+            fetch(`/Admin/Product/GetProductDetails/${productId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const product = data.data;
+                        let html = `
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <img src="${product.imageUrl}" class="img-fluid rounded" alt="${product.productName}">
+                                    ${product.images && product.images.length > 0 ? `
+                                        <div class="row g-2 mt-2">
+                                            ${product.images.map(img => `
+                                                <div class="col-3">
+                                                    <img src="${img.imageUrl}" class="img-thumbnail" alt="${img.altText || ''}">
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="col-md-7">
+                                    <h4>${product.productName}</h4>
+                                    <p class="text-muted">SKU: <code>${product.sku}</code></p>
+                                    <p><strong>Danh mục:</strong> ${product.categoryName}</p>
+                                    <p><strong>Thương hiệu:</strong> ${product.brandName}</p>
+                                    <p><strong>Giá:</strong> <span class="text-danger fs-5">${product.price.toLocaleString()}đ</span></p>
+                                    ${product.discountPrice ? `<p><strong>Giá khuyến mãi:</strong> <span class="text-success fs-5">${product.discountPrice.toLocaleString()}đ</span></p>` : ''}
+                                    <p><strong>Tồn kho:</strong> ${product.totalStock}</p>
+                                    <p><strong>Đã bán:</strong> ${product.soldCount}</p>
+                                    <p><strong>Đánh giá:</strong> ${product.averageRating.toFixed(1)} <i class="fas fa-star text-warning"></i> (${product.reviewCount} đánh giá)</p>
+                                    <hr>
+                                    <h6>Mô tả:</h6>
+                                    <p>${product.description || 'Chưa có mô tả'}</p>
+                                    ${product.variants && product.variants.length > 0 ? `
+                                        <h6 class="mt-3">Biến thể:</h6>
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Size</th>
+                                                    <th>Màu</th>
+                                                    <th>Tồn kho</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${product.variants.map(v => `
+                                                    <tr>
+                                                        <td>${v.size}</td>
+                                                        <td>${v.color}</td>
+                                                        <td>${v.stock}</td>
+                                                    </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                        document.getElementById('productDetailsContent').innerHTML = html;
+                    } else {
+                        document.getElementById('productDetailsContent').innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-circle"></i> ${data.message || 'Không thể tải thông tin sản phẩm'}
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('productDetailsContent').innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Đã xảy ra lỗi khi tải thông tin sản phẩm
+                        </div>
+                    `;
+                });
+        }
+
+        // Toggle active status
+        function toggleActive(productId, isActive) {
+            const action = isActive ? 'tắt' : 'bật';
+            Swal.fire({
+                title: `Xác nhận ${action} sản phẩm?`,
+                text: `Bạn có chắc chắn muốn ${action} sản phẩm này?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: `Có, ${action}!`,
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/Admin/Product/ToggleActive/${productId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Thành công!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire('Lỗi!', 'Đã xảy ra lỗi khi cập nhật trạng thái', 'error');
+                    });
+                }
+            });
+        }
+
+        // Delete product
+        function deleteProduct(productId) {
+            Swal.fire({
+                title: 'Xác nhận xóa?',
+                text: "Sản phẩm sẽ bị xóa vĩnh viễn. Bạn có chắc chắn?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Có, xóa!',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/Admin/Product/Delete/${productId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('Đã xóa!', data.message, 'success')
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire('Lỗi!', data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire('Lỗi!', 'Đã xảy ra lỗi khi xóa sản phẩm', 'error');
+                    });
+                }
+            });
+        }
+    </script>
+}

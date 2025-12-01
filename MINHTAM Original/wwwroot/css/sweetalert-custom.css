@@ -1,0 +1,289 @@
+/* SweetAlert2 Custom Styles for MINHTAM Fashion */
+
+/* Custom popup styling */
+.swal2-popup {
+  border-radius: 15px !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+.swal2-title {
+  color: #2d3748 !important;
+  font-weight: 600 !important;
+  font-size: 1.5rem !important;
+}
+
+.swal2-html-container {
+  color: #4a5568 !important;
+  font-size: 1rem !important;
+  line-height: 1.6 !important;
+}
+
+/* Custom button styles */
+.swal2-styled.swal2-confirm {
+  background-color: #0d6efd !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  padding: 10px 20px !important;
+  font-size: 0.95rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.swal2-styled.swal2-confirm:hover {
+  background-color: #0b5ed7 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3) !important;
+}
+
+.swal2-styled.swal2-cancel {
+  background-color: #6c757d !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  padding: 10px 20px !important;
+  font-size: 0.95rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.swal2-styled.swal2-cancel:hover {
+  background-color: #5a6268 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3) !important;
+}
+
+.swal2-styled.swal2-deny {
+  background-color: #dc3545 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  padding: 10px 20px !important;
+  font-size: 0.95rem !important;
+}
+
+/* Icon styling */
+.swal2-icon {
+  margin: 1.5rem auto 1rem !important;
+}
+
+.swal2-icon.swal2-success {
+  border-color: #198754 !important;
+  color: #198754 !important;
+}
+
+.swal2-icon.swal2-success .swal2-success-ring {
+  border-color: rgba(25, 135, 84, 0.3) !important;
+}
+
+.swal2-icon.swal2-error {
+  border-color: #dc3545 !important;
+  color: #dc3545 !important;
+}
+
+.swal2-icon.swal2-warning {
+  border-color: #ffc107 !important;
+  color: #ffc107 !important;
+}
+
+.swal2-icon.swal2-info {
+  border-color: #0dcaf0 !important;
+  color: #0dcaf0 !important;
+}
+
+.swal2-icon.swal2-question {
+  border-color: #6f42c1 !important;
+  color: #6f42c1 !important;
+}
+
+/* Progress bar styling - Gradient đẹp */
+.swal2-timer-progress-bar {
+  background: linear-gradient(
+    90deg,
+    #dc3545 0%,
+    #fd7e14 50%,
+    #ffc107 100%
+  ) !important;
+  height: 4px !important;
+}
+
+/* Custom progress bar for success */
+.swal2-icon-success
+  ~ .swal2-timer-progress-bar-container
+  .swal2-timer-progress-bar {
+  background: linear-gradient(
+    90deg,
+    #198754 0%,
+    #20c997 50%,
+    #0dcaf0 100%
+  ) !important;
+}
+
+/* Custom progress bar for error */
+.swal2-icon-error
+  ~ .swal2-timer-progress-bar-container
+  .swal2-timer-progress-bar {
+  background: linear-gradient(90deg, #dc3545 0%, #e25361 100%) !important;
+}
+
+/* Custom progress bar for warning */
+.swal2-icon-warning
+  ~ .swal2-timer-progress-bar-container
+  .swal2-timer-progress-bar {
+  background: linear-gradient(90deg, #ffc107 0%, #ffca2c 100%) !important;
+}
+
+/* Custom progress bar for info */
+.swal2-icon-info
+  ~ .swal2-timer-progress-bar-container
+  .swal2-timer-progress-bar {
+  background: linear-gradient(90deg, #0dcaf0 0%, #3dd5f3 100%) !important;
+}
+
+/* Toast styling */
+.swal2-toast {
+  border-radius: 10px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+}
+
+.swal2-toast .swal2-title {
+  font-size: 1rem !important;
+  color: #2d3748 !important;
+  margin: 0 !important;
+}
+
+.swal2-toast .swal2-icon {
+  margin: 0 !important;
+}
+
+/* Input styling */
+.swal2-input {
+  border: 2px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 12px 16px !important;
+  font-size: 1rem !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.swal2-input:focus {
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1) !important;
+}
+
+/* Form styling in SweetAlert */
+.swal2-popup .form-group {
+  margin-bottom: 1rem !important;
+}
+
+.swal2-popup .form-label {
+  display: block !important;
+  margin-bottom: 0.5rem !important;
+  font-weight: 500 !important;
+  color: #2d3748 !important;
+  font-size: 0.9rem !important;
+}
+
+.swal2-popup .form-control {
+  width: 100% !important;
+  border: 2px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 12px 16px !important;
+  font-size: 1rem !important;
+  transition: border-color 0.2s ease !important;
+  background-color: #fff !important;
+}
+
+.swal2-popup .form-control:focus {
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1) !important;
+  outline: none !important;
+}
+
+.swal2-popup textarea.form-control {
+  resize: vertical !important;
+  min-height: 80px !important;
+}
+
+/* Validation message styling */
+.swal2-validation-message {
+  background-color: #f8d7da !important;
+  color: #721c24 !important;
+  border: 1px solid #f5c6cb !important;
+  border-radius: 6px !important;
+  padding: 8px 12px !important;
+  margin-top: 8px !important;
+  font-size: 0.875rem !important;
+}
+
+/* Loading animation */
+.swal2-loading .swal2-loader {
+  border-color: #0d6efd transparent #0d6efd transparent !important;
+}
+
+/* Close button */
+.swal2-close {
+  color: #6c757d !important;
+  font-size: 2.5rem !important;
+  transition: color 0.2s ease !important;
+}
+
+.swal2-close:hover {
+  color: #dc3545 !important;
+}
+
+/* Backdrop */
+.swal2-backdrop-show {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .swal2-popup {
+    width: 90% !important;
+    margin: 1rem !important;
+  }
+
+  .swal2-title {
+    font-size: 1.25rem !important;
+  }
+
+  .swal2-styled {
+    padding: 8px 16px !important;
+    font-size: 0.9rem !important;
+  }
+}
+
+/* Animation enhancements */
+.swal2-show {
+  animation: swal2-show 0.3s ease-out !important;
+}
+
+.swal2-hide {
+  animation: swal2-hide 0.15s ease-in !important;
+}
+
+@keyframes swal2-show {
+  0% {
+    transform: scale(0.7) translateY(-20px);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.05) translateY(0);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes swal2-hide {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}

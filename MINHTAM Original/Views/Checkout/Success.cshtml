@@ -1,0 +1,152 @@
+@model MINHTAM_Original.Models.ViewModels.CheckoutSuccessViewModel
+
+@{
+    ViewData["Title"] = "Đặt Hàng Thành Công";
+}
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-body text-center p-5">
+                    <!-- Success Icon -->
+                    <div class="mb-4">
+                        <i class="fas fa-check-circle text-success" style="font-size: 100px;"></i>
+                    </div>
+
+                    <!-- Success Message -->
+                    <h2 class="text-success mb-3">Đặt Hàng Thành Công!</h2>
+                    <p class="text-muted mb-4">
+                        Cảm ơn bạn đã mua hàng tại <strong>MINHTAM Fashion</strong>. 
+                        Chúng tôi đã nhận được đơn hàng của bạn và sẽ xử lý trong thời gian sớm nhất.
+                    </p>
+
+                    <!-- Order Info -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <div class="row text-start">
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">Mã Đơn Hàng:</label>
+                                    <h5 class="text-primary mb-0">
+                                        <i class="fas fa-hashtag"></i> @Model.OrderCode
+                                    </h5>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">Ngày Đặt:</label>
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-calendar"></i> @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")
+                                    </h6>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">Tổng Tiền:</label>
+                                    <h5 class="text-danger mb-0">
+                                        <i class="fas fa-money-bill-wave"></i> @Model.TotalAmount.ToString("N0") ₫
+                                    </h5>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">Phương Thức Thanh Toán:</label>
+                                    <h6 class="mb-0">
+                                        @switch (Model.PaymentMethod)
+                                        {
+                                            case MINHTAM_Original.Models.Enums.PaymentMethod.COD:
+                                                <i class="fas fa-money-bill-wave text-success"></i>
+                                                <span>Thanh toán khi nhận hàng</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.PaymentMethod.BankTransfer:
+                                                <i class="fas fa-university text-primary"></i>
+                                                <span>Chuyển khoản ngân hàng</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.PaymentMethod.VNPay:
+                                                <i class="fas fa-credit-card text-info"></i>
+                                                <span>VNPay</span>
+                                                break;
+                                            case MINHTAM_Original.Models.Enums.PaymentMethod.MoMo:
+                                                <i class="fas fa-wallet text-warning"></i>
+                                                <span>MoMo</span>
+                                                break;
+                                        }
+                                    </h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Next Steps -->
+                    <div class="alert alert-info text-start">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-info-circle"></i> Thông Tin Tiếp Theo:
+                        </h6>
+                        <ul class="mb-0 ps-4">
+                            <li>Chúng tôi đã gửi email xác nhận đơn hàng đến địa chỉ email của bạn</li>
+                            <li>Bạn có thể theo dõi tình trạng đơn hàng trong mục "Đơn Hàng Của Tôi"</li>
+                            @if (Model.PaymentMethod == MINHTAM_Original.Models.Enums.PaymentMethod.BankTransfer)
+                            {
+                                <li class="text-danger">
+                                    <strong>Lưu ý:</strong> Vui lòng chuyển khoản trong vòng 24 giờ để giữ đơn hàng
+                                </li>
+                            }
+                            <li>Đơn hàng sẽ được giao trong vòng 3-5 ngày làm việc</li>
+                        </ul>
+                    </div>
+
+                    @if (Model.PaymentMethod == MINHTAM_Original.Models.Enums.PaymentMethod.BankTransfer)
+                    {
+                        <div class="card border-primary mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-university"></i> Thông Tin Chuyển Khoản
+                                </h6>
+                            </div>
+                            <div class="card-body text-start">
+                                <p class="mb-2"><strong>Ngân hàng:</strong> Vietcombank</p>
+                                <p class="mb-2"><strong>Số tài khoản:</strong> 0123456789</p>
+                                <p class="mb-2"><strong>Chủ tài khoản:</strong> CÔNG TY MINHTAM FASHION</p>
+                                <p class="mb-2"><strong>Số tiền:</strong> <span class="text-danger">@Model.TotalAmount.ToString("N0") ₫</span></p>
+                                <p class="mb-0">
+                                    <strong>Nội dung:</strong> 
+                                    <span class="badge bg-warning text-dark">@Model.OrderCode</span>
+                                </p>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                        <a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId" 
+                           class="btn btn-primary btn-lg">
+                            <i class="fas fa-eye"></i> Xem Chi Tiết Đơn Hàng
+                        </a>
+                        <a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-shopping-bag"></i> Tiếp Tục Mua Sắm
+                        </a>
+                    </div>
+
+                    <!-- Support -->
+                    <div class="mt-4 pt-4 border-top">
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-headset"></i> Cần hỗ trợ? Liên hệ với chúng tôi:
+                        </p>
+                        <p class="mb-0">
+                            <a href="tel:1900xxxx" class="text-decoration-none me-3">
+                                <i class="fas fa-phone"></i> 1900 xxxx
+                            </a>
+                            <a href="mailto:support@minhtam.com" class="text-decoration-none">
+                                <i class="fas fa-envelope"></i> support@minhtam.com
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Promotion Banner -->
+            <div class="alert alert-success mt-4 text-center">
+                <h6 class="mb-2">
+                    <i class="fas fa-gift"></i> Ưu Đãi Đặc Biệt Cho Lần Mua Tiếp Theo!
+                </h6>
+                <p class="mb-0">
+                    Sử dụng mã <strong class="text-danger">NEXTIME10</strong> để được giảm 10% cho đơn hàng tiếp theo
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
