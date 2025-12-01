@@ -278,7 +278,7 @@
                                     <p class="text-uppercase small text-muted mb-1">Địa chỉ</p>
                                     <h4 class="fw-bold mb-0">Sổ địa chỉ giao hàng</h4>
                                 </div>
-                                <button class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                                <button id="addAddressBtn" type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addAddressModal">
                                     <i class="fas fa-plus me-1"></i>Thêm địa chỉ
                                 </button>
                             </div>
@@ -342,6 +342,70 @@
     </div>
 </div>
 
+<!-- Address Modal -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-labelledby="addressModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <div>
+                    <p class="text-uppercase small text-muted mb-1">Quản lý địa chỉ</p>
+                    <h5 class="modal-title" id="addressModalTitle">Thêm địa chỉ mới</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addressForm">
+                    <input type="hidden" name="AddressId" id="addressIdField" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tên người nhận<span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="RecipientName" id="recipientNameField" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Số điện thoại<span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" name="Phone" id="phoneField" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Địa chỉ<span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="AddressLine" id="addressLineField" placeholder="Số nhà, tên đường" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tỉnh/Thành phố<span class="text-danger">*</span></label>
+                            <select class="form-select" name="City" id="addressCitySelect" required>
+                                <option value="">-- Chọn Tỉnh/Thành phố --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Quận/Huyện<span class="text-danger">*</span></label>
+                            <select class="form-select" name="District" id="addressDistrictSelect" required disabled>
+                                <option value="">-- Chọn Quận/Huyện --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Phường/Xã<span class="text-danger">*</span></label>
+                            <select class="form-select" name="Ward" id="addressWardSelect" required disabled>
+                                <option value="">-- Chọn Phường/Xã --</option>
+                            </select>
+                        </div>
+                        <div class="col-12 form-check mt-2">
+                            <input class="form-check-input" type="checkbox" value="true" id="isDefaultField" name="IsDefault" />
+                            <label class="form-check-label" for="isDefaultField">
+                                Đặt làm địa chỉ mặc định
+                            </label>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-3 mt-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" id="addressSubmitBtn" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Lưu địa chỉ
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="d-none">
     @Html.AntiForgeryToken()
 </div>
@@ -358,6 +422,34 @@
             const addressesTab = document.querySelector('a[href="#profileAddresses"]');
             const ordersContent = document.getElementById('ordersContent');
             const addressesContent = document.getElementById('addressesContent');
+            const addAddressBtn = document.getElementById('addAddressBtn');
+            const addressForm = document.getElementById('addressForm');
+            const addressModalElement = document.getElementById('addAddressModal');
+            const addressModalTitle = document.getElementById('addressModalTitle');
+            const addressSubmitBtn = document.getElementById('addressSubmitBtn');
+            const addressModal = (typeof bootstrap !== 'undefined' && addressModalElement)
+                ? new bootstrap.Modal(addressModalElement)
+                : null;
+            const addressFieldMap = {
+                AddressId: document.getElementById('addressIdField'),
+                RecipientName: document.getElementById('recipientNameField'),
+                Phone: document.getElementById('phoneField'),
+                AddressLine: document.getElementById('addressLineField'),
+                Ward: document.getElementById('addressWardSelect'),
+                District: document.getElementById('addressDistrictSelect'),
+                City: document.getElementById('addressCitySelect'),
+                IsDefault: document.getElementById('isDefaultField')
+            };
+            const locationSelectors = {
+                city: document.getElementById('addressCitySelect'),
+                district: document.getElementById('addressDistrictSelect'),
+                ward: document.getElementById('addressWardSelect')
+            };
+            const locationCache = {
+                provinces: [],
+                districts: new Map(),
+                wards: new Map()
+            };
 
             let ordersLoaded = false;
             let addressesLoaded = false;
@@ -388,6 +480,104 @@
                 return await response.json();
             };
 
+            const resetSelect = (select, placeholder) => {
+                if (!select) return;
+                select.innerHTML = `<option value="">${placeholder}</option>`;
+                select.disabled = true;
+            };
+
+            const getSelectedProvinceCode = () => locationSelectors.city?.selectedOptions[0]?.dataset.code ?? null;
+            const getSelectedDistrictCode = () => locationSelectors.district?.selectedOptions[0]?.dataset.code ?? null;
+
+            const loadProvinceOptions = async (selectedName = '') => {
+                const select = locationSelectors.city;
+                if (!select) return null;
+                resetSelect(select, '-- Chọn Tỉnh/Thành phố --');
+                resetSelect(locationSelectors.district, '-- Chọn Quận/Huyện --');
+                resetSelect(locationSelectors.ward, '-- Chọn Phường/Xã --');
+                try {
+                    if (!locationCache.provinces.length) {
+                        const response = await fetch('https://provinces.open-api.vn/api/p/');
+                        locationCache.provinces = await response.json();
+                    }
+                    locationCache.provinces.forEach(province => {
+                        const option = document.createElement('option');
+                        option.value = province.name;
+                        option.textContent = province.name;
+                        option.dataset.code = province.code;
+                        select.appendChild(option);
+                    });
+                    select.disabled = false;
+                    if (selectedName) {
+                        select.value = selectedName;
+                    }
+                } catch (error) {
+                    console.error('Không thể tải danh sách tỉnh/thành phố', error);
+                }
+                return getSelectedProvinceCode();
+            };
+
+            const loadDistrictOptions = async (provinceCode, selectedName = '') => {
+                const select = locationSelectors.district;
+                resetSelect(select, '-- Chọn Quận/Huyện --');
+                resetSelect(locationSelectors.ward, '-- Chọn Phường/Xã --');
+                if (!select || !provinceCode) {
+                    return null;
+                }
+                try {
+                    let districts = locationCache.districts.get(provinceCode);
+                    if (!districts) {
+                        const response = await fetch(`https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`);
+                        const data = await response.json();
+                        districts = data.districts ?? [];
+                        locationCache.districts.set(provinceCode, districts);
+                    }
+                    districts.forEach(district => {
+                        const option = document.createElement('option');
+                        option.value = district.name;
+                        option.textContent = district.name;
+                        option.dataset.code = district.code;
+                        select.appendChild(option);
+                    });
+                    select.disabled = false;
+                    if (selectedName) {
+                        select.value = selectedName;
+                    }
+                } catch (error) {
+                    console.error('Không thể tải danh sách quận/huyện', error);
+                }
+                return getSelectedDistrictCode();
+            };
+
+            const loadWardOptions = async (districtCode, selectedName = '') => {
+                const select = locationSelectors.ward;
+                resetSelect(select, '-- Chọn Phường/Xã --');
+                if (!select || !districtCode) {
+                    return;
+                }
+                try {
+                    let wards = locationCache.wards.get(districtCode);
+                    if (!wards) {
+                        const response = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
+                        const data = await response.json();
+                        wards = data.wards ?? [];
+                        locationCache.wards.set(districtCode, wards);
+                    }
+                    wards.forEach(ward => {
+                        const option = document.createElement('option');
+                        option.value = ward.name;
+                        option.textContent = ward.name;
+                        select.appendChild(option);
+                    });
+                    select.disabled = false;
+                    if (selectedName) {
+                        select.value = selectedName;
+                    }
+                } catch (error) {
+                    console.error('Không thể tải danh sách phường/xã', error);
+                }
+            };
+
             const renderOrders = (orders) => {
                 if (!Array.isArray(orders) || !orders.length) {
                     ordersContent.innerHTML = '<p class="text-center text-muted my-4">Bạn chưa có đơn hàng nào.</p>';
@@ -414,7 +604,9 @@
                     addressesContent.innerHTML = '<p class="text-center text-muted my-4">Bạn chưa lưu địa chỉ nào.</p>';
                     return;
                 }
-                const cards = addresses.map(addr => `
+                const cards = addresses.map(addr => {
+                    const encoded = encodeURIComponent(JSON.stringify(addr));
+                    return `
                     <div class="col-md-6">
                         <div class="p-3 address-card ${addr.isDefault ? 'border-primary shadow-sm' : ''}">
                             ${addr.isDefault ? '<span class="badge bg-primary mb-2">Mặc định</span>' : ''}
@@ -422,11 +614,12 @@
                             <div class="text-muted small mb-1"><i class="fas fa-phone me-1"></i>${addr.phone}</div>
                             <div class="small">${addr.fullAddress}</div>
                             <div class="d-flex gap-2 mt-3">
-                                <button class="btn btn-sm btn-outline-primary" data-address-id="${addr.addressId}" data-action="edit">Sửa</button>
+                                <button class="btn btn-sm btn-outline-primary" data-address-id="${addr.addressId}" data-address="${encoded}" data-action="edit">Sửa</button>
                                 <button class="btn btn-sm btn-outline-danger" data-address-id="${addr.addressId}" data-action="delete">Xóa</button>
                             </div>
                         </div>
-                    </div>`).join('');
+                    </div>`;
+                }).join('');
                 addressesContent.innerHTML = `<div class="row g-3">${cards}</div>`;
             };
 
@@ -441,8 +634,8 @@
                 }
             };
 
-            const loadAddresses = async () => {
-                if (addressesLoaded) return;
+            const loadAddresses = async (force = false) => {
+                if (addressesLoaded && !force) return;
                 try {
                     const data = await fetchJson('/Profile/GetAddresses');
                     renderAddresses(data?.data ?? []);
@@ -450,6 +643,35 @@
                 } catch (error) {
                     addressesContent.innerHTML = `<p class="text-danger text-center">${error.message}</p>`;
                 }
+            };
+
+            const populateAddressForm = async (address) => {
+                if (!addressFieldMap || !addressForm) return;
+                addressForm.reset();
+                addressFieldMap.AddressId.value = address?.addressId ?? '';
+                addressFieldMap.RecipientName.value = address?.recipientName ?? '';
+                addressFieldMap.Phone.value = address?.phone ?? '';
+                addressFieldMap.AddressLine.value = address?.addressLine ?? '';
+                addressFieldMap.IsDefault.checked = Boolean(address?.isDefault);
+
+                const provinceCode = await loadProvinceOptions(address?.city ?? '');
+                const districtCode = await loadDistrictOptions(provinceCode, address?.district ?? '');
+                await loadWardOptions(districtCode, address?.ward ?? '');
+            };
+
+            const openAddressModal = async (address = null) => {
+                await populateAddressForm(address);
+                if (address)
+                {
+                    addressModalTitle.textContent = 'Chỉnh sửa địa chỉ';
+                    addressSubmitBtn.innerHTML = '<i class="fas fa-save me-2"></i>Cập nhật địa chỉ';
+                }
+                else
+                {
+                    addressModalTitle.textContent = 'Thêm địa chỉ mới';
+                    addressSubmitBtn.innerHTML = '<i class="fas fa-save me-2"></i>Lưu địa chỉ';
+                }
+                addressModal?.show();
             };
 
             profileForm?.addEventListener('submit', async (event) => {
@@ -549,8 +771,119 @@
                 }
             });
 
+            locationSelectors.city?.addEventListener('change', async () => {
+                const provinceCode = getSelectedProvinceCode();
+                await loadDistrictOptions(provinceCode);
+            });
+
+            locationSelectors.district?.addEventListener('change', async () => {
+                const districtCode = getSelectedDistrictCode();
+                await loadWardOptions(districtCode);
+            });
+
+            loadProvinceOptions();
+
             ordersTab?.addEventListener('shown.bs.tab', loadOrders);
-            addressesTab?.addEventListener('shown.bs.tab', loadAddresses);
+            addressesTab?.addEventListener('shown.bs.tab', () => loadAddresses());
+            addAddressBtn?.addEventListener('click', () => { openAddressModal().catch(err => console.error(err)); });
+
+            addressForm?.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const formData = new FormData(addressForm);
+                const isEdit = Boolean(formData.get('AddressId'));
+                const url = isEdit ? '/Profile/UpdateAddress' : '/Profile/AddAddress';
+                formData.append('__RequestVerificationToken', getToken());
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': getToken() },
+                        body: formData
+                    });
+                    if (!response.ok) {
+                        throw new Error('Không thể kết nối tới máy chủ');
+                    }
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('success', 'Thành công', data.message ?? 'Đã lưu địa chỉ');
+                        addressForm.reset();
+                        addressModal?.hide();
+                        addressesLoaded = false;
+                        await loadAddresses(true);
+                    } else {
+                        showToast('error', 'Lỗi', data.message ?? 'Không thể lưu địa chỉ');
+                    }
+                } catch (error) {
+                    showToast('error', 'Lỗi', error.message);
+                }
+            });
+
+            addressesContent?.addEventListener('click', async (event) => {
+                const button = event.target.closest('button[data-action]');
+                if (!button) return;
+                const action = button.dataset.action;
+                const addressId = button.dataset.addressId;
+
+                if (action === 'edit') {
+                    const encoded = button.dataset.address;
+                    let addressData = null;
+                    try {
+                        addressData = encoded ? JSON.parse(decodeURIComponent(encoded)) : null;
+                    } catch {
+                        addressData = null;
+                    }
+                    await openAddressModal(addressData);
+                    return;
+                }
+
+                if (action === 'delete' && addressId) {
+                    const confirmDelete = async () => {
+                        const formData = new FormData();
+                        formData.append('addressId', addressId);
+                        formData.append('__RequestVerificationToken', getToken());
+                        const response = await fetch('/Profile/DeleteAddress', {
+                            method: 'POST',
+                            headers: { 'RequestVerificationToken': getToken() },
+                            body: formData
+                        });
+                        if (!response.ok) {
+                            throw new Error('Không thể kết nối tới máy chủ');
+                        }
+                        const data = await response.json();
+                        if (data.success) {
+                            showToast('success', 'Thành công', data.message ?? 'Đã xóa địa chỉ');
+                            addressesLoaded = false;
+                            await loadAddresses(true);
+                        } else {
+                            showToast('error', 'Lỗi', data.message ?? 'Không thể xóa địa chỉ');
+                        }
+                    };
+
+                    if (typeof Swal !== 'undefined') {
+                        const result = await Swal.fire({
+                            icon: 'warning',
+                            title: 'Xóa địa chỉ?',
+                            text: 'Bạn có chắc muốn xóa địa chỉ này?',
+                            showCancelButton: true,
+                            confirmButtonText: 'Xóa',
+                            cancelButtonText: 'Hủy',
+                            confirmButtonColor: '#d33'
+                        });
+                        if (result.isConfirmed) {
+                            try {
+                                await confirmDelete();
+                            } catch (error) {
+                                showToast('error', 'Lỗi', error.message);
+                            }
+                        }
+                    } else if (confirm('Bạn có chắc muốn xóa địa chỉ này?')) {
+                        try {
+                            await confirmDelete();
+                        } catch (error) {
+                            showToast('error', 'Lỗi', error.message);
+                        }
+                    }
+                }
+            });
         })();
     </script>
 }

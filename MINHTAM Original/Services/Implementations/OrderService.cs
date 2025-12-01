@@ -95,8 +95,12 @@ namespace MINHTAM_Original.Services.Implementations
                         }
                     }
 
-                    string cityName = !string.IsNullOrEmpty(request.CityCode) ? LookupCityName(request.CityCode) : request.City;
-                    string districtName = !string.IsNullOrEmpty(request.DistrictCode) ? LookupDistrictName(request.DistrictCode) : request.District;
+                    string cityName = !string.IsNullOrWhiteSpace(request.City)
+                        ? request.City
+                        : LookupCityName(request.CityCode);
+                    string districtName = !string.IsNullOrWhiteSpace(request.District)
+                        ? request.District
+                        : LookupDistrictName(request.DistrictCode);
                     string wardName = request.Ward;
 
                     var strategy = _context.Database.CreateExecutionStrategy();

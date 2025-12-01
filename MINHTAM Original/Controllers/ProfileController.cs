@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Services.Interfaces;
 using System.Security.Claims;
+using System.Linq;
 
 namespace MINHTAM_Original.Controllers
 {
@@ -57,33 +58,46 @@ namespace MINHTAM_Original.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateProfile(UpdateProfileRequestDTO model)
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDTO model)
         {
-            var userId = GetUserId();
-            if (userId == 0)
+            try
             {
-                return Unauthorized();
-            }
+                var userId = GetUserId();
+                if (userId == 0)
+                {
+                    return Json(new { success = false, message = "Vui lòng đăng nhập" });
+                }
 
-            if (!ModelState.IsValid)
+                if (!ModelState.IsValid)
+                {
+                    var errors = ModelState.Values
+                        .SelectMany(v => v.Errors)
+                        .Select(e => e.ErrorMessage)
+                        .Where(e => !string.IsNullOrWhiteSpace(e))
+                        .ToList();
+
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Vui lòng kiểm tra lại thông tin",
+                        errors
+                    });
+                }
+
+                var result = await _profileService.UpdateProfileAsync(userId, model);
+
+                return Json(new
+                {
+                    success = result.Success,
+                    message = result.Message,
+                    errors = result.Errors
+                });
+            }
+            catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Vui lòng kiểm tra lại thông tin nhập vào";
-                var profile = await _profileService.GetProfileAsync(userId);
-                return View("Index", profile);
+                _logger.LogError(ex, "Error updating profile for user");
+                return Json(new { success = false, message = "Có lỗi xảy ra khi cập nhật thông tin" });
             }
-
-            var result = await _profileService.UpdateProfileAsync(userId, model);
-
-            if (result.Success)
-            {
-                TempData["SuccessMessage"] = result.Message;
-                return RedirectToAction(nameof(Index));
-            }
-
-            TempData["ErrorMessage"] = result.Message;
-            ModelState.AddModelError(string.Empty, result.Message);
-            var currentProfile = await _profileService.GetProfileAsync(userId);
-            return View("Index", currentProfile);
         }
 
         [HttpGet]

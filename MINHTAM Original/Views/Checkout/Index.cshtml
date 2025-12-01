@@ -79,6 +79,8 @@
                         <h5 class="mb-0"><i class="fas fa-shipping-fast"></i> Thông Tin Giao Hàng</h5>
                     </div>
                     <div class="card-body">
+                        <input type="hidden" name="CityCode" id="cityCodeField" value="@Model.CityCode" />
+                        <input type="hidden" name="DistrictCode" id="districtCodeField" value="@Model.DistrictCode" />
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label asp-for="RecipientName" class="form-label">Họ Tên <span class="text-danger">*</span></label>
@@ -294,159 +296,230 @@
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const citySelect = document.getElementById('citySelect');
             const districtSelect = document.getElementById('districtSelect');
             const wardSelect = document.getElementById('wardSelect');
+            const cityCodeField = document.getElementById('cityCodeField');
+            const districtCodeField = document.getElementById('districtCodeField');
+            const shippingNameInput = document.getElementById('RecipientName');
+            const shippingPhoneInput = document.getElementById('RecipientPhone');
+            const shippingAddressInput = document.getElementById('ShippingAddress');
+            const savedAddressRadios = document.querySelectorAll('input[name="savedAddressId"]');
 
-            // Lưu code vào value, text là tên
-            async function loadProvinces(selectedCode) {
-                citySelect.innerHTML = '<option value="">-- Chọn Tỉnh/TP --</option>';
-                districtSelect.innerHTML = '<option value="">-- Chọn Quận/Huyện --</option>';
-                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
-                districtSelect.disabled = true;
-                wardSelect.disabled = true;
-                try {
+            if (!citySelect || !districtSelect || !wardSelect) {
+                return;
+            }
+
+            const shippingInputs = { name: shippingNameInput, phone: shippingPhoneInput, address: shippingAddressInput };
+            const shippingFieldIds = ['RecipientName', 'RecipientPhone', 'ShippingAddress'];
+            const shippingSelects = [citySelect, districtSelect, wardSelect];
+
+            let provincesCache = [];
+            const districtCache = new Map();
+            const wardCache = new Map();
+
+            const normalize = (value) => value?.toString().trim().toLowerCase() ?? '';
+
+            const resetSelect = (select, placeholder) => {
+                if (!select) return;
+                select.innerHTML = `<option value="">${placeholder}</option>`;
+                select.disabled = true;
+            };
+
+            const ensureProvincesLoaded = async () => {
+                if (!provincesCache.length) {
                     const res = await fetch('https://provinces.open-api.vn/api/p/');
-                    const provinces = await res.json();
-                    provinces.forEach(p => {
-                        const opt = new Option(p.name, p.code);
-                        citySelect.add(opt);
-                    });
-                    if (selectedCode) {
-                        citySelect.value = selectedCode;
-                        districtSelect.disabled = false;
-                        await loadDistricts(selectedCode);
-                    }
-                } catch (e) { console.error(e); }
-            }
+                    provincesCache = await res.json();
+                }
+                return provincesCache;
+            };
 
-            window.loadDistricts = async function loadDistricts(provinceCode, selectedCode) {
-                districtSelect.innerHTML = '<option value="">-- Chọn Quận/Huyện --</option>';
-                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
-                wardSelect.disabled = true;
-                if (!provinceCode) return;
-                districtSelect.disabled = false;
-                try {
-                    const res = await fetch(`https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`);
-                    const data = await res.json();
-                    data.districts.forEach(d => {
-                        const opt = new Option(d.name, d.code);
-                        districtSelect.add(opt);
-                    });
-                    if (selectedCode) {
-                        districtSelect.value = selectedCode;
-                        wardSelect.disabled = false;
-                        await loadWards(selectedCode);
-                    }
-                } catch (e) { console.error(e); }
-            }
+            const findProvinceMatch = (name = '', code = '') => {
+                const normalizedName = normalize(name);
+                const byCode = code ? provincesCache.find(p => p.code?.toString() === code?.toString()) : null;
+                if (byCode) return byCode;
+                if (normalizedName) {
+                    return provincesCache.find(p => normalize(p.name) === normalizedName) ?? null;
+                }
+                return null;
+            };
 
-            window.loadWards = async function loadWards(districtCode, selectedName) {
-                wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
-                if (!districtCode) return;
-                wardSelect.disabled = false;
-                try {
-                    const res = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
-                    const data = await res.json();
-                    data.wards.forEach(w => {
-                        const opt = new Option(w.name, w.name);
-                        wardSelect.add(opt);
-                    });
-                    if (selectedName) {
-                        wardSelect.value = selectedName;
-                    }
-                } catch (e) { console.error(e); }
-            }
+            const findDistrictMatch = (districts, name = '', code = '') => {
+                if (!Array.isArray(districts)) return null;
+                const normalizedName = normalize(name);
+                const byCode = code ? districts.find(d => d.code?.toString() === code?.toString()) : null;
+                if (byCode) return byCode;
+                if (normalizedName) {
+                    return districts.find(d => normalize(d.name) === normalizedName) ?? null;
+                }
+                return null;
+            };
 
-            citySelect.addEventListener('change', async function() {
-                await loadDistricts(this.value);
-            });
-            districtSelect.addEventListener('change', async function() {
-                await loadWards(this.value);
-            });
-
-            // Fill lại địa chỉ đã lưu
-            document.querySelectorAll('.saved-address').forEach(radio => {
-                radio.addEventListener('change', async function() {
-                    if (this.value !== '0') {
-                        const name = this.getAttribute('data-name');
-                        const phone = this.getAttribute('data-phone');
-                        const address = this.getAttribute('data-address');
-                        const cityCode = this.getAttribute('data-citycode');
-                        const districtCode = this.getAttribute('data-districtcode');
-                        const wardName = this.getAttribute('data-ward');
-                        document.getElementById('RecipientName').value = name;
-                        document.getElementById('RecipientPhone').value = phone;
-                        document.getElementById('ShippingAddress').value = address;
-                        await loadProvinces(cityCode);
-                        await loadDistricts(cityCode, districtCode);
-                        await loadWards(districtCode, wardName);
-                        document.querySelectorAll('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').forEach(e => e.readOnly = true);
-                    } else {
-                        document.querySelectorAll('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').forEach(e => e.readOnly = false);
-                    }
+            async function loadProvinces(selectedName = '', selectedCode = '') {
+                resetSelect(citySelect, '-- Chọn Tỉnh/TP --');
+                resetSelect(districtSelect, '-- Chọn Quận/Huyện --');
+                resetSelect(wardSelect, '-- Chọn Phường/Xã --');
+                await ensureProvincesLoaded();
+                provincesCache.forEach(province => {
+                    const option = new Option(province.name, province.name);
+                    option.dataset.code = province.code;
+                    citySelect.add(option);
                 });
-            });
-
-            // Khi load trang, nếu có giá trị cũ thì fill lại
-            const oldCity = '@Model.CityCode';
-            const oldDistrict = '@Model.DistrictCode';
-            const oldWard = '@Model.Ward';
-            if (oldCity) {
-                loadProvinces(oldCity).then(() => {
-                    if (oldDistrict) loadDistricts(oldCity, oldDistrict).then(() => {
-                        if (oldWard) loadWards(oldDistrict, oldWard);
-                    });
-                });
-            } else {
-                loadProvinces();
-            }
-        });
-
-                    // Khi chọn tỉnh/thành
-                    $(document).on('change', 'select[name="City"]', function () {
-                        const provinceName = $(this).val();
-                        if (provinceName) {
-                            loadDistricts(provinceName);
-                        } else {
-                            $('select[name="District"]').empty().append('<option value="">-- Chọn Quận/Huyện --</option>');
-                            $('select[name="Ward"]').empty().append('<option value="">-- Chọn Phường/Xã --</option>');
-                        }
-                    });
-
-                    // Khi chọn quận/huyện
-                    $(document).on('change', 'select[name="District"]', function () {
-                        const provinceName = $('select[name="City"]').val();
-                        const districtName = $(this).val();
-                        if (provinceName && districtName) {
-                            loadWards(provinceName, districtName);
-                        } else {
-                            $('select[name="Ward"]').empty().append('<option value="">-- Chọn Phường/Xã --</option>');
-                        }
-                    });
-        $(document).ready(function () {
-            // Xử lý chọn địa chỉ đã lưu
-            $('.saved-address').change(function () {
-                if ($(this).val() !== '0') {
-                    const name = $(this).data('name');
-                    const phone = $(this).data('phone');
-                    const address = $(this).data('address');
-                    const city = $(this).data('city');
-                    const district = $(this).data('district');
-                    const ward = $(this).data('ward');
-
-                    $('#RecipientName').val(name);
-                    $('#RecipientPhone').val(phone);
-                    $('#ShippingAddress').val(address);
-                    fillAddressSelects(city, district, ward);
-                    $('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').prop('readonly', true);
+                citySelect.disabled = false;
+                const match = findProvinceMatch(selectedName, selectedCode);
+                if (match) {
+                    citySelect.value = match.name;
+                    cityCodeField.value = match.code;
+                    districtSelect.disabled = false;
                 } else {
-                    $('#newAddressForm input, #newAddressForm select, #newAddressForm textarea').prop('readonly', false);
+                    cityCodeField.value = '';
+                }
+                return match;
+            }
+
+            async function loadDistricts(provinceName = '', provinceCode = '', selectedName = '', selectedCode = '') {
+                resetSelect(districtSelect, '-- Chọn Quận/Huyện --');
+                resetSelect(wardSelect, '-- Chọn Phường/Xã --');
+                await ensureProvincesLoaded();
+                const provinceMatch = findProvinceMatch(provinceName, provinceCode);
+                if (!provinceMatch) {
+                    districtCodeField.value = '';
+                    return null;
+                }
+                districtSelect.disabled = false;
+                let districts = districtCache.get(provinceMatch.code);
+                if (!districts) {
+                    const res = await fetch(`https://provinces.open-api.vn/api/p/${provinceMatch.code}?depth=2`);
+                    const data = await res.json();
+                    districts = data.districts ?? [];
+                    districtCache.set(provinceMatch.code, districts);
+                }
+                districts.forEach(district => {
+                    const option = new Option(district.name, district.name);
+                    option.dataset.code = district.code;
+                    districtSelect.add(option);
+                });
+                const match = findDistrictMatch(districts, selectedName, selectedCode);
+                if (match) {
+                    districtSelect.value = match.name;
+                    districtCodeField.value = match.code;
+                    wardSelect.disabled = false;
+                } else {
+                    districtCodeField.value = '';
+                }
+                return match;
+            }
+
+            async function loadWards(districtName = '', districtCode = '', selectedName = '') {
+                resetSelect(wardSelect, '-- Chọn Phường/Xã --');
+                if (!districtName && !districtCode) {
+                    return;
+                }
+                let resolvedCode = districtCode;
+                if (!resolvedCode) {
+                    for (const districts of districtCache.values()) {
+                        const match = findDistrictMatch(districts, districtName, districtCode);
+                        if (match) {
+                            resolvedCode = match.code;
+                            break;
+                        }
+                    }
+                }
+                if (!resolvedCode) {
+                    return;
+                }
+                let wards = wardCache.get(resolvedCode);
+                if (!wards) {
+                    const res = await fetch(`https://provinces.open-api.vn/api/d/${resolvedCode}?depth=2`);
+                    const data = await res.json();
+                    wards = data.wards ?? [];
+                    wardCache.set(resolvedCode, wards);
+                }
+                wards.forEach(ward => {
+                    const option = new Option(ward.name, ward.name);
+                    wardSelect.add(option);
+                });
+                wardSelect.disabled = false;
+                if (selectedName) {
+                    wardSelect.value = selectedName;
+                }
+            }
+
+            const lockShippingFields = (locked) => {
+                shippingFieldIds.forEach(id => {
+                    const input = document.getElementById(id);
+                    if (!input) return;
+                    input.readOnly = locked;
+                    input.classList.toggle('bg-light', locked);
+                });
+                shippingSelects.forEach(select => {
+                    select.classList.toggle('bg-light', locked);
+                    select.style.pointerEvents = locked ? 'none' : '';
+                });
+            };
+
+            const applySavedAddress = async (radio) => {
+                if (!radio) return;
+                if (shippingInputs.name) shippingInputs.name.value = radio.dataset.name ?? '';
+                if (shippingInputs.phone) shippingInputs.phone.value = radio.dataset.phone ?? '';
+                if (shippingInputs.address) shippingInputs.address.value = radio.dataset.address ?? '';
+
+                const provinceMatch = await loadProvinces(radio.dataset.city ?? '', radio.dataset.citycode ?? '');
+                const districtMatch = await loadDistricts(provinceMatch?.name ?? radio.dataset.city ?? '', provinceMatch?.code ?? radio.dataset.citycode ?? '', radio.dataset.district ?? '', radio.dataset.districtcode ?? '');
+                await loadWards(districtMatch?.name ?? radio.dataset.district ?? '', districtMatch?.code ?? radio.dataset.districtcode ?? '', radio.dataset.ward ?? '');
+                lockShippingFields(true);
+            };
+
+            savedAddressRadios.forEach(radio => {
+                radio.addEventListener('change', async function () {
+                    if (this.value !== '0') {
+                        await applySavedAddress(this);
+                    } else {
+                        lockShippingFields(false);
+                    }
+                });
+            });
+
+            const preselectedSaved = Array.from(savedAddressRadios).find(r => r.checked && r.value !== '0');
+            if (preselectedSaved) {
+                applySavedAddress(preselectedSaved);
+            } else {
+                lockShippingFields(false);
+            }
+
+            citySelect.addEventListener('change', async function () {
+                const option = this.selectedOptions[0];
+                cityCodeField.value = option?.dataset.code ?? '';
+                lockShippingFields(false);
+                await loadDistricts(this.value, option?.dataset.code ?? '');
+            });
+
+            districtSelect.addEventListener('change', async function () {
+                const option = this.selectedOptions[0];
+                districtCodeField.value = option?.dataset.code ?? '';
+                lockShippingFields(false);
+                await loadWards(this.value, option?.dataset.code ?? '');
+            });
+
+            const oldCityName = '@Model.City';
+            const oldCityCode = '@Model.CityCode';
+            const oldDistrictName = '@Model.District';
+            const oldDistrictCode = '@Model.DistrictCode';
+            const oldWard = '@Model.Ward';
+            loadProvinces(oldCityName, oldCityCode).then(async provinceMatch => {
+                if (oldDistrictName || oldDistrictCode) {
+                    const districtMatch = await loadDistricts(provinceMatch?.name ?? oldCityName, provinceMatch?.code ?? oldCityCode, oldDistrictName, oldDistrictCode);
+                    if (oldWard) {
+                        await loadWards(districtMatch?.name ?? oldDistrictName, districtMatch?.code ?? oldDistrictCode, oldWard);
+                    }
                 }
             });
+        });
+    </script>
 
-            // Tải danh sách mã giảm giá hợp lệ
+    <script>
+        $(document).ready(function () {
             function loadValidCoupons() {
                 $.get('/Cart/GetValidCoupons', function (data) {
                     const $coupon = $('#couponSelect');
@@ -462,7 +535,6 @@
             }
             loadValidCoupons();
 
-            // Áp dụng mã giảm giá khi chọn
             $('#couponSelect').change(function () {
                 const code = $(this).val();
                 if (!code) return;
@@ -479,7 +551,6 @@
                 });
             });
 
-            // Form submission
             $('#checkoutForm').submit(function (e) {
                 const paymentMethod = $('input[name="PaymentMethod"]:checked').val();
                 if (!paymentMethod) {
