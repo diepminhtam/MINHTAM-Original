@@ -53,8 +53,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                         LowStockProducts = statistics.LowStockProducts,
                         TotalCustomers = statistics.TotalCustomers,
                         NewCustomersThisMonth = statistics.NewCustomersThisMonth,
-                        TotalReviews = 0, // TODO: Add to service
-                        PendingReviews = 0 // TODO: Add to service
+                        TotalReviews = statistics.TotalReviews,
+                        PendingReviews = statistics.PendingReviews
                     },
                     RecentOrders = statistics.RecentOrders.Select(o => new RecentOrder
                     {

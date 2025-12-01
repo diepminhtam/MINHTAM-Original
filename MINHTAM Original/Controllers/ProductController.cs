@@ -96,7 +96,7 @@ namespace MINHTAM_Original.Controllers
             return View("Details", product);
         }
 
-        [HttpGet]
+        [HttpGet("Product/Search")]
         public async Task<IActionResult> Search(string q, int pageNumber = 1, int pageSize = 12)
         {
             if (string.IsNullOrWhiteSpace(q))

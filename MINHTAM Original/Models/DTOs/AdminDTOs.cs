@@ -390,6 +390,8 @@ namespace MINHTAM_Original.Models.DTOs
         public int LowStockProducts { get; set; }
         public int TotalCustomers { get; set; }
         public int NewCustomersThisMonth { get; set; }
+        public int TotalReviews { get; set; }
+        public int PendingReviews { get; set; }
 
         // Biểu đồ doanh thu 7 ngày gần nhất
         public List<DailyRevenueDTO> Last7DaysRevenue { get; set; } = new();

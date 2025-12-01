@@ -1,5 +1,8 @@
 ﻿@{
     ViewData["Title"] = "Trang chủ";
+    var featuredProducts = ViewBag.FeaturedProducts as PagedResultDTO<ProductCardDTO>;
+    var newProducts = ViewBag.NewProducts as PagedResultDTO<ProductCardDTO>;
+    var bestSellers = ViewBag.BestSellers as PagedResultDTO<ProductCardDTO>;
 }
 
 <!-- Hero Banner Slider -->
@@ -303,66 +306,12 @@
             </a>
         </div>
         <div class="row g-4">
-            @if (ViewBag.FeaturedProducts != null && ViewBag.FeaturedProducts.Items != null && ViewBag.FeaturedProducts.Items.Count > 0)
+            @if (featuredProducts?.Items != null && featuredProducts.Items.Count > 0)
             {
-                @foreach (var product in ViewBag.FeaturedProducts.Items)
+                @foreach (var product in featuredProducts.Items)
                 {
                     <div class="col-md-3">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
-                                @product.ProductName
-                                @if (product.IsNew)
-                                {
-                                    <span class="position-absolute top-0 end-0 m-2 badge bg-danger">New</span>
-                                }
-                                @if (product.IsFeatured)
-                                {
-                                    <span class="position-absolute top-0 start-0 m-2 badge bg-warning">Featured</span>
-                                }
-                            </div>
-                            <div class="card-body">
-                                <h6 class="card-title text-truncate">@product.ProductName</h6>
-                                <div class="mb-2">
-                                    @for (int j = 1; j <= 5; j++)
-                                    {
-                                        if (j <= Math.Floor(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star text-warning small"></i>
-                                        }
-                                        else if (j <= Math.Ceiling(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                        }
-                                        else
-                                        {
-                                            <i class="far fa-star text-warning small"></i>
-                                        }
-                                    }
-                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        @{
-                                            decimal? salePrice = product.SalePrice;
-                                            decimal basePrice = product.BasePrice;
-                                        }
-                                        @if (salePrice.HasValue && salePrice < basePrice)
-                                        {
-                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
-                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
-                                        }
-                                    </div>
-                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                        @await Html.PartialAsync("_ProductCard", product)
                     </div>
                 }
             }
@@ -386,62 +335,12 @@
             </a>
         </div>
         <div class="row g-4">
-            @if (ViewBag.NewProducts != null && ViewBag.NewProducts.Items != null && ViewBag.NewProducts.Items.Count > 0)
+            @if (newProducts?.Items != null && newProducts.Items.Count > 0)
             {
-                @foreach (var product in ViewBag.NewProducts.Items)
+                @foreach (var product in newProducts.Items)
                 {
                     <div class="col-md-3">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
-                                @product.ProductName
-                                @if (product.IsNew)
-                                {
-                                    <span class="position-absolute top-0 end-0 m-2 badge bg-danger">New</span>
-                                }
-                            </div>
-                            <div class="card-body">
-                                <h6 class="card-title text-truncate">@product.ProductName</h6>
-                                <div class="mb-2">
-                                    @for (int j = 1; j <= 5; j++)
-                                    {
-                                        if (j <= Math.Floor(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star text-warning small"></i>
-                                        }
-                                        else if (j <= Math.Ceiling(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                        }
-                                        else
-                                        {
-                                            <i class="far fa-star text-warning small"></i>
-                                        }
-                                    }
-                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        @{
-                                            decimal? salePrice = product.SalePrice;
-                                            decimal basePrice = product.BasePrice;
-                                        }
-                                        @if (salePrice.HasValue && salePrice < basePrice)
-                                        {
-                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
-                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
-                                        }
-                                    </div>
-                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                        @await Html.PartialAsync("_ProductCard", product)
                     </div>
                 }
             }
@@ -465,63 +364,18 @@
             </a>
         </div>
         <div class="row g-4">
-            @if (ViewBag.BestSellers != null && ViewBag.BestSellers.Items != null && ViewBag.BestSellers.Items.Count > 0)
+            @if (bestSellers?.Items != null && bestSellers.Items.Count > 0)
             {
-                @foreach (var product in ViewBag.BestSellers.Items)
+                @foreach (var product in bestSellers.Items)
                 {
                     <div class="col-md-3">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; font-weight: bold; text-align: center; padding: 20px;">
-                                @product.ProductName
-                                @if (product.IsBestSeller)
-                                {
-                                    <span class="position-absolute top-0 start-0 m-2 badge bg-success">Best Seller</span>
-                                }
-                                <span class="position-absolute bottom-0 start-0 m-2 badge bg-dark">Đã bán: @product.TotalSold</span>
-                            </div>
-                            <div class="card-body">
-                                <h6 class="card-title text-truncate">@product.ProductName</h6>
-                                <div class="mb-2">
-                                    @for (int j = 1; j <= 5; j++)
-                                    {
-                                        if (j <= Math.Floor(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star text-warning small"></i>
-                                        }
-                                        else if (j <= Math.Ceiling(product.AverageRating))
-                                        {
-                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                        }
-                                        else
-                                        {
-                                            <i class="far fa-star text-warning small"></i>
-                                        }
-                                    }
-                                    <span class="text-muted small ms-1">(@product.TotalReviews)</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        @{
-                                            decimal? salePrice = product.SalePrice;
-                                            decimal basePrice = product.BasePrice;
-                                        }
-                                        @if (salePrice.HasValue && salePrice < basePrice)
-                                        {
-                                            <span class="text-muted text-decoration-line-through small d-block">@basePrice.ToString("N0")₫</span>
-                                            <span class="text-danger fw-bold">@salePrice.Value.ToString("N0")₫</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-danger fw-bold">@basePrice.ToString("N0")₫</span>
-                                        }
-                                    </div>
-                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" 
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                        @await Html.PartialAsync(
+                            "_ProductCard",
+                            product,
+                            new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData)
+                            {
+                                ["ShowSoldBadge"] = true
+                            })
                     </div>
                 }
             }

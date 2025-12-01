@@ -27,40 +27,30 @@ namespace MINHTAM_Original.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // Tạm thời disable load products để tránh timeout
-            // TODO: Cần optimize query hoặc thêm index vào database
-            
-            /*
-            // Load featured products
-            var featuredFilter = new ProductFilterDTO
+            // Sequentially load data to avoid concurrent DbContext operations
+            ViewBag.FeaturedProducts = await _productService.GetProductsAsync(new ProductFilterDTO
             {
                 IsFeatured = true,
+                PageNumber = 1,
                 PageSize = 8
-            };
-            ViewBag.FeaturedProducts = await _productService.GetProductsAsync(featuredFilter);
+            });
 
-            // Load new arrivals
-            var newFilter = new ProductFilterDTO
+            ViewBag.NewProducts = await _productService.GetProductsAsync(new ProductFilterDTO
             {
                 IsNew = true,
+                PageNumber = 1,
                 PageSize = 8
-            };
-            ViewBag.NewProducts = await _productService.GetProductsAsync(newFilter);
+            });
 
-            // Load best sellers
-            var bestSellerFilter = new ProductFilterDTO
+            ViewBag.BestSellers = await _productService.GetProductsAsync(new ProductFilterDTO
             {
                 IsBestSeller = true,
+                PageNumber = 1,
                 PageSize = 8
-            };
-            ViewBag.BestSellers = await _productService.GetProductsAsync(bestSellerFilter);
-            */
+            });
 
-            // Load categories
             ViewBag.Categories = await _categoryService.GetAllCategoriesAsync();
-
-            // Load brands (temporarily commented out)
-            // ViewBag.Brands = await _brandService.GetAllBrandsAsync();
+            ViewBag.Brands = await _brandService.GetAllBrandsAsync();
 
             return View();
         }

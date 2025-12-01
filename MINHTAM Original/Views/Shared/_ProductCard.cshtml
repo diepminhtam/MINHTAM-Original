@@ -1,0 +1,120 @@
+@model MINHTAM_Original.Models.DTOs.ProductCardDTO
+
+@{
+	var imageUrl = string.IsNullOrWhiteSpace(Model.MainImageUrl)
+		? "/images/no-image.svg"
+		: Model.MainImageUrl;
+
+	var routeSlug = string.IsNullOrWhiteSpace(Model.Slug) ? null : Model.Slug;
+	int? routeId = routeSlug == null ? Model.ProductId : null;
+
+	bool showSoldBadge = ViewData["ShowSoldBadge"] as bool? ?? false;
+	string? soldBadgeText = ViewData["SoldBadgeText"] as string;
+	bool highlightStock = ViewData["ShowStock"] as bool? ?? true;
+}
+
+<div class="card product-card h-100 border-0 shadow-sm position-relative product-hover-card">
+	<div class="product-image-wrapper overflow-hidden rounded-4 position-relative">
+		<a asp-controller="Product"
+		   asp-action="Details"
+		   asp-route-slug="@routeSlug"
+		   asp-route-id="@routeId">
+			<img src="@Url.Content(imageUrl)"
+				 class="card-img-top product-img-hover"
+				 alt="@Model.ProductName"
+				 style="height: 270px; object-fit: cover; transition: transform 0.4s;" />
+		</a>
+
+		<div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1">
+			@if (Model.IsNew)
+			{
+				<span class="badge bg-success shadow">Mới</span>
+			}
+			@if (Model.IsFeatured)
+			{
+				<span class="badge bg-warning text-dark shadow">Nổi bật</span>
+			}
+			@if (Model.IsBestSeller)
+			{
+				<span class="badge bg-primary shadow">Bán chạy</span>
+			}
+			@if (Model.DiscountPercent > 0)
+			{
+				<span class="badge bg-danger shadow">-@Model.DiscountPercent%</span>
+			}
+		</div>
+
+		@if (showSoldBadge || !string.IsNullOrWhiteSpace(soldBadgeText))
+		{
+			<span class="position-absolute bottom-0 start-0 m-2 badge bg-dark bg-opacity-75 px-3 py-2">
+				@(soldBadgeText ?? $"Đã bán: {Model.TotalSold}")
+			</span>
+		}
+
+		@if (Model.TotalStock == 0)
+		{
+			<span class="position-absolute top-50 start-50 translate-middle badge bg-dark bg-opacity-75 px-4 py-2 fs-6">Hết hàng</span>
+		}
+	</div>
+
+	<div class="card-body d-flex flex-column">
+		<h5 class="card-title mb-2 text-truncate">
+			<a asp-controller="Product"
+			   asp-action="Details"
+			   asp-route-slug="@routeSlug"
+			   asp-route-id="@routeId"
+			   class="text-decoration-none text-dark fw-bold">@Model.ProductName</a>
+		</h5>
+
+		@if (Model.TotalReviews > 0)
+		{
+			<div class="d-flex align-items-center mb-2">
+				<div class="me-2 text-warning">
+					@for (int i = 1; i <= 5; i++)
+					{
+						if (i <= Math.Floor(Model.AverageRating))
+						{
+							<i class="fas fa-star"></i>
+						}
+						else if (i - 0.5 <= Model.AverageRating)
+						{
+							<i class="fas fa-star-half-alt"></i>
+						}
+						else
+						{
+							<i class="far fa-star"></i>
+						}
+					}
+				</div>
+				<span class="text-muted small">(@Model.TotalReviews)</span>
+			</div>
+		}
+
+		@if (highlightStock)
+		{
+			<div class="mb-2">
+				<span class="badge bg-secondary">Tồn kho: @Model.TotalStock</span>
+			</div>
+		}
+
+		<div class="mb-3">
+			@if (Model.SalePrice.HasValue && Model.SalePrice < Model.BasePrice)
+			{
+				<span class="h5 text-danger mb-0 fw-bold">@Model.SalePrice.Value.ToString("N0")₫</span>
+				<span class="text-decoration-line-through text-muted ms-2">@Model.BasePrice.ToString("N0")₫</span>
+			}
+			else
+			{
+				<span class="h5 text-dark mb-0 fw-bold">@Model.BasePrice.ToString("N0")₫</span>
+			}
+		</div>
+
+		<a asp-controller="Product"
+		   asp-action="Details"
+		   asp-route-slug="@routeSlug"
+		   asp-route-id="@routeId"
+		   class="btn btn-primary w-100 mt-auto fw-bold shadow-sm">
+			<i class="fas fa-shopping-bag"></i> Xem chi tiết
+		</a>
+	</div>
+</div>

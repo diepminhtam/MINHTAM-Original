@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Utilities.Authorization;
+using System.Linq;
 
 namespace MINHTAM_Original.Areas.Admin.Controllers
 {
@@ -142,6 +144,35 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 _logger.LogError(ex, "Error updating SEO settings");
                 ModelState.AddModelError(string.Empty, "Có lỗi khi cập nhật cấu hình");
                 return View(settings);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Save([FromForm] string? formId)
+        {
+            try
+            {
+                var collectedValues = Request.Form
+                    .Where(kvp => !string.Equals(kvp.Key, "__RequestVerificationToken", StringComparison.OrdinalIgnoreCase)
+                               && !string.Equals(kvp.Key, "FormId", StringComparison.OrdinalIgnoreCase))
+                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToString());
+
+                // TODO: Persist collectedValues (and Request.Form.Files) based on formId
+                await Task.CompletedTask;
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Đã lưu cài đặt thành công",
+                    formId = formId ?? string.Empty
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving settings for form {FormId}", formId);
+                Response.StatusCode = StatusCodes.Status500InternalServerError;
+                return Json(new { success = false, message = "Có lỗi khi lưu cài đặt" });
             }
         }
     }

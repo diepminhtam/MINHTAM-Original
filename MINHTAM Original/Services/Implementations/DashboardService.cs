@@ -52,6 +52,10 @@ namespace MINHTAM_Original.Services.Implementations
             var pendingOrders = await _context.Orders.CountAsync(o => o.Status == nameof(OrderStatus.Pending));
             var processingOrders = await _context.Orders.CountAsync(o => o.Status == nameof(OrderStatus.Processing));
 
+            // Review statistics
+            var totalReviews = await _context.Reviews.CountAsync();
+            var pendingReviews = await _context.Reviews.CountAsync(r => !r.IsApproved);
+
             // Last 7 Days Revenue
             var last7DaysRevenue = await GetDailyRevenueAsync(DateTime.Today.AddDays(-6), DateTime.Today);
 
@@ -75,6 +79,8 @@ namespace MINHTAM_Original.Services.Implementations
                 LowStockProducts = lowStockProducts,
                 PendingOrders = pendingOrders,
                 ProcessingOrders = processingOrders,
+                TotalReviews = totalReviews,
+                PendingReviews = pendingReviews,
                 Last7DaysRevenue = last7DaysRevenue,
                 TopSellingProducts = topSellingProducts,
                 RecentOrders = recentOrders

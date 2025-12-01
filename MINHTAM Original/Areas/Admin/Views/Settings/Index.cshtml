@@ -46,7 +46,8 @@
                         <h5 class="mb-0">Thông tin chung</h5>
                     </div>
                     <div class="card-body">
-                        <form id="generalForm">
+                        <form id="generalForm" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()
                             <div class="mb-3">
                                 <label class="form-label">Tên website</label>
                                 <input type="text" class="form-control" name="SiteName" value="MINHTAM Fashion">
@@ -84,6 +85,7 @@
                     </div>
                     <div class="card-body">
                         <form id="contactForm">
+                            @Html.AntiForgeryToken()
                             <div class="mb-3">
                                 <label class="form-label">Địa chỉ</label>
                                 <input type="text" class="form-control" name="Address" 
@@ -125,6 +127,7 @@
                     </div>
                     <div class="card-body">
                         <form id="shippingForm">
+                            @Html.AntiForgeryToken()
                             <div class="mb-3">
                                 <label class="form-label">Phí vận chuyển mặc định</label>
                                 <div class="input-group">
@@ -164,6 +167,7 @@
                     </div>
                     <div class="card-body">
                         <form id="paymentForm">
+                            @Html.AntiForgeryToken()
                             <h6 class="mb-3">VNPay</h6>
                             <div class="mb-3">
                                 <label class="form-label">TmnCode</label>
@@ -210,6 +214,7 @@
                     </div>
                     <div class="card-body">
                         <form id="emailForm">
+                            @Html.AntiForgeryToken()
                             <div class="mb-3">
                                 <label class="form-label">SMTP Host</label>
                                 <input type="text" class="form-control" name="SMTP_Host" value="smtp.gmail.com">
@@ -246,6 +251,7 @@
                     </div>
                     <div class="card-body">
                         <form id="socialForm">
+                            @Html.AntiForgeryToken()
                             <div class="mb-3">
                                 <label class="form-label">
                                     <i class="fab fa-facebook text-primary me-2"></i>Facebook
@@ -292,9 +298,10 @@
             e.preventDefault();
             
             const formData = new FormData(this);
+            formData.append('FormId', this.id || '');
             
             $.ajax({
-                url: '/Admin/Settings/Save',
+                url: '@Url.Action("Save", "Settings", new { area = "Admin" })',
                 type: 'POST',
                 data: formData,
                 processData: false,
