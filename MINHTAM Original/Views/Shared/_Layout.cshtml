@@ -510,6 +510,26 @@
                     this.style.transform = 'translateX(0)';
                 });
             });
+
+            const customerMainContent = document.querySelector('main.main-content');
+            if (customerMainContent) {
+                const ensureMainContentVisible = () => {
+                    if (customerMainContent.hasAttribute('aria-hidden')) {
+                        customerMainContent.removeAttribute('aria-hidden');
+                    }
+                    if (customerMainContent.hasAttribute('inert')) {
+                        customerMainContent.removeAttribute('inert');
+                    }
+                };
+
+                ensureMainContentVisible();
+
+                const contentObserver = new MutationObserver(() => ensureMainContentVisible());
+                contentObserver.observe(customerMainContent, { attributes: true, attributeFilter: ['aria-hidden', 'inert'] });
+
+                document.addEventListener('show.bs.modal', ensureMainContentVisible);
+                document.addEventListener('hidden.bs.modal', ensureMainContentVisible);
+            }
         });
 
         // Back to top button

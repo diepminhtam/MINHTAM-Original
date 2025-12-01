@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Services.Interfaces;
+using System.Linq;
 using System.Security.Claims;
 
 namespace MINHTAM_Original.Controllers
@@ -151,8 +152,18 @@ namespace MINHTAM_Original.Controllers
                 ChangedDate = h.ChangedDate,
                 ChangedByUserId = h.ChangedByUserId
             }).ToList() ?? new List<MINHTAM_Original.Models.Entities.OrderStatusHistory>();
-            viewModel.CanCancel = orderDto.OrderStatus == "Pending" || orderDto.OrderStatus == "Confirmed";
-            viewModel.CanReview = orderDto.OrderStatus == "Delivered";
+            var canCancelStatuses = new[]
+            {
+                MINHTAM_Original.Models.Enums.OrderStatus.Pending,
+                MINHTAM_Original.Models.Enums.OrderStatus.Confirmed,
+                MINHTAM_Original.Models.Enums.OrderStatus.Packing,
+                MINHTAM_Original.Models.Enums.OrderStatus.Processing
+            };
+            var orderStatusEnum = Enum.TryParse<MINHTAM_Original.Models.Enums.OrderStatus>(orderDto.OrderStatus, true, out var parsedStatus)
+                ? parsedStatus
+                : MINHTAM_Original.Models.Enums.OrderStatus.Pending;
+            viewModel.CanCancel = canCancelStatuses.Contains(orderStatusEnum);
+            viewModel.CanReview = orderStatusEnum == MINHTAM_Original.Models.Enums.OrderStatus.Delivered;
 
             // Map thêm các trường mở rộng cho từng sản phẩm nếu cần
             // Nếu muốn truyền sang View Razor, hãy mở rộng OrderDetail entity hoặc tạo ViewModel riêng cho sản phẩm
@@ -161,9 +172,8 @@ namespace MINHTAM_Original.Controllers
         }
 
         [HttpPost]
-        [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel([FromBody] CancelOrderRequestDTO model)
+        public async Task<IActionResult> Cancel([FromBody] CancelOrderRequestDTO? model)
         {
             var userId = GetUserId();
             if (userId == 0)
@@ -171,17 +181,35 @@ namespace MINHTAM_Original.Controllers
                 return Json(new { success = false, message = "Vui lòng đăng nhập" });
             }
 
-            // Không kiểm tra ModelState, cho phép CancelReason rỗng
-            var result = await _orderService.CancelOrderAsync(userId, model);
-
-            if (result)
+            if (model == null)
             {
-                // Gửi email thông báo hủy đơn nếu cần (gọi EmailService)
-                // TODO: Gửi email ở đây nếu muốn
-                return Json(new { success = true, message = "Hủy đơn hàng thành công" });
+                return Json(new { success = false, message = "Thiếu thông tin đơn hàng" });
             }
 
-            return Json(new { success = false, message = "Không thể hủy đơn hàng này" });
+            model.CancelReason = model.CancelReason?.Trim() ?? string.Empty;
+
+            if (!ModelState.IsValid)
+            {
+                var error = ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage ?? "Dữ liệu không hợp lệ";
+                return Json(new { success = false, message = error });
+            }
+
+            try
+            {
+                var result = await _orderService.CancelOrderAsync(userId, model);
+
+                if (result)
+                {
+                    return Json(new { success = true, message = "Đơn hàng đã được hủy." });
+                }
+
+                return Json(new { success = false, message = "Không thể hủy đơn hàng ở trạng thái hiện tại." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error cancelling order {OrderId} for user {UserId}", model.OrderId, userId);
+                return Json(new { success = false, message = "Có lỗi xảy ra. Vui lòng thử lại sau." });
+            }
         }
 
         [HttpPost]

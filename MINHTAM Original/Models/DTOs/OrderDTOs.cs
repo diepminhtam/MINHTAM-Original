@@ -1,5 +1,6 @@
 using MINHTAM_Original.Models.Enums;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MINHTAM_Original.Models.DTOs
 {
@@ -71,6 +72,9 @@ namespace MINHTAM_Original.Models.DTOs
 
         [MaxLength(500)]
         public string? CancelReason { get; set; }
+
+        [JsonIgnore]
+        public int? ChangedByUserId { get; set; }
     }
 
     /// <summary>

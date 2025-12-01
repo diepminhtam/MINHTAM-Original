@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
@@ -20,6 +21,12 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
         {
             _orderService = orderService;
             _logger = logger;
+        }
+
+        private int? GetCurrentUserId()
+        {
+            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return int.TryParse(userIdValue, out var userId) ? userId : null;
         }
 
         [HttpGet]
@@ -55,6 +62,7 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
             try
             {
+                model.ChangedByUserId = GetCurrentUserId();
                 var result = await _orderService.UpdateOrderStatusAsync(model);
 
                 if (result)
@@ -86,7 +94,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 {
                     OrderId = request.OrderId,
                     NewStatus = OrderStatus.Cancelled,
-                    CancelReason = request.CancelReason
+                    CancelReason = request.CancelReason,
+                    ChangedByUserId = GetCurrentUserId()
                 };
 
                 var result = await _orderService.UpdateOrderStatusAsync(dto);
@@ -121,7 +130,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 var request = new UpdateOrderStatusRequestDTO
                 {
                     OrderId = orderId,
-                    NewStatus = OrderStatus.Confirmed
+                    NewStatus = OrderStatus.Confirmed,
+                    ChangedByUserId = GetCurrentUserId()
                 };
 
                 var result = await _orderService.UpdateOrderStatusAsync(request);
@@ -150,7 +160,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 {
                     OrderId = orderId,
                     NewStatus = OrderStatus.Processing,
-                    AdminNote = adminNote
+                    AdminNote = adminNote,
+                    ChangedByUserId = GetCurrentUserId()
                 };
 
                 var result = await _orderService.UpdateOrderStatusAsync(request);
@@ -179,7 +190,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 {
                     OrderId = orderId,
                     NewStatus = OrderStatus.Shipping,
-                    AdminNote = adminNote
+                    AdminNote = adminNote,
+                    ChangedByUserId = GetCurrentUserId()
                 };
 
                 var result = await _orderService.UpdateOrderStatusAsync(request);
@@ -208,7 +220,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                 {
                     OrderId = orderId,
                     NewStatus = OrderStatus.Delivered,
-                    AdminNote = adminNote
+                    AdminNote = adminNote,
+                    ChangedByUserId = GetCurrentUserId()
                 };
 
                 var result = await _orderService.UpdateOrderStatusAsync(request);
@@ -229,11 +242,12 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Route("Admin/Order/MarkAsPaid/{orderId}")]
         public async Task<IActionResult> MarkAsPaid(int orderId)
         {
             try
             {
-                var result = await _orderService.MarkOrderAsPaidAsync(orderId);
+            var result = await _orderService.MarkOrderAsPaidAsync(orderId, GetCurrentUserId());
 
                 if (result)
                 {

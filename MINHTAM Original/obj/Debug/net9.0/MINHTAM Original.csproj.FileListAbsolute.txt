@@ -242,3 +242,4 @@ D:\Project Visual Studio\MINHTAM Original\MINHTAM Original\obj\Debug\net9.0\refi
 D:\Project Visual Studio\MINHTAM Original\MINHTAM Original\obj\Debug\net9.0\MINHTAM Original.pdb
 D:\Project Visual Studio\MINHTAM Original\MINHTAM Original\obj\Debug\net9.0\MINHTAM Original.genruntimeconfig.cache
 D:\Project Visual Studio\MINHTAM Original\MINHTAM Original\obj\Debug\net9.0\ref\MINHTAM Original.dll
+D:\Project Visual Studio\MINHTAM Original\MINHTAM Original\obj\Debug\net9.0\MINHTAM Original.sourcelink.json

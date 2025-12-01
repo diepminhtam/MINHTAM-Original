@@ -5,6 +5,8 @@ using MINHTAM_Original.Models.Entities;
 using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities;
+using System.Globalization;
+using System.Text;
 
 namespace MINHTAM_Original.Services.Implementations
 {
@@ -14,6 +16,13 @@ namespace MINHTAM_Original.Services.Implementations
         private readonly ICartService _cartService;
         private readonly ILogger<OrderService> _logger;
         private readonly IEmailService _emailService;
+        private static readonly OrderStatus[] CustomerCancellableStatuses = new[]
+        {
+            OrderStatus.Pending,
+            OrderStatus.Confirmed,
+            OrderStatus.Packing,
+            OrderStatus.Processing
+        };
 
         public OrderService(
             ApplicationDbContext context,
@@ -156,17 +165,21 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (order == null) return null;
 
+            var statusEnum = ResolveOrderStatus(order.Status) ?? OrderStatus.Pending;
+            var paymentMethodEnum = ResolveEnumValue<PaymentMethod>(order.PaymentMethod) ?? PaymentMethod.COD;
+            var paymentStatusEnum = ResolveEnumValue<PaymentStatus>(order.PaymentStatus) ?? PaymentStatus.Unpaid;
+
             return new OrderDetailDTO
             {
                 OrderId = order.OrderId,
                 OrderCode = order.OrderCode,
                 OrderDate = order.OrderDate,
-                OrderStatus = order.Status,
-                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
-                PaymentMethod = order.PaymentMethod,
-                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
-                PaymentStatus = order.PaymentStatus,
-                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                OrderStatus = statusEnum.ToString(),
+                StatusDisplay = EnumMapper.GetDisplayName(statusEnum),
+                PaymentMethod = paymentMethodEnum.ToString(),
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
+                PaymentStatus = paymentStatusEnum.ToString(),
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(paymentStatusEnum),
                 RecipientName = order.RecipientName,
                 RecipientPhone = order.RecipientPhone,
                 ShippingAddress = order.ShippingAddress,
@@ -253,27 +266,48 @@ namespace MINHTAM_Original.Services.Implementations
             var totalCount = await query.CountAsync();
             
 
-            var orders = await query
+            var orderProjections = await query
                 .OrderByDescending(o => o.OrderDate)
                 .Skip((filter.PageNumber - 1) * filter.PageSize)
                 .Take(filter.PageSize)
-                .Select(o => new OrderListDTO
+                .Select(o => new
+                {
+                    o.OrderId,
+                    o.OrderCode,
+                    o.OrderDate,
+                    o.Status,
+                    o.PaymentMethod,
+                    o.PaymentStatus,
+                    o.TotalAmount,
+                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    o.RecipientName,
+                    o.RecipientPhone
+                })
+                .AsNoTracking()
+                .ToListAsync();
+
+            var orders = orderProjections.Select(o =>
+            {
+                var statusEnum = ResolveOrderStatus(o.Status) ?? OrderStatus.Pending;
+                var paymentMethodEnum = ResolveEnumValue<PaymentMethod>(o.PaymentMethod) ?? PaymentMethod.COD;
+                var paymentStatusEnum = ResolveEnumValue<PaymentStatus>(o.PaymentStatus) ?? PaymentStatus.Unpaid;
+
+                return new OrderListDTO
                 {
                     OrderId = o.OrderId,
                     OrderCode = o.OrderCode,
                     OrderDate = o.OrderDate,
-                    Status = Enum.Parse<OrderStatus>(o.Status),
-                    StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(o.Status)),
-                    PaymentMethod = Enum.Parse<PaymentMethod>(o.PaymentMethod),
-                    PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(o.PaymentMethod)),
+                    Status = statusEnum,
+                    StatusDisplay = EnumMapper.GetDisplayName(statusEnum),
+                    PaymentMethod = paymentMethodEnum,
+                    PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
                     TotalAmount = o.TotalAmount,
-                    // Lấy tổng số lượng sản phẩm bằng subquery thay vì Include
-                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    TotalItems = o.TotalItems,
                     RecipientName = o.RecipientName,
                     RecipientPhone = o.RecipientPhone,
-                    IsPaid = o.PaymentStatus == nameof(PaymentStatus.Paid)
-                })
-                .ToListAsync();
+                    IsPaid = paymentStatusEnum == PaymentStatus.Paid
+                };
+            }).ToList();
 
             return new PagedResultDTO<OrderListDTO>
             {
@@ -312,26 +346,48 @@ namespace MINHTAM_Original.Services.Implementations
             }
 
             var totalCount = await query.CountAsync();
-            var orders = await query
+            var adminOrderProjections = await query
                 .OrderByDescending(o => o.OrderDate)
                 .Skip((filter.PageNumber - 1) * filter.PageSize)
                 .Take(filter.PageSize)
-                .Select(o => new OrderListDTO
+                .Select(o => new
+                {
+                    o.OrderId,
+                    o.OrderCode,
+                    o.OrderDate,
+                    o.Status,
+                    o.PaymentMethod,
+                    o.PaymentStatus,
+                    o.TotalAmount,
+                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    o.RecipientName,
+                    o.RecipientPhone
+                })
+                .AsNoTracking()
+                .ToListAsync();
+
+            var orders = adminOrderProjections.Select(o =>
+            {
+                var statusEnum = ResolveOrderStatus(o.Status) ?? OrderStatus.Pending;
+                var paymentMethodEnum = ResolveEnumValue<PaymentMethod>(o.PaymentMethod) ?? PaymentMethod.COD;
+                var paymentStatusEnum = ResolveEnumValue<PaymentStatus>(o.PaymentStatus) ?? PaymentStatus.Unpaid;
+
+                return new OrderListDTO
                 {
                     OrderId = o.OrderId,
                     OrderCode = o.OrderCode,
                     OrderDate = o.OrderDate,
-                    Status = Enum.Parse<OrderStatus>(o.Status),
-                    StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(o.Status)),
-                    PaymentMethod = Enum.Parse<PaymentMethod>(o.PaymentMethod),
-                    PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(o.PaymentMethod)),
+                    Status = statusEnum,
+                    StatusDisplay = EnumMapper.GetDisplayName(statusEnum),
+                    PaymentMethod = paymentMethodEnum,
+                    PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
                     TotalAmount = o.TotalAmount,
-                    TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
+                    TotalItems = o.TotalItems,
                     RecipientName = o.RecipientName,
                     RecipientPhone = o.RecipientPhone,
-                    IsPaid = o.PaymentStatus == nameof(PaymentStatus.Paid)
-                })
-                .ToListAsync();
+                    IsPaid = paymentStatusEnum == PaymentStatus.Paid
+                };
+            }).ToList();
 
             return new PagedResultDTO<OrderListDTO>
             {
@@ -355,45 +411,46 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (order == null) return false;
 
-	    // Chỉ cho phép hủy đơn hàng khi trạng thái là Pending (Chờ xác nhận)
-            if (order.Status != nameof(OrderStatus.Pending))
+	    // Chỉ cho phép hủy đơn hàng khi trạng thái phù hợp (Pending/Confirmed)
+            var currentStatus = ResolveOrderStatus(order.Status);
+            if (!currentStatus.HasValue)
             {
-                _logger.LogWarning($"[CancelOrderAsync] Không thể hủy đơn hàng {order.OrderId} vì trạng thái hiện tại là: {order.Status}");
+                _logger.LogWarning("[CancelOrderAsync] Không nhận diện được trạng thái {Status} của đơn {OrderId}", order.Status, order.OrderId);
+                return false;
+            }
+
+            if (!CustomerCancellableStatuses.Contains(currentStatus.Value))
+            {
+                _logger.LogWarning("[CancelOrderAsync] Không thể hủy đơn hàng {OrderId} vì trạng thái hiện tại là: {Status}", order.OrderId, order.Status);
                 return false;
             }
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var oldStatus = order.Status;
-                // Không cho phép hủy nếu đã là Cancelled, Packing, Processing, Shipping, Delivered, Returned, Refunded
-                if (oldStatus == nameof(OrderStatus.Cancelled)
-                    || oldStatus == nameof(OrderStatus.Packing)
-                    || oldStatus == nameof(OrderStatus.Processing)
-                    || oldStatus == nameof(OrderStatus.Shipping)
-                    || oldStatus == nameof(OrderStatus.Delivered)
-                    || oldStatus == nameof(OrderStatus.Returned)
-                    || oldStatus == nameof(OrderStatus.Refunded))
-                    return false;
+                    var oldStatus = currentStatus.Value;
 
-                order.Status = nameof(OrderStatus.Cancelled);
-                order.CancelledDate = DateTime.Now;
+                    order.Status = nameof(OrderStatus.Cancelled);
+                    order.CancelledDate = DateTime.Now;
+                    var cancelReason = string.IsNullOrWhiteSpace(request.CancelReason)
+                        ? null
+                        : request.CancelReason.Trim();
+                    order.CancelReason = cancelReason;
 
-                // Ghi chú lý do hủy nếu có, nếu không thì ghi mặc định
-                string cancelNote = !string.IsNullOrWhiteSpace(request.CancelReason)
-                    ? $"Lý do hủy: {request.CancelReason}"
-                    : "Khách hủy đơn hàng";
-                order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
-                    ? cancelNote
-                    : $"{order.AdminNote}\n{cancelNote}";
+                    if (order.PaymentStatus == nameof(PaymentStatus.Paid))
+                    {
+                        order.PaymentStatus = nameof(PaymentStatus.Refunded);
+                        order.IsPaid = false;
+                        order.PaidDate = null;
+                    }
 
                 // Ghi lịch sử trạng thái
                 order.OrderStatusHistories.Add(new MINHTAM_Original.Models.Entities.OrderStatusHistory
                 {
                     OrderId = order.OrderId,
-                    OldStatus = Enum.TryParse<MINHTAM_Original.Models.Enums.OrderStatus>(oldStatus, out var oldSt) ? oldSt : MINHTAM_Original.Models.Enums.OrderStatus.Pending,
+                        OldStatus = oldStatus,
                     NewStatus = MINHTAM_Original.Models.Enums.OrderStatus.Cancelled,
-                    Note = !string.IsNullOrWhiteSpace(request.CancelReason) ? $"Khách hủy: {request.CancelReason}" : "Khách hủy đơn hàng",
+                        Note = !string.IsNullOrWhiteSpace(cancelReason) ? $"Khách hủy: {cancelReason}" : "Khách yêu cầu hủy đơn hàng",
                     ChangedDate = DateTime.Now,
                     ChangedByUserId = userId
                 });
@@ -404,8 +461,11 @@ namespace MINHTAM_Original.Services.Implementations
                     if (detail.ProductVariant != null)
                     {
                         detail.ProductVariant.Stock += detail.Quantity;
-                        detail.ProductVariant.Product.TotalStock += detail.Quantity;
-                        detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                        if (detail.ProductVariant.Product != null)
+                        {
+                            detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                            detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                        }
                     }
                 }
 
@@ -463,10 +523,17 @@ namespace MINHTAM_Original.Services.Implementations
                     order.ConfirmedDate = DateTime.Now;
                 }
 
+                if (request.NewStatus == OrderStatus.Shipping)
+                {
+                    order.ShippedDate = DateTime.Now;
+                }
+
                 // Nếu giao hàng
                 if (request.NewStatus == OrderStatus.Delivered)
                 {
                     order.PaymentStatus = nameof(PaymentStatus.Paid);
+                    order.IsPaid = true;
+                    order.PaidDate ??= DateTime.Now;
                     order.DeliveredDate = DateTime.Now;
                 }
 
@@ -486,8 +553,11 @@ namespace MINHTAM_Original.Services.Implementations
                         if (detail.ProductVariant != null)
                         {
                             detail.ProductVariant.Stock += detail.Quantity;
-                            detail.ProductVariant.Product.TotalStock += detail.Quantity;
-                            detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                            if (detail.ProductVariant.Product != null)
+                            {
+                                detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                                detail.ProductVariant.Product.TotalSold -= detail.Quantity;
+                            }
                         }
                     }
                 }
@@ -501,18 +571,15 @@ namespace MINHTAM_Original.Services.Implementations
                 }
 
                 // Thêm lịch sử trạng thái
-                MINHTAM_Original.Models.Enums.OrderStatus oldStEnum;
-                if (!Enum.TryParse<MINHTAM_Original.Models.Enums.OrderStatus>(oldStatus, true, out oldStEnum))
-                {
-                    oldStEnum = MINHTAM_Original.Models.Enums.OrderStatus.Pending;
-                }
+                var oldStEnum = ResolveOrderStatus(oldStatus) ?? MINHTAM_Original.Models.Enums.OrderStatus.Pending;
                 var history = new MINHTAM_Original.Models.Entities.OrderStatusHistory
                 {
                     OrderId = order.OrderId,
                     OldStatus = oldStEnum,
                     NewStatus = request.NewStatus,
                     Note = request.AdminNote ?? (request.NewStatus == OrderStatus.Cancelled ? (!string.IsNullOrWhiteSpace(request.CancelReason) ? $"Admin hủy: {request.CancelReason}" : "Admin hủy đơn hàng") : null),
-                    ChangedDate = DateTime.Now
+                    ChangedDate = DateTime.Now,
+                    ChangedByUserId = request.ChangedByUserId
                 };
                 order.OrderStatusHistories.Add(history);
 
@@ -541,17 +608,21 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (order == null) return null;
 
+            var statusEnum = ResolveOrderStatus(order.Status) ?? OrderStatus.Pending;
+            var paymentMethodEnum = ResolveEnumValue<PaymentMethod>(order.PaymentMethod) ?? PaymentMethod.COD;
+            var paymentStatusEnum = ResolveEnumValue<PaymentStatus>(order.PaymentStatus) ?? PaymentStatus.Unpaid;
+
             return new OrderDetailDTO
             {
                 OrderId = order.OrderId,
                 OrderCode = order.OrderCode,
                 OrderDate = order.OrderDate,
-                OrderStatus = order.Status,
-                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
-                PaymentMethod = order.PaymentMethod,
-                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
-                PaymentStatus = order.PaymentStatus,
-                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                OrderStatus = statusEnum.ToString(),
+                StatusDisplay = EnumMapper.GetDisplayName(statusEnum),
+                PaymentMethod = paymentMethodEnum.ToString(),
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
+                PaymentStatus = paymentStatusEnum.ToString(),
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(paymentStatusEnum),
                 RecipientName = order.RecipientName,
                 RecipientPhone = order.RecipientPhone,
                 ShippingAddress = order.ShippingAddress,
@@ -628,17 +699,21 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (order == null) return null;
 
+            var statusEnum = ResolveOrderStatus(order.Status) ?? OrderStatus.Pending;
+            var paymentMethodEnum = ResolveEnumValue<PaymentMethod>(order.PaymentMethod) ?? PaymentMethod.COD;
+            var paymentStatusEnum = ResolveEnumValue<PaymentStatus>(order.PaymentStatus) ?? PaymentStatus.Unpaid;
+
             return new OrderDetailDTO
             {
                 OrderId = order.OrderId,
                 OrderCode = order.OrderCode,
                 OrderDate = order.OrderDate,
-                OrderStatus = order.Status,
-                StatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<OrderStatus>(order.Status)),
-                PaymentMethod = order.PaymentMethod,
-                PaymentMethodDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentMethod>(order.PaymentMethod)),
-                PaymentStatus = order.PaymentStatus,
-                PaymentStatusDisplay = EnumMapper.GetDisplayName(Enum.Parse<PaymentStatus>(order.PaymentStatus)),
+                OrderStatus = statusEnum.ToString(),
+                StatusDisplay = EnumMapper.GetDisplayName(statusEnum),
+                PaymentMethod = paymentMethodEnum.ToString(),
+                PaymentMethodDisplay = EnumMapper.GetDisplayName(paymentMethodEnum),
+                PaymentStatus = paymentStatusEnum.ToString(),
+                PaymentStatusDisplay = EnumMapper.GetDisplayName(paymentStatusEnum),
                 RecipientName = order.RecipientName,
                 RecipientPhone = order.RecipientPhone,
                 ShippingAddress = order.ShippingAddress,
@@ -671,17 +746,49 @@ namespace MINHTAM_Original.Services.Implementations
             };
         }
 
-        public async Task<bool> MarkOrderAsPaidAsync(int orderId)
+        public async Task<bool> MarkOrderAsPaidAsync(int orderId, int? changedByUserId = null)
         {
-            var order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderId == orderId);
-            if (order == null) return false;
+            var order = await _context.Orders
+                .Include(o => o.OrderStatusHistories)
+                .FirstOrDefaultAsync(o => o.OrderId == orderId);
 
-            if (order.PaymentStatus == nameof(PaymentStatus.Paid))
-                return true; // Đã thanh toán rồi
+            if (order == null)
+            {
+                return false;
+            }
+
+            var previousStatus = order.Status;
+            var alreadyDelivered = string.Equals(previousStatus, nameof(OrderStatus.Delivered), StringComparison.OrdinalIgnoreCase);
 
             order.PaymentStatus = nameof(PaymentStatus.Paid);
-            order.Status = nameof(OrderStatus.Delivered);
-            order.DeliveredDate = DateTime.Now;
+            order.IsPaid = true;
+            order.PaidDate ??= DateTime.Now;
+
+            if (!alreadyDelivered)
+            {
+                order.Status = nameof(OrderStatus.Delivered);
+                order.DeliveredDate = DateTime.Now;
+            }
+            else if (!order.DeliveredDate.HasValue)
+            {
+                order.DeliveredDate = DateTime.Now;
+            }
+
+            if (!alreadyDelivered)
+            {
+                var history = new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    OldStatus = Enum.TryParse<OrderStatus>(previousStatus, true, out var oldStatusEnum)
+                        ? oldStatusEnum
+                        : OrderStatus.Pending,
+                    NewStatus = OrderStatus.Delivered,
+                    Note = "Admin đánh dấu đã thanh toán",
+                    ChangedDate = DateTime.Now,
+                    ChangedByUserId = changedByUserId
+                };
+                order.OrderStatusHistories.Add(history);
+            }
 
             await _context.SaveChangesAsync();
             return true;
@@ -714,6 +821,65 @@ namespace MINHTAM_Original.Services.Implementations
         {
             // TODO: Implement actual logic
             return Guid.NewGuid().ToString("N").Substring(0, 10).ToUpper();
+        }
+
+        private OrderStatus? ResolveOrderStatus(string? statusValue)
+        {
+            if (string.IsNullOrWhiteSpace(statusValue))
+            {
+                return null;
+            }
+
+            var normalized = statusValue.Trim();
+
+            if (Enum.TryParse<OrderStatus>(normalized, true, out var parsed))
+            {
+                return parsed;
+            }
+
+            foreach (var status in Enum.GetValues(typeof(OrderStatus)).Cast<OrderStatus>())
+            {
+                var displayName = EnumMapper.GetDisplayName(status);
+                if (string.Equals(displayName, normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    return status;
+                }
+
+                if (!string.IsNullOrEmpty(displayName) &&
+                    string.Equals(NormalizeStatusKey(displayName), NormalizeStatusKey(normalized), StringComparison.OrdinalIgnoreCase))
+                {
+                    return status;
+                }
+            }
+
+            return null;
+        }
+
+        private static TEnum? ResolveEnumValue<TEnum>(string? value) where TEnum : struct, Enum
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            var normalized = value.Trim();
+            return Enum.TryParse<TEnum>(normalized, true, out var parsed) ? parsed : null;
+        }
+
+        private static string NormalizeStatusKey(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            var decomposed = value.Trim().Normalize(NormalizationForm.FormD);
+            var filtered = decomposed
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && !char.IsWhiteSpace(c))
+                .Select(char.ToLowerInvariant)
+                .ToArray();
+
+            return new string(filtered);
         }
     }
 }

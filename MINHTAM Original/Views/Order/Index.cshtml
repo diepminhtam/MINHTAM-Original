@@ -173,9 +173,20 @@
                                     <i class="fas fa-redo"></i> Mua Lại
                                 </button>
                             }
-                            @if (order.Status == "Pending")
+                            @{ 
+                                var normalizedStatus = order.Status?.Trim();
+                                var canCancelOrder = string.Equals(normalizedStatus, "Pending", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(normalizedStatus, "Confirmed", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(normalizedStatus, "Packing", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(normalizedStatus, "Processing", StringComparison.OrdinalIgnoreCase);
+                            }
+                            @if (canCancelOrder)
                             {
-                                <button class="btn btn-sm btn-danger order-action-btn" onclick="cancelOrder(@order.OrderId)">
+                                <button class="btn btn-sm btn-danger order-action-btn"
+                                        type="button"
+                                        data-order-id="@order.OrderId"
+                                        data-order-code="@order.OrderCode"
+                                        onclick="cancelOrder(this)">
                                     <i class="fas fa-times"></i> Hủy Đơn
                                 </button>
                             }
@@ -205,29 +216,39 @@
 </div>
 
 <!-- Cancel Order Modal -->
-<div class="modal fade" id="cancelOrderModal" tabindex="-1">
+<div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 shadow-lg border-0">
-            <div class="modal-header bg-danger bg-opacity-10 rounded-top-4 border-0 pb-2">
-                <h5 class="modal-title text-danger fw-bold d-flex align-items-center gap-2">
-                    <i class="fas fa-exclamation-triangle fa-lg text-danger me-2"></i>
-                    <span class="text-dark">Hủy đơn hàng</span>
-                </h5>
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <p class="text-uppercase text-muted small mb-1">Hủy đơn hàng</p>
+                    <h5 class="modal-title fw-bold" id="cancelOrderModalLabel">
+                        Đơn hàng <span id="cancelOrderCode" class="text-primary"></span>
+                    </h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
-            <div class="modal-body py-4 px-4">
-                <input type="hidden" id="cancelOrderId" />
-                <div class="alert alert-warning d-flex align-items-center gap-2 rounded-3 shadow-sm mb-3">
-                    <i class="fas fa-exclamation-circle fa-lg me-2"></i>
-                    <span class="fw-semibold">Bạn có chắc chắn muốn hủy đơn hàng này?</span>
+            <div class="modal-body">
+                <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-warning d-flex align-items-start gap-2">
+                    <i class="fas fa-info-circle fa-lg mt-1"></i>
+                    <div>
+                        Đơn hàng sẽ được chuyển sang trạng thái <strong>Đã hủy</strong>. Nếu bạn đã thanh toán online, chúng tôi sẽ hoàn tiền trong 1-3 ngày làm việc.
+                    </div>
                 </div>
-                <p class="text-muted small mb-0">Bạn sẽ có thể đặt lại sau nếu cần.</p>
+                <div class="mb-3">
+                    <label for="cancelReason" class="form-label fw-semibold">Lý do hủy (không bắt buộc)</label>
+                    <textarea id="cancelReason" class="form-control" rows="3" maxlength="500" placeholder="Ví dụ: Tôi đặt nhầm size hoặc muốn đổi sang sản phẩm khác."></textarea>
+                    <div class="d-flex justify-content-between small text-muted mt-1">
+                        <span>Góp ý giúp chúng tôi phục vụ bạn tốt hơn.</span>
+                        <span id="cancelReasonCount">0/500</span>
+                    </div>
+                </div>
             </div>
-            <div class="modal-footer border-0 pt-0 px-4 pb-4 d-flex justify-content-between">
-                <button type="button" class="btn btn-outline-secondary rounded-3 px-4 py-2" data-bs-dismiss="modal">
-                    <i class="fas fa-times me-1"></i> Đóng
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Giữ lại đơn
                 </button>
-                <button type="button" class="btn btn-danger rounded-3 px-4 py-2 fw-bold" onclick="saveCancelOrder()">
+                <button type="button" class="btn btn-danger px-4" id="confirmCancelBtn" onclick="saveCancelOrder()">
                     <i class="fas fa-check-circle me-1"></i> Xác nhận hủy
                 </button>
             </div>
@@ -243,19 +264,66 @@
     <script>
         const getAntiForgeryToken = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
 
-        function cancelOrder(orderId) {
-            document.getElementById('cancelOrderId').value = orderId;
-            new bootstrap.Modal(document.getElementById('cancelOrderModal')).show();
+        const cancelModalElement = document.getElementById('cancelOrderModal');
+        const cancelReasonInput = document.getElementById('cancelReason');
+        const cancelReasonCount = document.getElementById('cancelReasonCount');
+        const cancelOrderCodeLabel = document.getElementById('cancelOrderCode');
+        const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+        let cancelModalInstance = null;
+
+        if (cancelModalElement) {
+            cancelModalInstance = new bootstrap.Modal(cancelModalElement);
+            cancelModalElement.addEventListener('hidden.bs.modal', () => {
+                cancelModalElement.dataset.orderId = '';
+                if (cancelReasonInput) {
+                    cancelReasonInput.value = '';
+                }
+                if (cancelReasonCount) {
+                    cancelReasonCount.textContent = '0/500';
+                }
+                if (confirmCancelBtn) {
+                    confirmCancelBtn.disabled = false;
+                    confirmCancelBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Xác nhận hủy';
+                }
+            });
         }
 
-        function saveCancelOrder() {
-            const orderId = parseInt(document.getElementById('cancelOrderId').value, 10);
+        cancelReasonInput?.addEventListener('input', () => {
+            const currentLength = cancelReasonInput.value.length;
+            if (cancelReasonCount) {
+                cancelReasonCount.textContent = `${currentLength}/500`;
+            }
+        });
+
+        function cancelOrder(button) {
+            if (!button || !cancelModalInstance || !cancelModalElement) return;
+
+            const orderId = Number(button.dataset.orderId);
             if (!orderId) {
                 Swal.fire('Lỗi', 'Không xác định được đơn hàng', 'error');
                 return;
             }
 
-            const payload = { orderId };
+            cancelModalElement.dataset.orderId = orderId.toString();
+            if (cancelOrderCodeLabel) {
+                const orderCode = button.dataset.orderCode ?? '';
+                cancelOrderCodeLabel.textContent = orderCode ? `#${orderCode}` : '';
+            }
+
+            cancelModalInstance.show();
+        }
+
+        function saveCancelOrder() {
+            if (!cancelModalElement) return;
+
+            const orderId = Number(cancelModalElement.dataset.orderId);
+            if (!orderId) {
+                Swal.fire('Lỗi', 'Không xác định được đơn hàng', 'error');
+                return;
+            }
+
+            const reason = cancelReasonInput?.value.trim() ?? '';
+            const payload = { orderId, cancelReason: reason };
             const headers = {
                 'Content-Type': 'application/json'
             };
@@ -264,22 +332,39 @@
                 headers['RequestVerificationToken'] = token;
             }
 
-            fetch(`/Order/Cancel`, {
+            if (confirmCancelBtn) {
+                confirmCancelBtn.disabled = true;
+                confirmCancelBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang xử lý';
+            }
+
+            fetch('/Order/Cancel', {
                 method: 'POST',
                 headers,
                 body: JSON.stringify(payload)
             })
             .then(async response => {
-                let data = {};
-                try { data = await response.json(); } catch {
-                    data = { success: false, message: 'Lỗi hệ thống hoặc phiên đăng nhập đã hết hạn.' };
+                try {
+                    return await response.json();
+                } catch {
+                    return { success: false, message: 'Lỗi hệ thống hoặc phiên đăng nhập đã hết hạn.' };
                 }
+            })
+            .then(data => {
                 if (data.success) {
-                    bootstrap.Modal.getInstance(document.getElementById('cancelOrderModal')).hide();
+                    cancelModalInstance?.hide();
                     Swal.fire('Đã hủy!', data.message, 'success')
                         .then(() => location.reload());
                 } else {
                     Swal.fire('Lỗi!', data.message, 'error');
+                }
+            })
+            .catch(() => {
+                Swal.fire('Lỗi!', 'Không thể kết nối tới máy chủ', 'error');
+            })
+            .finally(() => {
+                if (confirmCancelBtn) {
+                    confirmCancelBtn.disabled = false;
+                    confirmCancelBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Xác nhận hủy';
                 }
             });
         }

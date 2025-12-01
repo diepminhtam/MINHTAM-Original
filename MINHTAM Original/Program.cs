@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Text.Json.Serialization;
 using MINHTAM_Original.Data;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Services.Implementations;
@@ -7,7 +8,12 @@ using MINHTAM_Original.Services.Implementations;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services
+    .AddControllersWithViews()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // Add DbContext
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

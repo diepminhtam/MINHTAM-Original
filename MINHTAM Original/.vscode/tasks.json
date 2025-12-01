@@ -108,6 +108,12 @@
 			"label": "Build after implementing GetAllOrdersAsync",
 			"type": "shell",
 			"command": "dotnet build"
+		},
+		{
+			"label": "dotnet-build",
+			"type": "shell",
+			"command": "dotnet build",
+			"group": "build"
 		}
 	]
 }

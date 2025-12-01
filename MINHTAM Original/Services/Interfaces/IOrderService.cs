@@ -50,7 +50,7 @@ namespace MINHTAM_Original.Services.Interfaces
         /// <summary>
         /// Đánh dấu đơn hàng đã thanh toán
         /// </summary>
-        Task<bool> MarkOrderAsPaidAsync(int orderId);
+        Task<bool> MarkOrderAsPaidAsync(int orderId, int? changedByUserId = null);
 
         /// <summary>
         /// Thống kê đơn hàng theo trạng thái
