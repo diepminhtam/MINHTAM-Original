@@ -327,6 +327,7 @@
                     <select id="newStatus" class="form-select" required>
                         <option value="">-- Chọn trạng thái --</option>
                         <option value="Confirmed">Đã xác nhận</option>
+                        <option value="Packing">Đang đóng gói</option>
                         <option value="Processing">Đang xử lý</option>
                         <option value="Shipping">Đang giao hàng</option>
                         <option value="Delivered">Đã giao hàng</option>
@@ -334,6 +335,11 @@
                         <option value="Returned">Trả hàng</option>
                         <option value="Refunded">Đã hoàn tiền</option>
                     </select>
+                </div>
+                <div class="mb-3 d-none" id="cancelReasonGroup">
+                    <label for="statusCancelReason" class="form-label">Lý do hủy của admin <span class="text-danger">*</span></label>
+                    <textarea id="statusCancelReason" class="form-control" rows="3" maxlength="500" placeholder="Nhập lý do để ghi nhận vào lịch sử đơn hàng"></textarea>
+                    <div class="text-end small text-muted mt-1" id="statusCancelReasonCount">0/500</div>
                 </div>
                 <div class="mb-3">
                     <label for="statusNote" class="form-label">Ghi chú</label>
@@ -361,7 +367,12 @@
                 <div class="alert alert-warning">
                     <i class="fas fa-exclamation-triangle"></i> Bạn có chắc chắn muốn hủy đơn hàng này?
                 </div>
-                <p class="text-muted small mb-0">Việc hủy sẽ chuyển trạng thái đơn sang "Đã hủy" ngay lập tức.</p>
+                <div class="mb-3">
+                    <label for="cancelOrderReason" class="form-label">Lý do hủy <span class="text-danger">*</span></label>
+                    <textarea id="cancelOrderReason" class="form-control" rows="3" maxlength="500" placeholder="Nhập lý do để thông báo cho khách hàng"></textarea>
+                    <div class="text-end small text-muted mt-1" id="cancelOrderReasonCount">0/500</div>
+                </div>
+                <p class="text-muted small mb-0">Việc hủy sẽ chuyển trạng thái đơn sang "Đã hủy" và hoàn kho ngay lập tức.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -416,10 +427,52 @@
             });
         }
 
+        const newStatusSelect = document.getElementById('newStatus');
+        const cancelReasonGroup = document.getElementById('cancelReasonGroup');
+        const statusCancelReason = document.getElementById('statusCancelReason');
+        const statusCancelReasonCount = document.getElementById('statusCancelReasonCount');
+        const cancelOrderReason = document.getElementById('cancelOrderReason');
+        const cancelOrderReasonCount = document.getElementById('cancelOrderReasonCount');
+
+        function toggleCancelReason(isVisible) {
+            if (!cancelReasonGroup) return;
+            cancelReasonGroup.classList.toggle('d-none', !isVisible);
+            if (!isVisible && statusCancelReason) {
+                statusCancelReason.value = '';
+                if (statusCancelReasonCount) {
+                    statusCancelReasonCount.textContent = '0/500';
+                }
+            }
+        }
+
+        newStatusSelect?.addEventListener('change', () => {
+            const isCancel = newStatusSelect.value === 'Cancelled';
+            toggleCancelReason(isCancel);
+        });
+
+        statusCancelReason?.addEventListener('input', () => {
+            if (statusCancelReasonCount) {
+                statusCancelReasonCount.textContent = `${statusCancelReason.value.length}/500`;
+            }
+        });
+
+        cancelOrderReason?.addEventListener('input', () => {
+            if (cancelOrderReasonCount) {
+                cancelOrderReasonCount.textContent = `${cancelOrderReason.value.length}/500`;
+            }
+        });
+
         function updateStatus(orderId) {
             document.getElementById('updateOrderId').value = orderId;
-            document.getElementById('newStatus').value = '';
+            if (newStatusSelect) newStatusSelect.value = '';
             document.getElementById('statusNote').value = '';
+            if (statusCancelReason) {
+                statusCancelReason.value = '';
+                if (statusCancelReasonCount) {
+                    statusCancelReasonCount.textContent = '0/500';
+                }
+            }
+            toggleCancelReason(false);
             new bootstrap.Modal(document.getElementById('updateStatusModal')).show();
         }
 
@@ -427,16 +480,23 @@
             const orderId = parseInt(document.getElementById('updateOrderId').value, 10);
             const newStatus = document.getElementById('newStatus').value;
             const note = document.getElementById('statusNote').value.trim();
+            const cancelReasonValue = statusCancelReason?.value.trim();
 
             if (!orderId || !newStatus) {
                 showAdminAlert('Lỗi', 'Vui lòng chọn trạng thái mới', 'error');
                 return;
             }
 
+            if (newStatus === 'Cancelled' && !cancelReasonValue) {
+                showAdminAlert('Lỗi', 'Vui lòng nhập lý do hủy đơn', 'error');
+                return;
+            }
+
             const payload = {
                 orderId,
                 newStatus,
-                adminNote: note || null
+                adminNote: note || null,
+                cancelReason: newStatus === 'Cancelled' ? cancelReasonValue : null
             };
             const headers = {
                 'Content-Type': 'application/json'
@@ -465,17 +525,29 @@
 
         function cancelOrder(orderId) {
             document.getElementById('cancelOrderId').value = orderId;
+            if (cancelOrderReason) {
+                cancelOrderReason.value = '';
+                if (cancelOrderReasonCount) {
+                    cancelOrderReasonCount.textContent = '0/500';
+                }
+            }
             new bootstrap.Modal(document.getElementById('cancelOrderModal')).show();
         }
 
         function saveCancelOrder() {
             const orderId = parseInt(document.getElementById('cancelOrderId').value, 10);
+            const reason = cancelOrderReason?.value.trim();
             if (!orderId) {
                 showAdminAlert('Lỗi', 'Không xác định được đơn hàng', 'error');
                 return;
             }
 
-            const payload = { orderId };
+            if (!reason) {
+                showAdminAlert('Lỗi', 'Vui lòng nhập lý do hủy đơn', 'error');
+                return;
+            }
+
+            const payload = { orderId, cancelReason: reason };
             const headers = { 'Content-Type': 'application/json' };
             const token = getAntiForgeryToken();
             if (token) headers['RequestVerificationToken'] = token;

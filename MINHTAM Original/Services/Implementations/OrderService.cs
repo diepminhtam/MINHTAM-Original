@@ -23,6 +23,14 @@ namespace MINHTAM_Original.Services.Implementations
             OrderStatus.Packing,
             OrderStatus.Processing
         };
+        private static readonly OrderStatus[] AdminCancellableStatuses = new[]
+        {
+            OrderStatus.Pending,
+            OrderStatus.Confirmed,
+            OrderStatus.Packing,
+            OrderStatus.Processing,
+            OrderStatus.Shipping
+        };
 
         public OrderService(
             ApplicationDbContext context,
@@ -411,7 +419,6 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (order == null) return false;
 
-	    // Chỉ cho phép hủy đơn hàng khi trạng thái phù hợp (Pending/Confirmed)
             var currentStatus = ResolveOrderStatus(order.Status);
             if (!currentStatus.HasValue)
             {
@@ -419,80 +426,73 @@ namespace MINHTAM_Original.Services.Implementations
                 return false;
             }
 
+            if (currentStatus.Value == OrderStatus.Cancelled)
+            {
+                _logger.LogInformation("[CancelOrderAsync] Đơn {OrderId} đã được hủy trước đó", order.OrderId);
+                return true;
+            }
+
             if (!CustomerCancellableStatuses.Contains(currentStatus.Value))
             {
-                _logger.LogWarning("[CancelOrderAsync] Không thể hủy đơn hàng {OrderId} vì trạng thái hiện tại là: {Status}", order.OrderId, order.Status);
+                _logger.LogWarning("[CancelOrderAsync] Không thể hủy đơn hàng {OrderId} vì trạng thái hiện tại là {Status}", order.OrderId, order.Status);
                 return false;
             }
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
             {
-                    var oldStatus = currentStatus.Value;
-
-                    order.Status = nameof(OrderStatus.Cancelled);
-                    order.CancelledDate = DateTime.Now;
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
                     var cancelReason = string.IsNullOrWhiteSpace(request.CancelReason)
                         ? null
                         : request.CancelReason.Trim();
+
+                    order.Status = nameof(OrderStatus.Cancelled);
+                    order.CancelledDate = DateTime.Now;
                     order.CancelReason = cancelReason;
 
-                    if (order.PaymentStatus == nameof(PaymentStatus.Paid))
+                    if (IsOrderPaid(order))
                     {
-                        order.PaymentStatus = nameof(PaymentStatus.Refunded);
-                        order.IsPaid = false;
-                        order.PaidDate = null;
+                        MarkOrderAsRefunded(order);
                     }
 
-                // Ghi lịch sử trạng thái
-                order.OrderStatusHistories.Add(new MINHTAM_Original.Models.Entities.OrderStatusHistory
-                {
-                    OrderId = order.OrderId,
-                        OldStatus = oldStatus,
-                    NewStatus = MINHTAM_Original.Models.Enums.OrderStatus.Cancelled,
-                        Note = !string.IsNullOrWhiteSpace(cancelReason) ? $"Khách hủy: {cancelReason}" : "Khách yêu cầu hủy đơn hàng",
-                    ChangedDate = DateTime.Now,
-                    ChangedByUserId = userId
-                });
+                    RestoreInventory(order);
 
-                // Hoàn lại tồn kho
-                foreach (var detail in order.OrderDetails)
-                {
-                    if (detail.ProductVariant != null)
+                    order.OrderStatusHistories.Add(new MINHTAM_Original.Models.Entities.OrderStatusHistory
                     {
-                        detail.ProductVariant.Stock += detail.Quantity;
-                        if (detail.ProductVariant.Product != null)
-                        {
-                            detail.ProductVariant.Product.TotalStock += detail.Quantity;
-                            detail.ProductVariant.Product.TotalSold -= detail.Quantity;
-                        }
+                        OrderId = order.OrderId,
+                        OldStatus = currentStatus.Value,
+                        NewStatus = MINHTAM_Original.Models.Enums.OrderStatus.Cancelled,
+                        Note = !string.IsNullOrWhiteSpace(cancelReason)
+                            ? $"Khách hủy: {cancelReason}"
+                            : "Khách yêu cầu hủy đơn hàng",
+                        ChangedDate = DateTime.Now,
+                        ChangedByUserId = userId
+                    });
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+
+                    if (order.User != null && !string.IsNullOrEmpty(order.User.Email))
+                    {
+                        await _emailService.SendOrderCancelledEmailAsync(
+                            order.User.Email,
+                            order.User.FullName,
+                            order.OrderCode,
+                            cancelReason ?? "Khách hủy đơn hàng"
+                        );
                     }
+
+                    return true;
                 }
-
-                // TODO: Hoàn voucher, điểm, hoàn tiền nếu có (tùy nghiệp vụ)
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                // Gửi email thông báo hủy đơn cho khách hàng
-                if (order.User != null && !string.IsNullOrEmpty(order.User.Email))
+                catch (Exception ex)
                 {
-                    await _emailService.SendOrderCancelledEmailAsync(
-                        order.User.Email,
-                        order.User.FullName,
-                        order.OrderCode,
-                        !string.IsNullOrWhiteSpace(request.CancelReason) ? request.CancelReason : "Khách hủy đơn hàng"
-                    );
+                    await transaction.RollbackAsync();
+                    _logger.LogError(ex, "Error canceling order {OrderId}", request.OrderId);
+                    return false;
                 }
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error canceling order {OrderId}", request.OrderId);
-                return false;
-            }
+            });
         }
 
         public async Task<bool> UpdateOrderStatusAsync(UpdateOrderStatusRequestDTO request)
@@ -510,89 +510,85 @@ namespace MINHTAM_Original.Services.Implementations
                 return false;
             }
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
             {
-                var oldStatus = order.Status;
-                // Đảm bảo lưu trạng thái đúng chuẩn enum (chữ hoa/thường)
-                order.Status = request.NewStatus.ToString();
-
-                // Nếu xác nhận đơn hàng
-                if (request.NewStatus == OrderStatus.Confirmed)
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                try
                 {
-                    order.ConfirmedDate = DateTime.Now;
-                }
+                    var currentStatus = ResolveOrderStatus(order.Status) ?? OrderStatus.Pending;
 
-                if (request.NewStatus == OrderStatus.Shipping)
-                {
-                    order.ShippedDate = DateTime.Now;
-                }
-
-                // Nếu giao hàng
-                if (request.NewStatus == OrderStatus.Delivered)
-                {
-                    order.PaymentStatus = nameof(PaymentStatus.Paid);
-                    order.IsPaid = true;
-                    order.PaidDate ??= DateTime.Now;
-                    order.DeliveredDate = DateTime.Now;
-                }
-
-                // Nếu hủy đơn
-                if (request.NewStatus == OrderStatus.Cancelled && !string.Equals(oldStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase))
-                {
-                    order.CancelledDate = DateTime.Now;
-                    string cancelNote = !string.IsNullOrWhiteSpace(request.CancelReason)
-                        ? $"Lý do hủy: {request.CancelReason}"
-                        : "Admin hủy đơn hàng";
-                    order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
-                        ? cancelNote
-                        : $"{order.AdminNote}\n{cancelNote}";
-                    // Hoàn lại tồn kho
-                    foreach (var detail in order.OrderDetails)
+                    if (currentStatus == request.NewStatus)
                     {
-                        if (detail.ProductVariant != null)
-                        {
-                            detail.ProductVariant.Stock += detail.Quantity;
-                            if (detail.ProductVariant.Product != null)
-                            {
-                                detail.ProductVariant.Product.TotalStock += detail.Quantity;
-                                detail.ProductVariant.Product.TotalSold -= detail.Quantity;
-                            }
-                        }
+                        _logger.LogInformation("[UpdateOrderStatusAsync] Đơn {OrderId} đã ở trạng thái {Status}", order.OrderId, order.Status);
+                        return true;
                     }
+
+                    if (!IsTransitionAllowed(currentStatus, request.NewStatus))
+                    {
+                        _logger.LogWarning("[UpdateOrderStatusAsync] Không thể chuyển đơn {OrderId} từ {Current} sang {New}", order.OrderId, currentStatus, request.NewStatus);
+                        return false;
+                    }
+
+                    string? historyNote = null;
+
+                    switch (request.NewStatus)
+                    {
+                        case OrderStatus.Confirmed:
+                            order.ConfirmedDate ??= DateTime.Now;
+                            historyNote = string.IsNullOrWhiteSpace(request.AdminNote)
+                                ? "Admin xác nhận đơn hàng"
+                                : request.AdminNote.Trim();
+                            break;
+
+                        case OrderStatus.Shipping:
+                            order.ShippedDate = DateTime.Now;
+                            historyNote = request.AdminNote;
+                            break;
+
+                        case OrderStatus.Delivered:
+                            ApplyDeliveredState(order);
+                            historyNote = request.AdminNote ?? "Đơn hàng đã giao thành công";
+                            break;
+
+                        case OrderStatus.Cancelled:
+                            historyNote = HandleAdminCancellation(order, request.CancelReason, request.AdminNote);
+                            break;
+
+                        default:
+                            historyNote = request.AdminNote;
+                            break;
+                    }
+
+                    if (request.NewStatus != OrderStatus.Cancelled)
+                    {
+                        AppendAdminNote(order, request.AdminNote);
+                    }
+
+                    order.Status = request.NewStatus.ToString();
+
+                    var history = new MINHTAM_Original.Models.Entities.OrderStatusHistory
+                    {
+                        OrderId = order.OrderId,
+                        OldStatus = currentStatus,
+                        NewStatus = request.NewStatus,
+                        Note = historyNote,
+                        ChangedDate = DateTime.Now,
+                        ChangedByUserId = request.ChangedByUserId
+                    };
+                    order.OrderStatusHistories.Add(history);
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return true;
                 }
-
-                // Thêm ghi chú admin nếu có (nếu không phải hủy đơn thì mới thêm ghi chú này)
-                if (!string.IsNullOrEmpty(request.AdminNote) && request.NewStatus != OrderStatus.Cancelled)
+                catch (Exception ex)
                 {
-                    order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
-                        ? request.AdminNote
-                        : $"{order.AdminNote}\n{request.AdminNote}";
+                    await transaction.RollbackAsync();
+                    _logger.LogError(ex, "Error updating order status {OrderId}. Exception: {Exception}", request.OrderId, ex.ToString());
+                    return false;
                 }
-
-                // Thêm lịch sử trạng thái
-                var oldStEnum = ResolveOrderStatus(oldStatus) ?? MINHTAM_Original.Models.Enums.OrderStatus.Pending;
-                var history = new MINHTAM_Original.Models.Entities.OrderStatusHistory
-                {
-                    OrderId = order.OrderId,
-                    OldStatus = oldStEnum,
-                    NewStatus = request.NewStatus,
-                    Note = request.AdminNote ?? (request.NewStatus == OrderStatus.Cancelled ? (!string.IsNullOrWhiteSpace(request.CancelReason) ? $"Admin hủy: {request.CancelReason}" : "Admin hủy đơn hàng") : null),
-                    ChangedDate = DateTime.Now,
-                    ChangedByUserId = request.ChangedByUserId
-                };
-                order.OrderStatusHistories.Add(history);
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error updating order status {OrderId}. Exception: {Exception}", request.OrderId, ex.ToString());
-                return false;
-            }
+            });
         }
 
         public async Task<OrderDetailDTO?> GetOrderDetailAdminAsync(int orderId)
@@ -821,6 +817,119 @@ namespace MINHTAM_Original.Services.Implementations
         {
             // TODO: Implement actual logic
             return Guid.NewGuid().ToString("N").Substring(0, 10).ToUpper();
+        }
+
+        private void ApplyDeliveredState(Order order)
+        {
+            order.DeliveredDate = DateTime.Now;
+            order.PaymentStatus = nameof(PaymentStatus.Paid);
+            order.IsPaid = true;
+            order.PaidDate ??= DateTime.Now;
+        }
+
+        private string HandleAdminCancellation(Order order, string? cancelReason, string? adminNote)
+        {
+            order.CancelledDate = DateTime.Now;
+            var trimmedReason = string.IsNullOrWhiteSpace(cancelReason) ? null : cancelReason.Trim();
+            order.CancelReason = trimmedReason;
+
+            if (IsOrderPaid(order))
+            {
+                MarkOrderAsRefunded(order);
+            }
+
+            RestoreInventory(order);
+
+            if (!string.IsNullOrWhiteSpace(adminNote))
+            {
+                AppendAdminNote(order, adminNote);
+            }
+
+            var reasonNote = trimmedReason != null ? $"Admin hủy: {trimmedReason}" : "Admin hủy đơn hàng";
+            AppendAdminNote(order, reasonNote);
+            return reasonNote;
+        }
+
+        private static void AppendAdminNote(Order order, string? note)
+        {
+            if (string.IsNullOrWhiteSpace(note))
+            {
+                return;
+            }
+
+            var cleaned = note.Trim();
+            order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
+                ? cleaned
+                : $"{order.AdminNote}\n{cleaned}";
+        }
+
+        private void RestoreInventory(Order order)
+        {
+            foreach (var detail in order.OrderDetails)
+            {
+                if (detail.ProductVariant == null)
+                {
+                    continue;
+                }
+
+                detail.ProductVariant.Stock += detail.Quantity;
+                if (detail.ProductVariant.Product == null)
+                {
+                    continue;
+                }
+
+                detail.ProductVariant.Product.TotalStock += detail.Quantity;
+                detail.ProductVariant.Product.TotalSold = Math.Max(0, detail.ProductVariant.Product.TotalSold - detail.Quantity);
+            }
+        }
+
+        private void MarkOrderAsRefunded(Order order)
+        {
+            order.PaymentStatus = nameof(PaymentStatus.Refunded);
+            order.IsPaid = false;
+            order.PaidDate = null;
+        }
+
+        private static bool IsOrderPaid(Order order)
+        {
+            return order.IsPaid || string.Equals(order.PaymentStatus, nameof(PaymentStatus.Paid), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool IsTransitionAllowed(OrderStatus current, OrderStatus target)
+        {
+            if (current == target)
+            {
+                return true;
+            }
+
+            if (current == OrderStatus.Cancelled)
+            {
+                return target == OrderStatus.Refunded;
+            }
+
+            if (current == OrderStatus.Delivered)
+            {
+                return target == OrderStatus.Returned;
+            }
+
+            if (current == OrderStatus.Returned)
+            {
+                return target == OrderStatus.Refunded;
+            }
+
+            return target switch
+            {
+                OrderStatus.Pending => false,
+                OrderStatus.Confirmed => current == OrderStatus.Pending,
+                OrderStatus.Packing => current == OrderStatus.Confirmed,
+                OrderStatus.Processing => current == OrderStatus.Confirmed || current == OrderStatus.Packing,
+                OrderStatus.Shipping => current == OrderStatus.Processing || current == OrderStatus.Packing || current == OrderStatus.Confirmed,
+                OrderStatus.Delivered => current == OrderStatus.Shipping,
+                OrderStatus.Cancelled => AdminCancellableStatuses.Contains(current),
+                OrderStatus.Returned => current == OrderStatus.Delivered,
+                OrderStatus.Refunded => current == OrderStatus.Returned || current == OrderStatus.Cancelled,
+                _ => true
+            };
         }
 
         private OrderStatus? ResolveOrderStatus(string? statusValue)
