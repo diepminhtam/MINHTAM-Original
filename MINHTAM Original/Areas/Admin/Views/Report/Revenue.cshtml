@@ -1,6 +1,13 @@
+@model MINHTAM_Original.Models.ViewModels.Reports.RevenueReportViewModel
+@using System.Text.Json
+@using System.Globalization
 @{
     ViewData["Title"] = "Báo cáo Doanh thu";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    Func<decimal, string> FormatCurrency = value => string.Format(new CultureInfo("vi-VN"), "{0:N0} ₫", value);
+    var series = Model.Series ?? new List<MINHTAM_Original.Models.ViewModels.Reports.RevenueSeriesPoint>();
+    var growthClass = Model.RevenueGrowthPercentage >= 0 ? "text-success" : "text-danger";
+    var growthIcon = Model.RevenueGrowthPercentage >= 0 ? "fa-arrow-up" : "fa-arrow-down";
 }
 
 <div class="container-fluid">
@@ -13,25 +20,24 @@
         </div>
     </div>
 
-    <!-- Filter Section -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="get" asp-action="Revenue" class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label">Từ ngày</label>
-                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate.ToString("yyyy-MM-dd")" required>
+                    <input type="date" name="startDate" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" required>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Đến ngày</label>
-                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate.ToString("yyyy-MM-dd")" required>
+                    <input type="date" name="endDate" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" required>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Nhóm theo</label>
                     <select name="groupBy" class="form-select">
-                        <option value="day" selected="@(ViewBag.GroupBy == "day")">Ngày</option>
-                        <option value="week" selected="@(ViewBag.GroupBy == "week")">Tuần</option>
-                        <option value="month" selected="@(ViewBag.GroupBy == "month")">Tháng</option>
-                        <option value="year" selected="@(ViewBag.GroupBy == "year")">Năm</option>
+                        <option value="day" selected="@(Model.GroupBy == "day" ? "selected" : null)">Ngày</option>
+                        <option value="week" selected="@(Model.GroupBy == "week" ? "selected" : null)">Tuần</option>
+                        <option value="month" selected="@(Model.GroupBy == "month" ? "selected" : null)">Tháng</option>
+                        <option value="year" selected="@(Model.GroupBy == "year" ? "selected" : null)">Năm</option>
                     </select>
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
@@ -43,7 +49,6 @@
         </div>
     </div>
 
-    <!-- Summary Cards -->
     <div class="row mb-4">
         <div class="col-md-3">
             <div class="card border-success shadow-sm">
@@ -51,7 +56,8 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Tổng doanh thu</h6>
-                            <h3 class="mb-0 text-success">0đ</h3>
+                            <h3 class="mb-0 text-success">@FormatCurrency(Model.TotalRevenue)</h3>
+                            <p class="text-muted small mb-0">Kỳ trước: @FormatCurrency(Model.PreviousRevenue)</p>
                         </div>
                         <div class="fs-1 text-success">
                             <i class="fas fa-dollar-sign"></i>
@@ -66,7 +72,8 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Tổng đơn hàng</h6>
-                            <h3 class="mb-0 text-primary">0</h3>
+                            <h3 class="mb-0 text-primary">@Model.TotalOrders</h3>
+                            <p class="text-muted small mb-0">Nhóm theo: @Model.GroupBy.ToUpperInvariant()</p>
                         </div>
                         <div class="fs-1 text-primary">
                             <i class="fas fa-shopping-cart"></i>
@@ -81,7 +88,8 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Giá trị trung bình</h6>
-                            <h3 class="mb-0 text-info">0đ</h3>
+                            <h3 class="mb-0 text-info">@FormatCurrency(Model.AverageOrderValue)</h3>
+                            <p class="text-muted small mb-0">Theo đơn</p>
                         </div>
                         <div class="fs-1 text-info">
                             <i class="fas fa-chart-bar"></i>
@@ -96,10 +104,14 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">So với kỳ trước</h6>
-                            <h3 class="mb-0 text-warning">+0%</h3>
+                            <h3 class="mb-0 @growthClass">
+                                <i class="fas @growthIcon me-1"></i>
+                                @(Model.RevenueGrowthPercentage >= 0 ? "+" : string.Empty)@Model.RevenueGrowthPercentage.ToString("0.##")%
+                            </h3>
+                            <p class="text-muted small mb-0">So với @Model.GroupBy.ToLower()</p>
                         </div>
                         <div class="fs-1 text-warning">
-                            <i class="fas fa-arrow-up"></i>
+                            <i class="fas fa-arrow-trend-up"></i>
                         </div>
                     </div>
                 </div>
@@ -107,7 +119,6 @@
         </div>
     </div>
 
-    <!-- Revenue Chart -->
     <div class="card shadow-sm mb-4">
         <div class="card-header bg-white">
             <h5 class="mb-0">Biểu đồ Doanh thu</h5>
@@ -117,10 +128,9 @@
         </div>
     </div>
 
-    <!-- Revenue Table -->
     <div class="card shadow-sm">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Chi tiết Doanh thu</h5>
+            <h5 class="mb-0">Chi tiết Doanh thu (@Model.GroupBy.ToUpperInvariant())</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
@@ -135,12 +145,33 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="5" class="text-center py-5">
-                                <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
-                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
-                            </td>
-                        </tr>
+                        @if (!(Model.Breakdown?.Any() ?? false))
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Không có dữ liệu cho phạm vi đã chọn.</p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var row in Model.Breakdown)
+                            {
+                                var rowGrowthClass = row.GrowthPercentage >= 0 ? "text-bg-success" : "text-bg-danger";
+                                <tr>
+                                    <td>@row.Label</td>
+                                    <td>@row.Orders</td>
+                                    <td>@FormatCurrency(row.Revenue)</td>
+                                    <td>@FormatCurrency(row.AverageOrderValue)</td>
+                                    <td>
+                                        <span class="badge @rowGrowthClass">
+                                            @(row.GrowthPercentage >= 0 ? "+" : string.Empty)@row.GrowthPercentage.ToString("0.##")%
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -151,37 +182,67 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Revenue Chart
+        const revenueSeries = @Html.Raw(JsonSerializer.Serialize(series));
+        const revenueLabels = revenueSeries.map(item => item.label ?? item.Label);
+        const revenueValues = revenueSeries.map(item => Number(item.revenue ?? item.Revenue) || 0);
+        const orderCounts = revenueSeries.map(item => Number(item.orders ?? item.Orders) || 0);
+
         const ctx = document.getElementById('revenueChart').getContext('2d');
         const revenueChart = new Chart(ctx, {
-            type: 'line',
             data: {
-                labels: [], // TODO: Load from server
-                datasets: [{
-                    label: 'Doanh thu',
-                    data: [], // TODO: Load from server
-                    borderColor: 'rgb(75, 192, 192)',
-                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                    tension: 0.1
-                }]
+                labels: revenueLabels,
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Doanh thu',
+                        data: revenueValues,
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        yAxisID: 'y'
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Đơn hàng',
+                        data: orderCounts,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        borderWidth: 1,
+                        yAxisID: 'y1'
+                    }
+                ]
             },
             options: {
                 responsive: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                stacked: false,
                 plugins: {
                     legend: {
-                        position: 'top',
-                    },
-                    title: {
-                        display: false
+                        position: 'top'
                     }
                 },
                 scales: {
                     y: {
-                        beginAtZero: true,
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
                         ticks: {
-                            callback: function(value) {
-                                return value.toLocaleString('vi-VN') + 'đ';
-                            }
+                            callback: value => value.toLocaleString('vi-VN') + ' ₫'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: {
+                            drawOnChartArea: false
+                        },
+                        ticks: {
+                            precision: 0
                         }
                     }
                 }
@@ -191,23 +252,30 @@
         function exportExcel() {
             const startDate = document.querySelector('input[name="startDate"]').value;
             const endDate = document.querySelector('input[name="endDate"]').value;
-            
+            const groupBy = document.querySelector('select[name="groupBy"]').value;
+
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = '@Url.Action("ExportRevenueExcel", "Report", new { area = "Admin" })';
-            
+
             const startInput = document.createElement('input');
             startInput.type = 'hidden';
             startInput.name = 'startDate';
             startInput.value = startDate;
             form.appendChild(startInput);
-            
+
             const endInput = document.createElement('input');
             endInput.type = 'hidden';
             endInput.name = 'endDate';
             endInput.value = endDate;
             form.appendChild(endInput);
-            
+
+            const groupInput = document.createElement('input');
+            groupInput.type = 'hidden';
+            groupInput.name = 'groupBy';
+            groupInput.value = groupBy;
+            form.appendChild(groupInput);
+
             document.body.appendChild(form);
             form.submit();
         }

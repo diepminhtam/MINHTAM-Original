@@ -1,6 +1,14 @@
+@model MINHTAM_Original.Models.ViewModels.Reports.InventoryReportViewModel
+@using System.Text.Json
+@using System.Linq
 @{
     ViewData["Title"] = "Báo cáo Tồn kho";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var categories = ViewBag.Categories as List<MINHTAM_Original.Models.Entities.Category> ?? new();
+    var brands = ViewBag.Brands as List<MINHTAM_Original.Models.Entities.Brand> ?? new();
+    var statusDistribution = Model.StatusDistribution ?? new List<MINHTAM_Original.Models.ViewModels.Reports.InventoryStatusDistributionItem>();
+    var categoryValues = Model.CategoryValues ?? new List<MINHTAM_Original.Models.ViewModels.Reports.InventoryCategoryValueItem>();
+    Func<decimal, string> FormatCurrency = value => string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:N0} ₫", value);
 }
 
 <div class="container-fluid">
@@ -21,7 +29,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Tổng sản phẩm</h6>
-                            <h3 class="mb-0 text-primary">0</h3>
+                            <h3 class="mb-0 text-primary">@Model.TotalProducts</h3>
                         </div>
                         <div class="fs-1 text-primary">
                             <i class="fas fa-box"></i>
@@ -36,7 +44,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Hết hàng</h6>
-                            <h3 class="mb-0 text-danger">0</h3>
+                            <h3 class="mb-0 text-danger">@Model.OutOfStockCount</h3>
                         </div>
                         <div class="fs-1 text-danger">
                             <i class="fas fa-exclamation-triangle"></i>
@@ -51,7 +59,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Sắp hết (< 10)</h6>
-                            <h3 class="mb-0 text-warning">0</h3>
+                            <h3 class="mb-0 text-warning">@Model.LowStockCount</h3>
                         </div>
                         <div class="fs-1 text-warning">
                             <i class="fas fa-exclamation-circle"></i>
@@ -66,7 +74,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted mb-1">Giá trị tồn kho</h6>
-                            <h3 class="mb-0 text-success">0đ</h3>
+                            <h3 class="mb-0 text-success">@FormatCurrency(Model.TotalInventoryValue)</h3>
                         </div>
                         <div class="fs-1 text-success">
                             <i class="fas fa-dollar-sign"></i>
@@ -84,25 +92,31 @@
                 <div class="col-md-3">
                     <label class="form-label">Lọc theo</label>
                     <select name="filter" class="form-select">
-                        <option value="all" selected="@(ViewBag.Filter == "all")">Tất cả</option>
-                        <option value="outOfStock" selected="@(ViewBag.Filter == "outOfStock")">Hết hàng</option>
-                        <option value="lowStock" selected="@(ViewBag.Filter == "lowStock")">Sắp hết (< 10)</option>
-                        <option value="inStock" selected="@(ViewBag.Filter == "inStock")">Còn hàng</option>
-                        <option value="overStock" selected="@(ViewBag.Filter == "overStock")">Tồn kho nhiều (> 100)</option>
+                        <option value="all" selected="@(Model.Filter == "all" ? "selected" : null)">Tất cả</option>
+                        <option value="outOfStock" selected="@(Model.Filter == "outOfStock" ? "selected" : null)">Hết hàng</option>
+                        <option value="lowStock" selected="@(Model.Filter == "lowStock" ? "selected" : null)">Sắp hết (< 10)</option>
+                        <option value="inStock" selected="@(Model.Filter == "inStock" ? "selected" : null)">Còn hàng</option>
+                        <option value="overStock" selected="@(Model.Filter == "overStock" ? "selected" : null)">Tồn kho nhiều (> 100)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Danh mục</label>
                     <select name="categoryId" class="form-select">
                         <option value="">Tất cả</option>
-                        @* TODO: Load categories from ViewBag *@
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId ? "selected" : null)">@category.CategoryName</option>
+                        }
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Thương hiệu</label>
                     <select name="brandId" class="form-select">
                         <option value="">Tất cả</option>
-                        @* TODO: Load brands from ViewBag *@
+                        @foreach (var brand in brands)
+                        {
+                            <option value="@brand.BrandId" selected="@(Model.BrandId == brand.BrandId ? "selected" : null)">@brand.BrandName</option>
+                        }
                     </select>
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
@@ -145,6 +159,7 @@
                             <th>Tên sản phẩm</th>
                             <th>SKU</th>
                             <th>Danh mục</th>
+                            <th>Thương hiệu</th>
                             <th>Tồn kho</th>
                             <th>Đã bán</th>
                             <th>Giá nhập</th>
@@ -154,12 +169,48 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="10" class="text-center py-5">
-                                <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
-                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
-                            </td>
-                        </tr>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="11" class="text-center py-5">
+                                    <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Không tìm thấy dữ liệu phù hợp bộ lọc hiện tại.</p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Items)
+                            {
+                                var statusClass = item.Status switch
+                                {
+                                    "Hết hàng" => "bg-danger",
+                                    "Sắp hết" => "bg-warning text-dark",
+                                    "Tồn kho nhiều" => "bg-info text-dark",
+                                    _ => "bg-success"
+                                };
+                                <tr>
+                                    <td>
+                                        <div class="ratio ratio-1x1 bg-light rounded" style="max-width: 80px;"></div>
+                                    </td>
+                                    <td>
+                                        <strong>@item.ProductName</strong>
+                                        <div class="text-muted small">Mã: @item.ProductId</div>
+                                    </td>
+                                    <td>@item.SKU</td>
+                                    <td>@item.CategoryName</td>
+                                    <td>@(item.BrandName ?? "-")</td>
+                                    <td>@item.Stock</td>
+                                    <td>@item.Sold</td>
+                                    <td>@FormatCurrency(item.CostPrice)</td>
+                                    <td>@FormatCurrency(item.SalePrice)</td>
+                                    <td>@FormatCurrency(item.InventoryValue)</td>
+                                    <td>
+                                        <span class="badge @statusClass">@item.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -170,21 +221,23 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        const statusData = @Html.Raw(JsonSerializer.Serialize(statusDistribution));
+        const categoryValueData = @Html.Raw(JsonSerializer.Serialize(categoryValues));
+
+        const getLabel = item => item.label ?? item.Label ?? '';
+        const getValue = item => item.value ?? item.Value ?? 0;
+        const getColor = item => item.color ?? item.Color ?? 'rgba(0,0,0,0.2)';
+
         // Inventory Status Chart (Pie)
         const statusCtx = document.getElementById('inventoryStatusChart').getContext('2d');
         const statusChart = new Chart(statusCtx, {
             type: 'pie',
             data: {
-                labels: ['Hết hàng', 'Sắp hết', 'Còn hàng', 'Tồn nhiều'],
+                labels: statusData.map(getLabel),
                 datasets: [{
                     label: 'Số lượng',
-                    data: [0, 0, 0, 0], // TODO: Load from server
-                    backgroundColor: [
-                        'rgba(255, 99, 132, 0.8)',
-                        'rgba(255, 206, 86, 0.8)',
-                        'rgba(75, 192, 192, 0.8)',
-                        'rgba(54, 162, 235, 0.8)'
-                    ],
+                    data: statusData.map(getValue),
+                    backgroundColor: statusData.map(getColor),
                     borderWidth: 1
                 }]
             },
@@ -207,10 +260,10 @@
         const valueChart = new Chart(valueCtx, {
             type: 'doughnut',
             data: {
-                labels: [], // TODO: Category names from server
+                labels: categoryValueData.map(getLabel),
                 datasets: [{
                     label: 'Giá trị',
-                    data: [], // TODO: Load from server
+                    data: categoryValueData.map(getValue),
                     backgroundColor: [
                         'rgba(255, 99, 132, 0.8)',
                         'rgba(54, 162, 235, 0.8)',
@@ -237,6 +290,8 @@
 
         function exportExcel() {
             const filter = document.querySelector('select[name="filter"]').value;
+            const categoryId = document.querySelector('select[name="categoryId"]').value;
+            const brandId = document.querySelector('select[name="brandId"]').value;
             
             const form = document.createElement('form');
             form.method = 'POST';
@@ -247,6 +302,18 @@
             filterInput.name = 'filter';
             filterInput.value = filter;
             form.appendChild(filterInput);
+
+            const categoryInput = document.createElement('input');
+            categoryInput.type = 'hidden';
+            categoryInput.name = 'categoryId';
+            categoryInput.value = categoryId;
+            form.appendChild(categoryInput);
+
+            const brandInput = document.createElement('input');
+            brandInput.type = 'hidden';
+            brandInput.name = 'brandId';
+            brandInput.value = brandId;
+            form.appendChild(brandInput);
             
             document.body.appendChild(form);
             form.submit();

@@ -1,6 +1,11 @@
+@model MINHTAM_Original.Models.ViewModels.Reports.TopProductReportViewModel
+@using System.Text.Json
+@using System.Globalization
 @{
     ViewData["Title"] = "Sản phẩm Bán chạy";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    Func<decimal, string> FormatCurrency = value => string.Format(new CultureInfo("vi-VN"), "{0:N0} ₫", value);
+    var chartData = Model.ChartData ?? new List<MINHTAM_Original.Models.ViewModels.Reports.TopProductChartItem>();
 }
 
 <div class="container-fluid">
@@ -13,28 +18,27 @@
         </div>
     </div>
 
-    <!-- Filter Section -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="get" asp-action="TopProducts" class="row g-3">
-                <div class="col-md-3">
+                <div class="col-md-4 col-lg-3">
                     <label class="form-label">Từ ngày</label>
-                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate.ToString("yyyy-MM-dd")" required>
+                    <input type="date" name="startDate" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" required>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4 col-lg-3">
                     <label class="form-label">Đến ngày</label>
-                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate.ToString("yyyy-MM-dd")" required>
+                    <input type="date" name="endDate" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" required>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4 col-lg-3">
                     <label class="form-label">Top sản phẩm</label>
                     <select name="top" class="form-select">
-                        <option value="10" selected="@(ViewBag.Top == 10)">Top 10</option>
-                        <option value="20" selected="@(ViewBag.Top == 20)">Top 20</option>
-                        <option value="50" selected="@(ViewBag.Top == 50)">Top 50</option>
-                        <option value="100" selected="@(ViewBag.Top == 100)">Top 100</option>
+                        <option value="10" selected="@(Model.Top == 10 ? "selected" : null)">Top 10</option>
+                        <option value="20" selected="@(Model.Top == 20 ? "selected" : null)">Top 20</option>
+                        <option value="50" selected="@(Model.Top == 50 ? "selected" : null)">Top 50</option>
+                        <option value="100" selected="@(Model.Top == 100 ? "selected" : null)">Top 100</option>
                     </select>
                 </div>
-                <div class="col-md-3 d-flex align-items-end">
+                <div class="col-md-12 col-lg-3 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary w-100">
                         <i class="fas fa-filter me-2"></i>Lọc
                     </button>
@@ -43,24 +47,73 @@
         </div>
     </div>
 
-    <!-- Top Products Chart -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Biểu đồ Top @ViewBag.Top Sản phẩm</h5>
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-danger shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tổng doanh thu</h6>
+                            <h3 class="mb-0 text-danger">@FormatCurrency(Model.TotalRevenue)</h3>
+                            <p class="text-muted small mb-0">Trong Top @Model.Top</p>
+                        </div>
+                        <div class="fs-1 text-danger">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="card-body">
-            <canvas id="topProductsChart" height="80"></canvas>
+        <div class="col-md-4">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tổng số lượng bán</h6>
+                            <h3 class="mb-0 text-success">@Model.TotalQuantity</h3>
+                            <p class="text-muted small mb-0">Đơn vị sản phẩm</p>
+                        </div>
+                        <div class="fs-1 text-success">
+                            <i class="fas fa-cubes"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-info shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Doanh thu TB / sản phẩm</h6>
+                            <h3 class="mb-0 text-info">@FormatCurrency(Model.AverageRevenuePerProduct)</h3>
+                            <p class="text-muted small mb-0">Số sản phẩm trong bảng</p>
+                        </div>
+                        <div class="fs-1 text-info">
+                            <i class="fas fa-chart-column"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Top Products Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Biểu đồ Top @Model.Top sản phẩm</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="topProductsChart" height="90"></canvas>
+        </div>
+    </div>
+
     <div class="card shadow-sm">
         <div class="card-header bg-white">
             <h5 class="mb-0">Danh sách Sản phẩm Bán chạy</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>
                             <th style="width: 50px;">#</th>
@@ -74,12 +127,38 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="8" class="text-center py-5">
-                                <i class="fas fa-fire fa-3x text-muted mb-3"></i>
-                                <p class="text-muted">Đang phát triển chức năng báo cáo...</p>
-                            </td>
-                        </tr>
+                        @if (!(Model.Items?.Any() ?? false))
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-5">
+                                    <i class="fas fa-fire fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Không có sản phẩm phù hợp phạm vi đã chọn.</p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var product in Model.Items)
+                            {
+                                <tr>
+                                    <td><strong>#@product.Rank</strong></td>
+                                    <td>
+                                        <img src="@product.ImageUrl" alt="@product.ProductName" class="img-thumbnail" style="width:72px;height:72px;object-fit:cover;">
+                                    </td>
+                                    <td>
+                                        <strong>@product.ProductName</strong>
+                                        <div class="text-muted small">ID: @product.ProductId</div>
+                                    </td>
+                                    <td>@product.CategoryName</td>
+                                    <td>@(string.IsNullOrWhiteSpace(product.BrandName) ? "-" : product.BrandName)</td>
+                                    <td>
+                                        <span class="badge bg-danger fw-semibold">@product.QuantitySold</span>
+                                    </td>
+                                    <td>@FormatCurrency(product.Revenue)</td>
+                                    <td>@FormatCurrency(product.UnitPrice)</td>
+                                </tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -90,34 +169,61 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Top Products Chart (Horizontal Bar)
+        const chartData = @Html.Raw(JsonSerializer.Serialize(chartData));
+        const productLabels = chartData.map(item => item.label ?? item.Label);
+        const productQuantities = chartData.map(item => Number(item.quantity ?? item.Quantity) || 0);
+        const productRevenues = chartData.map(item => Number(item.revenue ?? item.Revenue) || 0);
+
         const ctx = document.getElementById('topProductsChart').getContext('2d');
-        const topProductsChart = new Chart(ctx, {
-            type: 'bar',
+        new Chart(ctx, {
             data: {
-                labels: [], // TODO: Load product names from server
-                datasets: [{
-                    label: 'Số lượng bán',
-                    data: [], // TODO: Load quantities from server
-                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
-                    borderColor: 'rgb(255, 99, 132)',
-                    borderWidth: 1
-                }]
+                labels: productLabels,
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: 'Số lượng bán',
+                        data: productQuantities,
+                        backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                        borderColor: 'rgb(255, 99, 132)',
+                        borderWidth: 1,
+                        order: 2
+                    },
+                    {
+                        type: 'line',
+                        label: 'Doanh thu',
+                        data: productRevenues,
+                        borderColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.15)',
+                        tension: 0.3,
+                        yAxisID: 'y1',
+                        order: 1
+                    }
+                ]
             },
             options: {
-                indexAxis: 'y', // Horizontal bars
                 responsive: true,
+                indexAxis: 'y',
+                interaction: {
+                    mode: 'nearest',
+                    intersect: false
+                },
                 plugins: {
                     legend: {
-                        display: false
-                    },
-                    title: {
-                        display: false
+                        position: 'top'
                     }
                 },
                 scales: {
                     x: {
                         beginAtZero: true
+                    },
+                    y1: {
+                        position: 'right',
+                        grid: {
+                            drawOnChartArea: false
+                        },
+                        ticks: {
+                            callback: value => value.toLocaleString('vi-VN') + ' ₫'
+                        }
                     }
                 }
             }
@@ -126,23 +232,30 @@
         function exportExcel() {
             const startDate = document.querySelector('input[name="startDate"]').value;
             const endDate = document.querySelector('input[name="endDate"]').value;
-            
+            const top = document.querySelector('select[name="top"]').value;
+
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = '@Url.Action("ExportTopProductsExcel", "Report", new { area = "Admin" })';
-            
+
             const startInput = document.createElement('input');
             startInput.type = 'hidden';
             startInput.name = 'startDate';
             startInput.value = startDate;
             form.appendChild(startInput);
-            
+
             const endInput = document.createElement('input');
             endInput.type = 'hidden';
             endInput.name = 'endDate';
             endInput.value = endDate;
             form.appendChild(endInput);
-            
+
+            const topInput = document.createElement('input');
+            topInput.type = 'hidden';
+            topInput.name = 'top';
+            topInput.value = top;
+            form.appendChild(topInput);
+
             document.body.appendChild(form);
             form.submit();
         }
