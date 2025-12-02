@@ -30,9 +30,13 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.CategoryName : null,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .ToListAsync();
         }
@@ -49,9 +53,13 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.CategoryName : null,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .ToListAsync();
         }
@@ -66,9 +74,13 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.CategoryName : null,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .FirstOrDefaultAsync();
 
@@ -85,9 +97,13 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.CategoryName : null,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .FirstOrDefaultAsync();
 
@@ -96,11 +112,16 @@ namespace MINHTAM_Original.Services.Implementations
 
         public async Task<int> CreateCategoryAsync(CategoryRequestDTO request)
         {
+            var slug = !string.IsNullOrWhiteSpace(request.Slug)
+                ? request.Slug.ToSlug()
+                : request.CategoryName.ToSlug();
+
             var category = new Category
             {
                 CategoryName = request.CategoryName,
-                Slug = request.CategoryName.ToSlug(),
+                Slug = slug,
                 Description = request.Description,
+                ImageUrl = request.ImageUrl,
                 ParentCategoryId = request.ParentCategoryId,
                 IsActive = request.IsActive,
                 DisplayOrder = request.DisplayOrder,
@@ -123,8 +144,11 @@ namespace MINHTAM_Original.Services.Implementations
                 if (category == null) return false;
 
                 category.CategoryName = request.CategoryName;
-                category.Slug = request.CategoryName.ToSlug();
+                category.Slug = !string.IsNullOrWhiteSpace(request.Slug)
+                    ? request.Slug.ToSlug()
+                    : request.CategoryName.ToSlug();
                 category.Description = request.Description;
+                category.ImageUrl = request.ImageUrl ?? category.ImageUrl;
                 category.ParentCategoryId = request.ParentCategoryId;
                 category.IsActive = request.IsActive;
                 category.DisplayOrder = request.DisplayOrder;
@@ -199,9 +223,11 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .ToListAsync();
         }
@@ -218,10 +244,12 @@ namespace MINHTAM_Original.Services.Implementations
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
                     Description = c.Description,
+                    ImageUrl = c.ImageUrl,
                     ParentCategoryId = c.ParentCategoryId,
                     IsActive = c.IsActive,
                     DisplayOrder = c.DisplayOrder,
-                    ProductCount = c.Products.Count(p => p.IsActive)
+                    ProductCount = c.Products.Count(p => p.IsActive),
+                    CreatedDate = c.CreatedDate
                 })
                 .ToListAsync();
         }

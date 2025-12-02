@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = $"Chi tiết đơn hàng #{Model.OrderCode}";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var normalizedStatus = Model.OrderStatus?.ToLowerInvariant();
+    var isRefunded = string.Equals(normalizedStatus, "refunded", StringComparison.OrdinalIgnoreCase);
 }
 
 <style>
@@ -121,6 +123,9 @@
                                 break;
                             case "Cancelled":
                                 <span class="badge bg-danger fs-6">Đã hủy</span>
+                                break;
+                            case "Refunded":
+                                <span class="badge bg-dark fs-6">Đã hoàn tiền</span>
                                 break;
                         }
                     </div>
@@ -284,6 +289,7 @@
                                                 case "Delivered": <span>Đã giao hàng</span>; break;
                                                 case "Completed": <span>Đơn hàng hoàn thành</span>; break;
                                                 case "Cancelled": <span>Đơn hàng đã bị hủy</span>; break;
+                                                case "Refunded": <span>Đơn hàng đã hoàn tiền</span>; break;
                                             }
                                         </h6>
                                         <p class="mb-1 text-muted small">
@@ -349,19 +355,19 @@
                         <strong class="fs-4 text-danger">@Model.TotalAmount.ToString("N0")đ</strong>
                     </div>
 
-                    @if (Model.OrderStatus != null && Model.OrderStatus.ToLower() == "pending")
+                    @if (!isRefunded && Model.OrderStatus != null && Model.OrderStatus.ToLower() == "pending")
                     {
                         <button class="btn btn-success w-100 mb-2" onclick="confirmOrder(@Model.OrderId)">
                             <i class="fas fa-check"></i> Xác nhận đơn hàng
                         </button>
                     }
-                    @if ((Model.OrderStatus != null && Model.OrderStatus.ToLower() == "confirmed") || (Model.OrderStatus != null && Model.OrderStatus.ToLower() == "processing"))
+                    @if (!isRefunded && ((Model.OrderStatus != null && Model.OrderStatus.ToLower() == "confirmed") || (Model.OrderStatus != null && Model.OrderStatus.ToLower() == "processing")))
                     {
                         <button class="btn btn-primary w-100 mb-2" onclick="updateStatus(@Model.OrderId)">
                             <i class="fas fa-edit"></i> Cập nhật trạng thái
                         </button>
                     }
-                    @if ((Model.OrderStatus != null && Model.OrderStatus.ToLower() != "cancelled") && (Model.OrderStatus != null && Model.OrderStatus.ToLower() != "completed"))
+                    @if (!isRefunded && (Model.OrderStatus != null && Model.OrderStatus.ToLower() != "cancelled") && (Model.OrderStatus != null && Model.OrderStatus.ToLower() != "completed"))
                     {
                         <button class="btn btn-danger w-100 mb-2" onclick="cancelOrder(@Model.OrderId)">
                             <i class="fas fa-times"></i> Hủy đơn hàng

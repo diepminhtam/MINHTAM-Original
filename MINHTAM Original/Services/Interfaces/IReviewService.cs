@@ -11,6 +11,10 @@ namespace MINHTAM_Original.Services.Interfaces
         /// Lấy danh sách đánh giá của user
         /// </summary>
         Task<List<MINHTAM_Original.Models.DTOs.ReviewDTO>> GetUserReviewsAsync(int userId, int pageNumber = 1, int pageSize = 10);
+            /// <summary>
+            /// Lấy danh sách các mục đánh giá đủ điều kiện
+            /// </summary>
+            Task<List<EligibleReviewItemDTO>> GetEligibleReviewItemsAsync(int userId, int orderId);
         /// <summary>
         /// Lấy reviews của sản phẩm
         /// </summary>

@@ -25,14 +25,14 @@
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-4">
-                <input type="text" class="form-control" name="search" placeholder="Tìm kiếm thương hiệu..." 
-                       value="@Context.Request.Query["search"]">
+                <input type="text" class="form-control" name="search" placeholder="Tìm kiếm thương hiệu..."
+                       value="@(ViewBag.SearchTerm ?? string.Empty)">
             </div>
             <div class="col-md-3">
-                <select class="form-select" name="isActive">
+                <select class="form-select" name="isActive" id="isActiveFilter">
                     <option value="">Tất cả trạng thái</option>
-                    <option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Hoạt động</option>
-                    <option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Ngừng hoạt động</option>
+                    <option value="true">Hoạt động</option>
+                    <option value="false">Ngừng hoạt động</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -169,6 +169,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="brandForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
                 <div class="modal-body">
                     <input type="hidden" id="brandId" name="BrandId">
                     
@@ -190,7 +191,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Logo</label>
-                        <input type="file" class="form-control" id="logoFile" name="LogoFile" accept="image/*">
+                        <input type="file" class="form-control" id="logoFile" name="logoFile" accept="image/*">
                         <div id="currentLogo" class="mt-2"></div>
                     </div>
 
@@ -224,18 +225,33 @@
 
 @section Scripts {
     <script>
-        // Auto generate slug from brand name
-        $('#brandName').on('input', function() {
-            if (!$('#brandId').val()) {
-                const slug = $(this).val()
-                    .toLowerCase()
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .replace(/đ/g, 'd')
-                    .replace(/[^a-z0-9]+/g, '-')
-                    .replace(/^-|-$/g, '');
-                $('#slug').val(slug);
+        const brandNameInput = $('#brandName');
+        const slugInput = $('#slug');
+        let slugTouched = false;
+        const isActiveFilterValue = '@((ViewBag.IsActive as bool?)?.ToString().ToLower() ?? string.Empty)';
+
+        if (isActiveFilterValue) {
+            $('#isActiveFilter').val(isActiveFilterValue);
+        }
+
+        function transliterateSlug(value) {
+            return value
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+        }
+
+        brandNameInput.on('input', function() {
+            if (!$('#brandId').val() && !slugTouched) {
+                slugInput.val(transliterateSlug($(this).val()));
             }
+        });
+
+        slugInput.on('input', function() {
+            slugTouched = $(this).val().length > 0;
         });
 
         function openCreateModal() {
@@ -243,10 +259,13 @@
             $('#brandForm')[0].reset();
             $('#brandId').val('');
             $('#currentLogo').html('');
+            slugTouched = false;
+            $('#brandModal').modal('show');
         }
 
         function openEditModal(brandId) {
             $('#modalTitle').text('Sửa thương hiệu');
+            slugTouched = true;
             
             $.ajax({
                 url: '/Admin/Brand/GetById/' + brandId,
@@ -315,9 +334,13 @@
                 cancelButtonText: 'Hủy'
             }).then((result) => {
                 if (result.isConfirmed) {
+                    const token = $('#brandForm input[name="__RequestVerificationToken"]').val();
                     $.ajax({
                         url: '/Admin/Brand/Delete/' + brandId,
                         type: 'POST',
+                        headers: {
+                            'RequestVerificationToken': token
+                        },
                         success: function(response) {
                             if (response.success) {
                                 Swal.fire('Đã xóa!', response.message, 'success').then(() => {

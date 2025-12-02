@@ -16,6 +16,9 @@ namespace MINHTAM_Original.Models.DTOs
         [MaxLength(100)]
         public string CategoryName { get; set; } = string.Empty;
 
+        [MaxLength(150)]
+        public string? Slug { get; set; }
+
         [MaxLength(500)]
         public string? Description { get; set; }
 
@@ -64,6 +67,9 @@ namespace MINHTAM_Original.Models.DTOs
         [Required(ErrorMessage = "Tên thương hiệu là bắt buộc")]
         [MaxLength(100)]
         public string BrandName { get; set; } = string.Empty;
+
+        [MaxLength(150)]
+        public string? Slug { get; set; }
 
         [MaxLength(500)]
         public string? Description { get; set; }

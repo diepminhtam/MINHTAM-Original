@@ -1,0 +1,358 @@
+@model MINHTAM_Original.Models.DTOs.OrderDetailDTO
+@using System.Globalization
+@using System.Linq
+@using System.Collections.Generic
+@{
+    Layout = null;
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var formatCurrency = new Func<decimal, string>(amount => string.Format(culture, "{0:N0} ₫", amount));
+    string FormatDate(DateTime? date) => date?.ToString("dd/MM/yyyy HH:mm") ?? "-";
+    var items = Model.Items ?? new List<MINHTAM_Original.Models.DTOs.OrderItemDTO>();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Phiếu in đơn hàng #@Model.OrderCode</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        :root {
+            --brand-primary: #0d6efd;
+            --brand-dark: #1b2430;
+            --muted: #6c757d;
+            --border: #dfe3eb;
+            --light: #f7f9fc;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1f2d3d;
+            background: #fff;
+            margin: 0;
+            padding: 24px;
+        }
+        .invoice-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 36px;
+            box-shadow: 0 18px 60px rgba(15, 23, 42, 0.08);
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 32px;
+        }
+        .brand {
+            max-width: 60%;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+            color: var(--brand-primary);
+        }
+        .brand p {
+            margin: 4px 0;
+            color: var(--muted);
+        }
+        .order-meta {
+            text-align: right;
+        }
+        .order-meta h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+        .meta-line {
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--muted);
+        }
+        .section-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin: 24px 0 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--brand-dark);
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .info-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            background: var(--light);
+        }
+        .info-label {
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .info-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: #111;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+        thead th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid var(--border);
+            color: var(--muted);
+        }
+        tbody td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f2f7;
+            vertical-align: top;
+            font-size: 14px;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .summary {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .summary-table {
+            width: 300px;
+        }
+        .summary-table td {
+            padding: 6px 0;
+            font-size: 14px;
+        }
+        .summary-table td:last-child {
+            text-align: right;
+        }
+        .summary-table tr.total td {
+            font-size: 18px;
+            font-weight: 700;
+            padding-top: 10px;
+            border-top: 2px solid var(--border);
+        }
+        .notes, .timeline {
+            margin-top: 30px;
+            border-top: 1px dashed var(--border);
+            padding-top: 18px;
+        }
+        .timeline-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+        }
+        .status-chip {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(13, 110, 253, 0.1);
+            color: var(--brand-primary);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .print-actions {
+            margin-top: 32px;
+            text-align: center;
+        }
+        .print-actions button {
+            border: none;
+            padding: 10px 30px;
+            border-radius: 999px;
+            font-size: 14px;
+            cursor: pointer;
+            background: var(--brand-primary);
+            color: white;
+        }
+        @@media print {
+            body {
+                padding: 0;
+                background: none;
+            }
+            .invoice-wrapper {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                border-radius: 0;
+            }
+            .print-actions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-wrapper">
+        <header>
+            <div class="brand">
+                <h1>MINHTAM ORIGINAL</h1>
+                <p>Hotline: 1900 xxxx</p>
+                <p>Email: support@minhtam.com</p>
+                <p>Địa chỉ: 123 Nguyễn Trãi, Quận 1, TP.HCM</p>
+            </div>
+            <div class="order-meta">
+                <h2>Phiếu in đơn hàng</h2>
+                <div class="meta-line">Mã đơn: <strong>#@Model.OrderCode</strong></div>
+                <div class="meta-line">Ngày tạo: <strong>@Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                <div class="meta-line">Trạng thái: <span class="status-chip">@Model.StatusDisplay</span></div>
+            </div>
+        </header>
+
+        <div class="section-title">Thông tin đơn hàng</div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-label">Người nhận</div>
+                <div class="info-value">@Model.RecipientName</div>
+                <div class="info-line">@Model.RecipientPhone</div>
+                <div class="info-line">@Model.ShippingAddress, @Model.Ward, @Model.District, @Model.City</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Thanh toán</div>
+                <div class="info-value">@Model.PaymentMethodDisplay</div>
+                <div class="info-line">Trạng thái: @(Model.IsPaid ? "ĐÃ THANH TOÁN" : "CHƯA THANH TOÁN")</div>
+                <div class="info-line">Ngày thanh toán: @FormatDate(Model.PaidDate)</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Tiến trình</div>
+                <div class="info-line">Xác nhận: @FormatDate(Model.ConfirmedDate)</div>
+                <div class="info-line">Giao hàng: @FormatDate(Model.ShippedDate)</div>
+                <div class="info-line">Hoàn tất: @FormatDate(Model.DeliveredDate)</div>
+            </div>
+        </div>
+
+        <div class="section-title">Danh sách sản phẩm</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th>Sản phẩm</th>
+                    <th>Biến thể</th>
+                    <th class="text-right">SL</th>
+                    <th class="text-right">Đơn giá</th>
+                    <th class="text-right">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td>
+                            <strong>@item.ProductName</strong><br />
+                            <span class="info-line">SKU: @item.ProductSKU</span>
+                        </td>
+                        <td>@item.VariantInfo</td>
+                        <td class="text-right">@item.Quantity</td>
+                        <td class="text-right">@formatCurrency(item.UnitPrice)</td>
+                        <td class="text-right">@formatCurrency(item.TotalPrice)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="summary">
+            <table class="summary-table">
+                <tr>
+                    <td>Tạm tính</td>
+                    <td>@formatCurrency(Model.SubTotal)</td>
+                </tr>
+                <tr>
+                    <td>Giảm giá</td>
+                    <td>@(Model.DiscountAmount > 0 ? "-" + formatCurrency(Model.DiscountAmount) : formatCurrency(0))</td>
+                </tr>
+                <tr>
+                    <td>Phí vận chuyển</td>
+                    <td>@formatCurrency(Model.ShippingFee)</td>
+                </tr>
+                <tr class="total">
+                    <td>Tổng cộng</td>
+                    <td>@formatCurrency(Model.TotalAmount)</td>
+                </tr>
+            </table>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.CustomerNote) || !string.IsNullOrWhiteSpace(Model.AdminNote))
+        {
+            <div class="notes">
+                <div class="section-title">Ghi chú</div>
+                @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+                {
+                    <p><strong>Khách hàng:</strong> @Model.CustomerNote</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AdminNote))
+                {
+                    <p><strong>Admin:</strong> @Model.AdminNote</p>
+                }
+            </div>
+        }
+
+        @if (Model.StatusHistory?.Any() == true)
+        {
+            <div class="timeline">
+                <div class="section-title">Lịch sử trạng thái</div>
+                @foreach (var history in Model.StatusHistory.OrderBy(h => h.ChangedDate))
+                {
+                    <div class="timeline-item">
+                        <div>
+                            <strong>@history.NewStatus</strong>
+                            @if (!string.IsNullOrWhiteSpace(history.Note))
+                            {
+                                <span>- @history.Note</span>
+                            }
+                        </div>
+                        <div>@history.ChangedDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="section-title">Chữ ký xác nhận</div>
+        <div class="info-grid">
+            <div class="info-card" style="background: white;">
+                <div class="info-label">Bên bán</div>
+                <div style="height: 80px; border: 1px dashed var(--border); border-radius: 8px;"></div>
+                <div class="info-line">Ngày ...... tháng ...... năm ......</div>
+            </div>
+            <div class="info-card" style="background: white;">
+                <div class="info-label">Bên nhận</div>
+                <div style="height: 80px; border: 1px dashed var(--border); border-radius: 8px;"></div>
+                <div class="info-line">Ngày ...... tháng ...... năm ......</div>
+            </div>
+        </div>
+
+        <div class="print-actions">
+            <button onclick="window.print()">In phiếu</button>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => window.print(), 400);
+        });
+    </script>
+</body>
+</html>

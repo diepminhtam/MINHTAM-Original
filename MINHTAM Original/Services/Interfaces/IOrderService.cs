@@ -28,6 +28,11 @@ namespace MINHTAM_Original.Services.Interfaces
         Task<bool> CancelOrderAsync(int userId, CancelOrderRequestDTO request);
 
         /// <summary>
+        /// Trả hàng (Customer)
+        /// </summary>
+        Task<bool> ReturnOrderAsync(int userId, ReturnOrderRequestDTO request);
+
+        /// <summary>
         /// Cập nhật trạng thái đơn hàng (Admin/Staff)
         /// </summary>
         Task<bool> UpdateOrderStatusAsync(UpdateOrderStatusRequestDTO request);

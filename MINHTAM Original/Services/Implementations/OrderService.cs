@@ -24,6 +24,10 @@ namespace MINHTAM_Original.Services.Implementations
             OrderStatus.Packing,
             OrderStatus.Processing
         };
+        private static readonly OrderStatus[] CustomerReturnableStatuses = new[]
+        {
+            OrderStatus.Delivered
+        };
         private static readonly OrderStatus[] AdminCancellableStatuses = new[]
         {
             OrderStatus.Pending,
@@ -578,6 +582,86 @@ namespace MINHTAM_Original.Services.Implementations
             });
         }
 
+        public async Task<bool> ReturnOrderAsync(int userId, ReturnOrderRequestDTO request)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductVariant)
+                        .ThenInclude(pv => pv.Product)
+                .Include(o => o.OrderStatusHistories)
+                .FirstOrDefaultAsync(o => o.OrderId == request.OrderId && o.UserId == userId);
+
+            if (order == null)
+            {
+                return false;
+            }
+
+            var currentStatus = ResolveOrderStatus(order.Status);
+            if (!currentStatus.HasValue)
+            {
+                return false;
+            }
+
+            if (currentStatus.Value == OrderStatus.Returned)
+            {
+                return true;
+            }
+
+            if (!CustomerReturnableStatuses.Contains(currentStatus.Value))
+            {
+                return false;
+            }
+
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    var trimmedReason = string.IsNullOrWhiteSpace(request.Reason)
+                        ? null
+                        : request.Reason.Trim();
+
+                    order.Status = nameof(OrderStatus.Returned);
+                    if (!string.IsNullOrWhiteSpace(request.Note))
+                    {
+                        AppendAdminNote(order, request.Note);
+                    }
+
+                    if (StatusCountsTowardsSold(currentStatus.Value))
+                    {
+                        AdjustSoldQuantities(order, -1);
+                    }
+
+                    RestoreInventory(order);
+
+                    var note = trimmedReason != null
+                        ? $"Khách yêu cầu trả hàng: {trimmedReason}"
+                        : "Khách yêu cầu trả hàng";
+
+                    order.OrderStatusHistories.Add(new MINHTAM_Original.Models.Entities.OrderStatusHistory
+                    {
+                        OrderId = order.OrderId,
+                        OldStatus = currentStatus.Value,
+                        NewStatus = OrderStatus.Returned,
+                        Note = note,
+                        ChangedDate = DateTime.Now,
+                        ChangedByUserId = userId
+                    });
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    _logger.LogError(ex, "Error returning order {OrderId}", request.OrderId);
+                    return false;
+                }
+            });
+        }
+
         public async Task<bool> UpdateOrderStatusAsync(UpdateOrderStatusRequestDTO request)
         {
             var order = await _context.Orders
@@ -624,6 +708,10 @@ namespace MINHTAM_Original.Services.Implementations
                                 : request.AdminNote.Trim();
                             break;
 
+                        case OrderStatus.Packing:
+                            historyNote = request.AdminNote ?? "Đơn hàng đang được đóng gói";
+                            break;
+
                         case OrderStatus.Shipping:
                             order.ShippedDate = DateTime.Now;
                             historyNote = request.AdminNote;
@@ -632,6 +720,16 @@ namespace MINHTAM_Original.Services.Implementations
                         case OrderStatus.Delivered:
                             ApplyDeliveredState(order);
                             historyNote = request.AdminNote ?? "Đơn hàng đã giao thành công";
+                            break;
+
+                        case OrderStatus.Refunded:
+                            MarkOrderAsRefunded(order);
+                            historyNote = request.AdminNote ?? "Đã hoàn tiền cho khách hàng";
+                            break;
+
+                        case OrderStatus.Returned:
+                            RestoreInventory(order);
+                            historyNote = request.AdminNote ?? "Đơn hàng chuyển sang trả hàng";
                             break;
 
                         case OrderStatus.Cancelled:
@@ -1040,7 +1138,7 @@ namespace MINHTAM_Original.Services.Implementations
 
             if (current == OrderStatus.Cancelled)
             {
-                return target == OrderStatus.Refunded;
+                return false;
             }
 
             if (current == OrderStatus.Delivered)
@@ -1051,6 +1149,11 @@ namespace MINHTAM_Original.Services.Implementations
             if (current == OrderStatus.Returned)
             {
                 return target == OrderStatus.Refunded;
+            }
+
+            if (current == OrderStatus.Refunded)
+            {
+                return false;
             }
 
             return target switch

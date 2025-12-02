@@ -31,6 +31,7 @@
                     </div>
                     @{ 
                         var normalizedStatus = Model.Status?.Trim();
+                        var reviewableCount = ViewBag.ReviewableItemCount as int? ?? 0;
                         var canCancelOrder = string.Equals(normalizedStatus, "Pending", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(normalizedStatus, "Confirmed", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(normalizedStatus, "Packing", StringComparison.OrdinalIgnoreCase)
@@ -47,6 +48,20 @@
                                     data-order-code="@Model.OrderCode"
                                     onclick="cancelOrder(this)">
                                 <i class="fas fa-times"></i> Hủy Đơn
+                            </button>
+                        </div>
+                    }
+                    else if (Model.CanReturn)
+                    {
+                        <div class="alert alert-info d-flex align-items-center mt-3 mb-0">
+                            <i class="fas fa-undo-alt me-2"></i>
+                            <div class="flex-grow-1">Đơn hàng đã giao. Bạn có thể yêu cầu trả hàng nếu sản phẩm không như mong muốn.</div>
+                            <button class="btn btn-sm btn-outline-primary ms-3"
+                                    type="button"
+                                    data-order-id="@Model.OrderId"
+                                    data-order-code="@Model.OrderCode"
+                                    onclick="openReturnModal(this)">
+                                <i class="fas fa-undo"></i> Trả hàng
                             </button>
                         </div>
                     }
@@ -213,9 +228,13 @@
 
                     @if (Model.Status == "Delivered" && Model.CanReview)
                     {
-                        <a asp-controller="Review" asp-action="Create" asp-route-orderId="@Model.OrderId" 
-                           class="btn btn-warning w-100 mb-2">
+                        <a asp-controller="Review" asp-action="Eligible" asp-route-orderId="@Model.OrderId" 
+                           class="btn btn-warning w-100 mb-2 d-flex justify-content-center align-items-center gap-2">
                             <i class="fas fa-star"></i> Đánh Giá Sản Phẩm
+                            @if (reviewableCount > 0)
+                            {
+                                <span class="badge bg-dark text-white">@reviewableCount</span>
+                            }
                         </a>
                     }
 
@@ -228,6 +247,12 @@
                         <button class="btn btn-outline-secondary w-100 mt-2" onclick="repurchase(@Model.OrderId)">
                             <i class="fas fa-redo"></i> Mua Lại
                         </button>
+                        @if (Model.CanReturn)
+                        {
+                            <button class="btn btn-outline-danger w-100 mt-2" data-order-id="@Model.OrderId" data-order-code="@Model.OrderCode" onclick="openReturnModal(this)">
+                                <i class="fas fa-undo-alt"></i> Yêu cầu trả hàng
+                            </button>
+                        }
                     }
                 </div>
             </div>
@@ -292,6 +317,52 @@
     </div>
 </div>
 
+<!-- Return Order Modal -->
+<div class="modal fade" id="returnOrderModal" tabindex="-1" aria-labelledby="returnOrderModalLabel" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <p class="text-uppercase text-muted small mb-1">Trả hàng</p>
+                    <h5 class="modal-title fw-bold" id="returnOrderModalLabel">
+                        Đơn hàng <span id="returnOrderCode" class="text-primary"></span>
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info border-0 bg-info bg-opacity-10 text-info d-flex align-items-start gap-2">
+                    <i class="fas fa-info-circle fa-lg mt-1"></i>
+                    <div>
+                        Sau khi xác nhận, đơn hàng sẽ chuyển sang trạng thái <strong>Trả hàng</strong>. Bộ phận CSKH sẽ liên hệ để hỗ trợ bạn.
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="returnReason" class="form-label fw-semibold">Lý do trả hàng <span class="text-danger">*</span></label>
+                    <textarea id="returnReason" class="form-control" rows="3" maxlength="500" placeholder="Mô tả lý do trả hàng..."></textarea>
+                    <div class="d-flex justify-content-between small text-muted mt-1">
+                        <span>Vui lòng cung cấp thông tin chi tiết để chúng tôi hỗ trợ.</span>
+                        <span id="returnReasonCount">0/500</span>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <label for="returnNote" class="form-label fw-semibold">Ghi chú bổ sung</label>
+                    <textarea id="returnNote" class="form-control" rows="2" maxlength="500" placeholder="Ví dụ: sản phẩm bị lỗi, sai màu sắc..."></textarea>
+                    <div class="text-end small text-muted mt-1" id="returnNoteCount">0/500</div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Đóng
+                </button>
+                <button type="button" class="btn btn-primary px-4" id="confirmReturnBtn" onclick="saveReturnOrder()">
+                    <i class="fas fa-paper-plane me-1"></i> Gửi yêu cầu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="d-none">
     @Html.AntiForgeryToken()
 </div>
@@ -331,7 +402,15 @@
         const cancelReasonCount = document.getElementById('cancelReasonCount');
         const cancelOrderCodeLabel = document.getElementById('cancelOrderCode');
         const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+        const returnModalElement = document.getElementById('returnOrderModal');
+        const returnReasonInput = document.getElementById('returnReason');
+        const returnReasonCount = document.getElementById('returnReasonCount');
+        const returnNoteInput = document.getElementById('returnNote');
+        const returnNoteCount = document.getElementById('returnNoteCount');
+        const returnOrderCodeLabel = document.getElementById('returnOrderCode');
+        const confirmReturnBtn = document.getElementById('confirmReturnBtn');
         let cancelModalInstance = null;
+        let returnModalInstance = null;
 
         if (cancelModalElement) {
             cancelModalInstance = new bootstrap.Modal(cancelModalElement);
@@ -350,9 +429,44 @@
             });
         }
 
+        if (returnModalElement) {
+            returnModalInstance = new bootstrap.Modal(returnModalElement);
+            returnModalElement.addEventListener('hidden.bs.modal', () => {
+                returnModalElement.dataset.orderId = '';
+                if (returnReasonInput) {
+                    returnReasonInput.value = '';
+                    if (returnReasonCount) {
+                        returnReasonCount.textContent = '0/500';
+                    }
+                }
+                if (returnNoteInput) {
+                    returnNoteInput.value = '';
+                    if (returnNoteCount) {
+                        returnNoteCount.textContent = '0/500';
+                    }
+                }
+                if (confirmReturnBtn) {
+                    confirmReturnBtn.disabled = false;
+                    confirmReturnBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Gửi yêu cầu';
+                }
+            });
+        }
+
         cancelReasonInput?.addEventListener('input', () => {
             if (cancelReasonCount) {
                 cancelReasonCount.textContent = `${cancelReasonInput.value.length}/500`;
+            }
+        });
+
+        returnReasonInput?.addEventListener('input', () => {
+            if (returnReasonCount) {
+                returnReasonCount.textContent = `${returnReasonInput.value.length}/500`;
+            }
+        });
+
+        returnNoteInput?.addEventListener('input', () => {
+            if (returnNoteCount) {
+                returnNoteCount.textContent = `${returnNoteInput.value.length}/500`;
             }
         });
 
@@ -423,6 +537,77 @@
                 if (confirmCancelBtn) {
                     confirmCancelBtn.disabled = false;
                     confirmCancelBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Xác nhận hủy';
+                }
+            });
+        }
+
+        function openReturnModal(button) {
+            if (!button || !returnModalInstance || !returnModalElement) return;
+
+            const orderId = Number(button.dataset.orderId);
+            if (!orderId) {
+                Swal.fire('Lỗi', 'Không xác định được đơn hàng', 'error');
+                return;
+            }
+
+            returnModalElement.dataset.orderId = orderId.toString();
+            if (returnOrderCodeLabel) {
+                const code = button.dataset.orderCode ?? '';
+                returnOrderCodeLabel.textContent = code ? `#${code}` : '';
+            }
+
+            returnModalInstance.show();
+        }
+
+        function saveReturnOrder() {
+            if (!returnModalElement) return;
+
+            const orderId = Number(returnModalElement.dataset.orderId);
+            if (!orderId) {
+                Swal.fire('Lỗi', 'Không xác định được đơn hàng', 'error');
+                return;
+            }
+
+            const reason = returnReasonInput?.value.trim() ?? '';
+            if (!reason) {
+                Swal.fire('Lỗi', 'Vui lòng nhập lý do trả hàng', 'error');
+                return;
+            }
+
+            const note = returnNoteInput?.value.trim();
+            const headers = { 'Content-Type': 'application/json' };
+            const token = antiForgeryToken();
+            if (token) {
+                headers['RequestVerificationToken'] = token;
+            }
+
+            if (confirmReturnBtn) {
+                confirmReturnBtn.disabled = true;
+                confirmReturnBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang gửi';
+            }
+
+            fetch('/Order/Return', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ orderId, reason, note })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    returnModalInstance?.hide();
+                    Swal.fire('Thành công', data.message ?? 'Chúng tôi đã ghi nhận yêu cầu trả hàng.', 'success')
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire('Lỗi', data.message ?? 'Không thể gửi yêu cầu trả hàng', 'error');
+                }
+            })
+            .catch(() => {
+                Swal.fire('Lỗi', 'Có lỗi xảy ra khi gửi yêu cầu trả hàng', 'error');
+            })
+            .finally(() => {
+                if (confirmReturnBtn) {
+                    confirmReturnBtn.disabled = false;
+                    confirmReturnBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Gửi yêu cầu';
                 }
             });
         }

@@ -1,0 +1,328 @@
+@model List<MINHTAM_Original.Models.DTOs.EligibleReviewItemDTO>
+@{
+    var firstItem = Model.FirstOrDefault();
+    var orderCode = firstItem?.OrderCode ?? "";
+    ViewData["Title"] = string.IsNullOrEmpty(orderCode) ? "Đánh giá sản phẩm" : $"Đánh giá đơn #{orderCode}";
+}
+
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-comment-dots text-warning"></i>
+                @((string.IsNullOrEmpty(orderCode) ? "Đánh giá sản phẩm" : $"Đánh giá đơn hàng #{orderCode}"))
+            </h2>
+            @if (firstItem?.DeliveredDate != null)
+            {
+                <p class="text-muted mb-0">
+                    Đơn hàng giao ngày @firstItem.DeliveredDate.Value.ToString("dd/MM/yyyy HH:mm")
+                </p>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            @if (firstItem != null)
+            {
+                <a asp-controller="Order" asp-action="Details" asp-route-id="@firstItem.OrderId" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Quay lại đơn hàng
+                </a>
+            }
+            <a asp-controller="Review" asp-action="MyReviews" class="btn btn-outline-primary">
+                <i class="fas fa-star"></i> Đánh giá của tôi
+            </a>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info shadow-sm">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-info-circle fa-2x me-3 text-primary"></i>
+                <div>
+                    <h5 class="mb-1">Không còn sản phẩm nào cần đánh giá</h5>
+                    <p class="mb-0 text-muted">Tất cả sản phẩm trong đơn này đã được bạn đánh giá hoặc đơn không tồn tại.</p>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-4">
+            <a asp-controller="Order" asp-action="Index" class="btn btn-primary">
+                <i class="fas fa-shopping-bag"></i> Xem đơn hàng khác
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                var cardId = $"eligible-card-{item.OrderDetailId}";
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div id="@cardId" class="eligible-card shadow-sm h-100 p-3 bg-white rounded-4 border">
+                        <div class="d-flex gap-3">
+                            <img src="@item.ProductImage" alt="@item.ProductName" class="eligible-thumb" />
+                            <div class="flex-grow-1">
+                                <h5 class="fw-semibold mb-1">@item.ProductName</h5>
+                                <p class="text-muted small mb-2">@(!string.IsNullOrEmpty(item.VariantInfo) ? item.VariantInfo : "Phiên bản tiêu chuẩn")</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="price text-danger fw-bold">@item.TotalPrice.ToString("N0") ₫</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button"
+                                class="btn btn-warning w-100 mt-3 btn-write-review"
+                                data-card-id="@cardId"
+                                data-product-id="@item.ProductId"
+                                data-order-detail-id="@item.OrderDetailId"
+                                data-product-name="@item.ProductName"
+                                data-product-image="@item.ProductImage">
+                            <i class="fas fa-pen"></i> Viết đánh giá
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-0">
+                <div>
+                    <p class="text-uppercase text-muted small mb-1">Đánh giá sản phẩm</p>
+                    <h5 class="modal-title fw-bold" id="reviewModalLabel">Viết đánh giá</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex gap-3 align-items-center mb-3">
+                    <img id="reviewProductImage" src="" alt="Sản phẩm" class="eligible-thumb" />
+                    <div>
+                        <h5 class="mb-1" id="reviewProductName"></h5>
+                        <p class="text-muted mb-0">Chia sẻ trải nghiệm sau khi nhận hàng</p>
+                    </div>
+                </div>
+                <form id="reviewForm">
+                    <input type="hidden" id="reviewProductId" />
+                    <input type="hidden" id="reviewOrderDetailId" />
+                    <input type="hidden" id="reviewCardId" />
+                    <input type="hidden" id="reviewRating" value="5" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Đánh giá tổng thể <span class="text-danger">*</span></label>
+                        <div class="rating-selector">
+                            <button type="button" class="rating-star active" data-value="1"><i class="fas fa-star"></i></button>
+                            <button type="button" class="rating-star active" data-value="2"><i class="fas fa-star"></i></button>
+                            <button type="button" class="rating-star active" data-value="3"><i class="fas fa-star"></i></button>
+                            <button type="button" class="rating-star active" data-value="4"><i class="fas fa-star"></i></button>
+                            <button type="button" class="rating-star active" data-value="5"><i class="fas fa-star"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reviewTitle" class="form-label fw-semibold">Tiêu đề</label>
+                        <input type="text" id="reviewTitle" class="form-control" maxlength="200" placeholder="Ví dụ: Chất lượng vượt mong đợi" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reviewComment" class="form-label fw-semibold">Nội dung đánh giá <span class="text-danger">*</span></label>
+                        <textarea id="reviewComment" class="form-control" rows="4" maxlength="1000" placeholder="Hãy chia sẻ điều bạn thích hoặc chưa hài lòng..."></textarea>
+                        <div class="form-text">Tối đa 1000 ký tự.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="reviewImagesInput" class="form-label fw-semibold">Link hình ảnh minh họa (tùy chọn)</label>
+                        <textarea id="reviewImagesInput" class="form-control" rows="2" placeholder="Mỗi dòng là một đường dẫn hình ảnh hợp lệ"></textarea>
+                        <div class="form-text">Hiện tại chỉ hỗ trợ dán đường dẫn hình ảnh đã có sẵn.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
+                            Gửi đánh giá
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+@section Styles {
+    <style>
+        .eligible-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .eligible-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+        }
+        .eligible-thumb {
+            width: 90px;
+            height: 90px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 1px solid #f1f1f5;
+            background: #fff;
+        }
+        .rating-selector {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .rating-star {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f4ff;
+            color: #ffb02e;
+            font-size: 1.3rem;
+            transition: background 0.2s ease;
+        }
+        .rating-star.active,
+        .rating-star:hover {
+            background: #ffe7c2;
+        }
+        #reviewForm .form-text {
+            font-size: 0.85rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const ratingMap = {
+                1: 'OneStar',
+                2: 'TwoStars',
+                3: 'ThreeStars',
+                4: 'FourStars',
+                5: 'FiveStars'
+            };
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+            const modalElement = document.getElementById('reviewModal');
+            const reviewModal = modalElement ? new bootstrap.Modal(modalElement) : null;
+            const reviewForm = document.getElementById('reviewForm');
+            const spinner = reviewForm?.querySelector('.spinner-border');
+
+            const reviewFields = {
+                productId: document.getElementById('reviewProductId'),
+                orderDetailId: document.getElementById('reviewOrderDetailId'),
+                cardId: document.getElementById('reviewCardId'),
+                rating: document.getElementById('reviewRating'),
+                title: document.getElementById('reviewTitle'),
+                comment: document.getElementById('reviewComment'),
+                images: document.getElementById('reviewImagesInput'),
+                productName: document.getElementById('reviewProductName'),
+                productImage: document.getElementById('reviewProductImage')
+            };
+
+            const setRating = (value) => {
+                const ratingButtons = modalElement.querySelectorAll('.rating-star');
+                ratingButtons.forEach(btn => {
+                    const btnValue = parseInt(btn.dataset.value);
+                    if (btnValue <= value) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                reviewFields.rating.value = value;
+            };
+
+            if (modalElement) {
+                modalElement.querySelectorAll('.rating-star').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const value = parseInt(btn.dataset.value);
+                        setRating(value);
+                    });
+                });
+            }
+
+            document.querySelectorAll('.btn-write-review').forEach(button => {
+                button.addEventListener('click', () => {
+                    reviewFields.productId.value = button.dataset.productId;
+                    reviewFields.orderDetailId.value = button.dataset.orderDetailId;
+                    reviewFields.cardId.value = button.dataset.cardId;
+                    reviewFields.productName.textContent = button.dataset.productName;
+                    reviewFields.productImage.src = button.dataset.productImage;
+                    reviewFields.title.value = '';
+                    reviewFields.comment.value = '';
+                    reviewFields.images.value = '';
+                    setRating(5);
+                    reviewModal?.show();
+                });
+            });
+
+            const toggleLoading = (isLoading) => {
+                if (!spinner) return;
+                if (isLoading) {
+                    spinner.classList.remove('d-none');
+                } else {
+                    spinner.classList.add('d-none');
+                }
+            };
+
+            reviewForm?.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const ratingValue = parseInt(reviewFields.rating.value) || 5;
+                const comment = reviewFields.comment.value.trim();
+
+                if (!comment) {
+                    Swal.fire('Thiếu thông tin', 'Vui lòng chia sẻ cảm nhận của bạn.', 'warning');
+                    return;
+                }
+
+                const imageUrls = reviewFields.images.value
+                    .split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+
+                const payload = {
+                    ProductId: parseInt(reviewFields.productId.value),
+                    OrderDetailId: parseInt(reviewFields.orderDetailId.value),
+                    Rating: ratingMap[ratingValue] ?? ratingMap[5],
+                    Title: reviewFields.title.value.trim(),
+                    Comment: comment,
+                    ImageUrls: imageUrls
+                };
+
+                toggleLoading(true);
+                try {
+                    const response = await fetch('/Order/WriteReview', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const card = document.getElementById(reviewFields.cardId.value);
+                        card?.remove();
+                        Swal.fire('Thành công', data.message, 'success');
+                        reviewModal?.hide();
+
+                        if (!document.querySelector('.eligible-card')) {
+                            setTimeout(() => window.location.reload(), 800);
+                        }
+                    } else {
+                        Swal.fire('Không thể gửi đánh giá', data.message ?? 'Vui lòng thử lại sau.', 'error');
+                    }
+                } catch (error) {
+                    Swal.fire('Lỗi hệ thống', 'Không thể kết nối tới máy chủ.', 'error');
+                } finally {
+                    toggleLoading(false);
+                }
+            });
+        })();
+    </script>
+}

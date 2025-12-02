@@ -4,6 +4,12 @@
     ViewData["Title"] = "Quản lý danh mục";
 }
 
+@{
+    var parentCategories = ViewBag.ParentCategories as List<CategoryDTO> ?? new();
+    int? selectedParentId = ViewBag.ParentId as int?;
+    bool? selectedStatus = ViewBag.IsActive as bool?;
+}
+
 <div class="row mb-4">
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center">
@@ -25,21 +31,24 @@
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-4">
-                <input type="text" class="form-control" name="search" placeholder="Tìm kiếm danh mục..." 
-                       value="@Context.Request.Query["search"]">
+                <input type="text" class="form-control" name="searchTerm" placeholder="Tìm kiếm danh mục..." 
+                       value="@ViewBag.SearchTerm">
             </div>
             <div class="col-md-3">
                 <select class="form-select" name="parentId">
                     <option value="">Tất cả cấp độ</option>
-                    <option value="0" selected="@(Context.Request.Query["parentId"] == "0")">Danh mục gốc</option>
-                    @* Load parent categories from ViewBag *@
+                    <option value="0" selected="@(selectedParentId.HasValue && selectedParentId.Value == 0)">Danh mục gốc</option>
+                    @foreach (var parent in parentCategories)
+                    {
+                        <option value="@parent.CategoryId" selected="@(selectedParentId == parent.CategoryId)">@parent.CategoryName</option>
+                    }
                 </select>
             </div>
             <div class="col-md-3">
                 <select class="form-select" name="isActive">
                     <option value="">Tất cả trạng thái</option>
-                    <option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Hoạt động</option>
-                    <option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Ngừng hoạt động</option>
+                    <option value="true" selected="@(selectedStatus.HasValue && selectedStatus.Value)">Hoạt động</option>
+                    <option value="false" selected="@(selectedStatus.HasValue && !selectedStatus.Value)">Ngừng hoạt động</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -186,6 +195,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="categoryForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
                 <div class="modal-body">
                     <input type="hidden" id="categoryId" name="CategoryId">
                     
@@ -282,7 +292,7 @@
                     $('#displayOrder').val(category.displayOrder);
                     $('#isActive').prop('checked', category.isActive);
                     
-                    loadParentCategories(category.parentCategoryId);
+                    loadParentCategories(category.parentCategoryId, category.categoryId);
                     
                     if (category.imageUrl) {
                         $('#currentImage').html(`
@@ -292,8 +302,16 @@
                             </div>
                         `);
                     }
+                    else {
+                        $('#currentImage').html('');
+                    }
                     
-                    $('#categoryModal').modal('show');
+                    if (window.bootstrap && bootstrap.Modal) {
+                        const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal'));
+                        modalInstance.show();
+                    } else {
+                        $('#categoryModal').modal('show');
+                    }
                 },
                 error: function() {
                     Swal.fire('Lỗi!', 'Không thể tải thông tin danh mục', 'error');
@@ -301,9 +319,10 @@
             });
         }
 
-        function loadParentCategories(selectedId = null) {
+        function loadParentCategories(selectedId = null, excludeId = null) {
+            const query = excludeId ? `?excludeId=${excludeId}` : '';
             $.ajax({
-                url: '/Admin/Category/GetParentCategories',
+                url: '/Admin/Category/GetParentCategories' + query,
                 type: 'GET',
                 success: function(categories) {
                     let options = '<option value="">-- Danh mục gốc --</option>';
@@ -345,6 +364,7 @@
         });
 
         function deleteCategory(categoryId, categoryName) {
+            const token = $('input[name="__RequestVerificationToken"]').first().val();
             Swal.fire({
                 title: 'Xác nhận xóa?',
                 text: `Bạn có chắc muốn xóa danh mục "${categoryName}"? Tất cả danh mục con cũng sẽ bị xóa.`,
@@ -359,6 +379,9 @@
                     $.ajax({
                         url: '/Admin/Category/Delete/' + categoryId,
                         type: 'POST',
+                        data: {
+                            __RequestVerificationToken: token
+                        },
                         success: function(response) {
                             if (response.success) {
                                 Swal.fire('Đã xóa!', response.message, 'success').then(() => {

@@ -52,6 +52,61 @@ namespace MINHTAM_Original.Services.Implementations
             return reviews;
         }
 
+        public async Task<List<EligibleReviewItemDTO>> GetEligibleReviewItemsAsync(int userId, int orderId)
+        {
+            var deliveredOrder = await _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.Product)
+                .Where(o => o.OrderId == orderId && o.UserId == userId && o.Status == nameof(OrderStatus.Delivered))
+                .Select(o => new
+                {
+                    o.OrderId,
+                    o.OrderCode,
+                    o.DeliveredDate,
+                    Items = o.OrderDetails.Select(od => new
+                    {
+                        od.OrderDetailId,
+                        od.ProductId,
+                        od.ProductName,
+                        ProductImage = od.ProductImage
+                            ?? od.Product.ProductImages
+                                .Where(i => i.IsMain)
+                                .Select(i => i.ImageUrl)
+                                .FirstOrDefault()
+                            ?? "/images/no-image.svg",
+                        od.VariantInfo,
+                        od.TotalPrice
+                    })
+                })
+                .FirstOrDefaultAsync();
+
+            if (deliveredOrder == null)
+            {
+                return new List<EligibleReviewItemDTO>();
+            }
+
+            var reviewedItems = await _context.Reviews
+                .Where(r => r.OrderDetailId.HasValue && r.UserId == userId)
+                .Select(r => r.OrderDetailId!.Value)
+                .ToListAsync();
+
+            return deliveredOrder.Items
+                .Where(item => !reviewedItems.Contains(item.OrderDetailId))
+                .Select(item => new EligibleReviewItemDTO
+                {
+                    OrderId = deliveredOrder.OrderId,
+                    OrderCode = deliveredOrder.OrderCode,
+                    DeliveredDate = deliveredOrder.DeliveredDate,
+                    ProductId = item.ProductId,
+                    OrderDetailId = item.OrderDetailId,
+                    ProductName = item.ProductName,
+                    ProductImage = item.ProductImage,
+                    VariantInfo = item.VariantInfo,
+                    TotalPrice = item.TotalPrice
+                })
+                .ToList();
+        }
+
         public async Task<PagedResultDTO<ReviewDTO>> GetProductReviewsAsync(int productId, int pageNumber = 1, int pageSize = 10, bool onlyApproved = true)
         {
             var query = _context.Reviews

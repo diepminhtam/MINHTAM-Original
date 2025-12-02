@@ -96,10 +96,14 @@ namespace MINHTAM_Original.Services.Implementations
 
         public async Task<int> CreateBrandAsync(BrandRequestDTO request)
         {
+            var slug = !string.IsNullOrWhiteSpace(request.Slug)
+                ? request.Slug.ToSlug()
+                : request.BrandName.ToSlug();
+
             var brand = new Brand
             {
                 BrandName = request.BrandName,
-                Slug = request.BrandName.ToSlug(),
+                Slug = slug,
                 Description = request.Description,
                 LogoUrl = request.LogoUrl,
                 IsActive = request.IsActive,
@@ -121,8 +125,12 @@ namespace MINHTAM_Original.Services.Implementations
                 var brand = await _context.Brands.FindAsync(request.BrandId.Value);
                 if (brand == null) return false;
 
+                var slug = !string.IsNullOrWhiteSpace(request.Slug)
+                    ? request.Slug.ToSlug()
+                    : request.BrandName.ToSlug();
+
                 brand.BrandName = request.BrandName;
-                brand.Slug = request.BrandName.ToSlug();
+                brand.Slug = slug;
                 brand.Description = request.Description;
                 brand.LogoUrl = request.LogoUrl;
                 brand.IsActive = request.IsActive;

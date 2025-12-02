@@ -33,15 +33,13 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(OrderFilterDTO filter)
         {
-            var ordersTask = _orderService.GetAllOrdersAsync(filter);
-            var statisticsTask = _orderService.GetOrderStatisticsByStatusAsync();
+            var orders = await _orderService.GetAllOrdersAsync(filter);
+            var statistics = await _orderService.GetOrderStatisticsByStatusAsync();
 
-            await Task.WhenAll(ordersTask, statisticsTask);
-
-            PopulateStatusViewData(statisticsTask.Result);
+            PopulateStatusViewData(statistics);
             PopulateFilterViewData(filter);
 
-            return View(ordersTask.Result);
+            return View(orders);
         }
 
         [HttpGet]
@@ -244,6 +242,66 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error delivering order {OrderId}", orderId);
+                return Json(new { success = false, message = "Có lỗi khi cập nhật đơn hàng" });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReturnOrder(int orderId, string? adminNote)
+        {
+            try
+            {
+                var request = new UpdateOrderStatusRequestDTO
+                {
+                    OrderId = orderId,
+                    NewStatus = OrderStatus.Returned,
+                    AdminNote = adminNote,
+                    ChangedByUserId = GetCurrentUserId()
+                };
+
+                var result = await _orderService.UpdateOrderStatusAsync(request);
+
+                if (result)
+                {
+                    return Json(new { success = true, message = "Đơn hàng đã chuyển sang Trả hàng" });
+                }
+
+                return Json(new { success = false, message = "Không thể cập nhật đơn hàng" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error returning order {OrderId}", orderId);
+                return Json(new { success = false, message = "Có lỗi khi cập nhật đơn hàng" });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RefundOrder(int orderId, string? adminNote)
+        {
+            try
+            {
+                var request = new UpdateOrderStatusRequestDTO
+                {
+                    OrderId = orderId,
+                    NewStatus = OrderStatus.Refunded,
+                    AdminNote = adminNote,
+                    ChangedByUserId = GetCurrentUserId()
+                };
+
+                var result = await _orderService.UpdateOrderStatusAsync(request);
+
+                if (result)
+                {
+                    return Json(new { success = true, message = "Đơn hàng đã chuyển sang trạng thái Hoàn tiền" });
+                }
+
+                return Json(new { success = false, message = "Không thể cập nhật đơn hàng" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error refunding order {OrderId}", orderId);
                 return Json(new { success = false, message = "Có lỗi khi cập nhật đơn hàng" });
             }
         }

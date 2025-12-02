@@ -1,31 +1,118 @@
+@model MINHTAM_Original.Models.DTOs.CategoryRequestDTO
 @{
     ViewData["Title"] = "Chỉnh sửa danh mục";
+    var parentCategories = ViewBag.ParentCategories as List<MINHTAM_Original.Models.DTOs.CategoryDTO> ?? new();
 }
 
 <div class="container-fluid">
     <div class="row">
-        <div class="col-12">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 bg-warning text-dark">
-                    <h6 class="m-0 font-weight-bold">
-                        <i class="fas fa-edit me-2"></i>Chỉnh sửa danh mục
-                    </h6>
+        <div class="col-lg-10 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 text-dark"><i class="fas fa-edit me-2"></i>Chỉnh sửa danh mục</h5>
+                        <a asp-action="Index" class="btn btn-outline-dark btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>Quay lại
+                        </a>
+                    </div>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info text-center" role="alert">
-                        <i class="fas fa-info-circle fa-3x mb-3"></i>
-                        <h4 class="alert-heading">Chức năng đang được phát triển</h4>
-                        <p>Tính năng chỉnh sửa danh mục đang trong quá trình phát triển và sẽ sớm được cập nhật.</p>
-                        <hr>
-                        <p class="mb-0">Vui lòng quay lại sau hoặc liên hệ bộ phận kỹ thuật để biết thêm chi tiết.</p>
-                        <div class="mt-3">
-                            <a href="@Url.Action("Index", "Category", new { area = "Admin" })" class="btn btn-primary">
-                                <i class="fas fa-arrow-left me-2"></i>Quay lại danh sách
-                            </a>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <form asp-action="Edit" asp-route-id="@Model.CategoryId" method="post" enctype="multipart/form-data" novalidate>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="CategoryId" />
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <label asp-for="CategoryName" class="form-label"></label>
+                                <input asp-for="CategoryName" class="form-control" required />
+                                <span asp-validation-for="CategoryName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Slug" class="form-label">Slug</label>
+                                <input asp-for="Slug" class="form-control" />
+                                <span asp-validation-for="Slug" class="text-danger"></span>
+                                <small class="text-muted">Có thể chỉnh sửa slug nếu cần.</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="ParentCategoryId" class="form-label">Danh mục cha</label>
+                                <select asp-for="ParentCategoryId" class="form-select">
+                                    <option value="">-- Danh mục gốc --</option>
+                                    @foreach (var parent in parentCategories)
+                                    {
+                                        <option value="@parent.CategoryId" selected="@(Model.ParentCategoryId == parent.CategoryId ? "selected" : null)">@parent.CategoryName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="DisplayOrder" class="form-label">Thứ tự hiển thị</label>
+                                <input asp-for="DisplayOrder" type="number" class="form-control" />
+                                <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label">Mô tả</label>
+                                <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+                                <span asp-validation-for="Description" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Hình ảnh</label>
+                                <input type="file" class="form-control" name="imageFile" accept="image/*" />
+                                <span asp-validation-for="ImageUrl" class="text-danger"></span>
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <div class="mt-2">
+                                        <p class="text-muted mb-2">Hình ảnh hiện tại:</p>
+                                        <img src="@Model.ImageUrl" class="img-thumbnail" style="max-height:140px;" alt="@Model.CategoryName" />
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <div class="form-check form-switch mt-4">
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                    <label class="form-check-label" asp-for="IsActive">Hoạt động</label>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                        <div class="mt-4 d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-light">Hủy</a>
+                            <button type="submit" class="btn btn-warning text-dark">
+                                <i class="fas fa-save me-1"></i>Lưu thay đổi
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const nameInput = document.getElementById('CategoryName');
+            const slugInput = document.getElementById('Slug');
+            if (!nameInput || !slugInput) return;
+
+            const generateSlug = (value) => {
+                return value
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '');
+            };
+
+            nameInput.addEventListener('input', () => {
+                if (!slugInput.dataset.manual) {
+                    slugInput.value = generateSlug(nameInput.value);
+                }
+            });
+
+            slugInput.addEventListener('input', () => {
+                slugInput.dataset.manual = 'true';
+            });
+        })();
+    </script>
+}

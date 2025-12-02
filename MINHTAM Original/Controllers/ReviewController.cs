@@ -34,5 +34,18 @@ namespace MINHTAM_Original.Controllers
             var reviews = await _reviewService.GetUserReviewsAsync(userId, pageNumber, pageSize);
             return View(reviews);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> Eligible(int orderId)
+        {
+            var userId = GetUserId();
+            if (userId == 0)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var eligibleItems = await _reviewService.GetEligibleReviewItemsAsync(userId, orderId);
+            return View(eligibleItems);
+        }
     }
 }

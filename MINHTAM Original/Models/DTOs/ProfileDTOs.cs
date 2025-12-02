@@ -182,6 +182,22 @@ namespace MINHTAM_Original.Models.DTOs
     }
 
     /// <summary>
+    /// DTO hiển thị sản phẩm đủ điều kiện đánh giá
+    /// </summary>
+    public class EligibleReviewItemDTO
+    {
+        public int OrderId { get; set; }
+        public string OrderCode { get; set; } = string.Empty;
+        public DateTime? DeliveredDate { get; set; }
+        public int ProductId { get; set; }
+        public int OrderDetailId { get; set; }
+        public string ProductName { get; set; } = string.Empty;
+        public string ProductImage { get; set; } = string.Empty;
+        public string VariantInfo { get; set; } = string.Empty;
+        public decimal TotalPrice { get; set; }
+    }
+
+    /// <summary>
     /// DTO cho tổng hợp đánh giá sản phẩm
     /// </summary>
     public class ProductReviewSummaryDTO

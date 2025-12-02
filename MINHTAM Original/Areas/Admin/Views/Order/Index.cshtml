@@ -212,6 +212,9 @@
                                             case MINHTAM_Original.Models.Enums.OrderStatus.Returned:
                                                 <span class="badge bg-info">Trả hàng</span>
                                                 break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Refunded:
+                                                <span class="badge bg-dark">Đã hoàn tiền</span>
+                                                break;
                                         }
                                     </td>
                                     <td>@order.TotalItems sản phẩm</td>
@@ -226,13 +229,31 @@
                                                     <i class="fas fa-check"></i>
                                                 </button>
                                             }
-                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Confirmed || order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Processing)
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Confirmed || order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Processing || order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Packing)
                                             {
                                                 <button type="button" class="btn btn-sm btn-outline-primary" onclick="updateStatus(@order.OrderId)" title="Cập nhật">
                                                     <i class="fas fa-edit"></i>
                                                 </button>
                                             }
-                                            @if (order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Cancelled && order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Delivered)
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Shipping)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-success" onclick="markDelivered(@order.OrderId)" title="Đánh dấu đã giao">
+                                                    <i class="fas fa-truck-loading"></i>
+                                                </button>
+                                            }
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Delivered)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-warning" onclick="markReturned(@order.OrderId)" title="Chuyển sang Trả hàng">
+                                                    <i class="fas fa-undo-alt"></i>
+                                                </button>
+                                            }
+                                            @if (order.Status == MINHTAM_Original.Models.Enums.OrderStatus.Returned)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="markRefunded(@order.OrderId)" title="Đánh dấu đã hoàn tiền">
+                                                    <i class="fas fa-donate"></i>
+                                                </button>
+                                            }
+                                            @if (order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Cancelled && order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Delivered && order.Status != MINHTAM_Original.Models.Enums.OrderStatus.Refunded)
                                             {
                                                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelOrder(@order.OrderId)" title="Hủy">
                                                     <i class="fas fa-times"></i>
@@ -326,14 +347,14 @@
                     <label for="newStatus" class="form-label">Trạng thái mới <span class="text-danger">*</span></label>
                     <select id="newStatus" class="form-select" required>
                         <option value="">-- Chọn trạng thái --</option>
-                        <option value="Confirmed">Đã xác nhận</option>
-                        <option value="Packing">Đang đóng gói</option>
-                        <option value="Processing">Đang xử lý</option>
-                        <option value="Shipping">Đang giao hàng</option>
-                        <option value="Delivered">Đã giao hàng</option>
-                        <option value="Cancelled">Đã hủy</option>
-                        <option value="Returned">Trả hàng</option>
-                        <option value="Refunded">Đã hoàn tiền</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Confirmed)">Đã xác nhận</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Packing)">Đang đóng gói</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Processing)">Đang xử lý</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Shipping)">Đang giao hàng</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Delivered)">Đã giao hàng</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Cancelled)">Đã hủy</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Returned)">Trả hàng</option>
+                        <option value="@((int)MINHTAM_Original.Models.Enums.OrderStatus.Refunded)">Đã hoàn tiền</option>
                     </select>
                 </div>
                 <div class="mb-3 d-none" id="cancelReasonGroup">
@@ -384,9 +405,31 @@
 
 @section Scripts {
     <script>
+        const STATUS_CANCELLED = @((int)MINHTAM_Original.Models.Enums.OrderStatus.Cancelled);
+        const STATUS_RETURNED = @((int)MINHTAM_Original.Models.Enums.OrderStatus.Returned);
+
         const getAntiForgeryToken = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
 
         const showAdminAlert = (title, message, icon) => Swal.fire(title, message, icon);
+
+        const postForm = (url, data = {}) => {
+            const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+            const token = getAntiForgeryToken();
+            if (token) headers['RequestVerificationToken'] = token;
+
+            const payload = new URLSearchParams();
+            Object.entries(data).forEach(([key, value]) => {
+                if (value !== undefined && value !== null) {
+                    payload.append(key, value);
+                }
+            });
+
+            return fetch(url, {
+                method: 'POST',
+                headers,
+                body: payload.toString()
+            }).then(response => response.json());
+        };
 
         function confirmOrder(orderId) {
             console.log('confirmOrder triggered', orderId);
@@ -446,7 +489,8 @@
         }
 
         newStatusSelect?.addEventListener('change', () => {
-            const isCancel = newStatusSelect.value === 'Cancelled';
+            const newValue = Number(newStatusSelect.value);
+            const isCancel = !Number.isNaN(newValue) && newValue === STATUS_CANCELLED;
             toggleCancelReason(isCancel);
         });
 
@@ -478,16 +522,16 @@
 
         function saveStatusUpdate() {
             const orderId = parseInt(document.getElementById('updateOrderId').value, 10);
-            const newStatus = document.getElementById('newStatus').value;
+            const newStatus = Number(document.getElementById('newStatus').value);
             const note = document.getElementById('statusNote').value.trim();
             const cancelReasonValue = statusCancelReason?.value.trim();
 
-            if (!orderId || !newStatus) {
+            if (!orderId || Number.isNaN(newStatus)) {
                 showAdminAlert('Lỗi', 'Vui lòng chọn trạng thái mới', 'error');
                 return;
             }
 
-            if (newStatus === 'Cancelled' && !cancelReasonValue) {
+            if (newStatus === STATUS_CANCELLED && !cancelReasonValue) {
                 showAdminAlert('Lỗi', 'Vui lòng nhập lý do hủy đơn', 'error');
                 return;
             }
@@ -496,7 +540,7 @@
                 orderId,
                 newStatus,
                 adminNote: note || null,
-                cancelReason: newStatus === 'Cancelled' ? cancelReasonValue : null
+                cancelReason: newStatus === STATUS_CANCELLED ? cancelReasonValue : null
             };
             const headers = {
                 'Content-Type': 'application/json'
@@ -576,6 +620,111 @@
         function exportOrders() {
             const searchParams = new URLSearchParams(window.location.search);
             window.location.href = `/Admin/Order/Export?${searchParams.toString()}`;
+        }
+
+        function markDelivered(orderId) {
+            Swal.fire({
+                title: 'Đánh dấu đơn đã giao?',
+                text: 'Trạng thái đơn sẽ chuyển sang "Đã giao hàng" và được ghi nhận thanh toán.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Đánh dấu đã giao',
+                cancelButtonText: 'Hủy',
+                input: 'textarea',
+                inputPlaceholder: 'Ghi chú thêm (không bắt buộc)'
+            }).then(result => {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                postForm('/Admin/Order/DeliverOrder', {
+                    orderId,
+                    adminNote: result.value?.trim() ?? ''
+                }).then(data => {
+                    if (data.success) {
+                        showAdminAlert('Thành công!', data.message, 'success')
+                            .then(() => location.reload());
+                    } else {
+                        showAdminAlert('Lỗi!', data.message, 'error');
+                    }
+                }).catch(() => {
+                    showAdminAlert('Lỗi!', 'Không thể cập nhật trạng thái đơn hàng', 'error');
+                });
+            });
+        }
+
+        function markReturned(orderId) {
+            Swal.fire({
+                title: 'Chuyển đơn về Trả hàng?',
+                text: 'Đơn hàng đã giao sẽ chuyển sang trạng thái "Trả hàng".',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d39e00',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Xác nhận',
+                cancelButtonText: 'Hủy',
+                input: 'textarea',
+                inputPlaceholder: 'Nhập lý do/ghi chú cho việc trả hàng',
+                inputValidator: (value) => {
+                    if (!value || !value.trim()) {
+                        return 'Vui lòng nhập lý do trả hàng';
+                    }
+                    return null;
+                }
+            }).then(result => {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                postForm('/Admin/Order/ReturnOrder', {
+                    orderId,
+                    adminNote: result.value.trim()
+                }).then(data => {
+                    if (data.success) {
+                        showAdminAlert('Thành công!', data.message, 'success')
+                            .then(() => location.reload());
+                    } else {
+                        showAdminAlert('Lỗi!', data.message, 'error');
+                    }
+                }).catch(() => {
+                    showAdminAlert('Lỗi!', 'Không thể cập nhật trạng thái đơn hàng', 'error');
+                });
+            });
+        }
+
+        function markRefunded(orderId) {
+            Swal.fire({
+                title: 'Đánh dấu đơn đã hoàn tiền?',
+                text: 'Trạng thái đơn hàng sẽ chuyển sang "Đã hoàn tiền".',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#212529',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Đánh dấu hoàn tiền',
+                cancelButtonText: 'Hủy',
+                input: 'textarea',
+                inputPlaceholder: 'Ghi chú (không bắt buộc)'
+            }).then(result => {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                postForm('/Admin/Order/RefundOrder', {
+                    orderId,
+                    adminNote: result.value?.trim() ?? ''
+                }).then(data => {
+                    if (data.success) {
+                        showAdminAlert('Thành công!', data.message, 'success')
+                            .then(() => location.reload());
+                    } else {
+                        showAdminAlert('Lỗi!', data.message, 'error');
+                    }
+                }).catch(() => {
+                    showAdminAlert('Lỗi!', 'Không thể cập nhật trạng thái đơn hàng', 'error');
+                });
+            });
         }
     </script>
 }

@@ -165,7 +165,20 @@ namespace MINHTAM_Original.Controllers
                 ? parsedStatus
                 : MINHTAM_Original.Models.Enums.OrderStatus.Pending;
             viewModel.CanCancel = canCancelStatuses.Contains(orderStatusEnum);
-            viewModel.CanReview = orderStatusEnum == MINHTAM_Original.Models.Enums.OrderStatus.Delivered;
+            viewModel.CanReturn = orderStatusEnum == MINHTAM_Original.Models.Enums.OrderStatus.Delivered;
+
+            List<MINHTAM_Original.Models.DTOs.EligibleReviewItemDTO>? reviewableItems = null;
+            if (orderStatusEnum == MINHTAM_Original.Models.Enums.OrderStatus.Delivered)
+            {
+                reviewableItems = await _reviewService.GetEligibleReviewItemsAsync(userId, orderDto.OrderId);
+                viewModel.CanReview = reviewableItems.Any();
+            }
+            else
+            {
+                viewModel.CanReview = false;
+            }
+
+            ViewBag.ReviewableItemCount = reviewableItems?.Count ?? 0;
 
             // Map thêm các trường mở rộng cho từng sản phẩm nếu cần
             // Nếu muốn truyền sang View Razor, hãy mở rộng OrderDetail entity hoặc tạo ViewModel riêng cho sản phẩm
@@ -210,6 +223,53 @@ namespace MINHTAM_Original.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cancelling order {OrderId} for user {UserId}", model.OrderId, userId);
+                return Json(new { success = false, message = "Có lỗi xảy ra. Vui lòng thử lại sau." });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Return([FromBody] ReturnOrderRequestDTO? model)
+        {
+            var userId = GetUserId();
+            if (userId == 0)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập" });
+            }
+
+            if (model == null)
+            {
+                return Json(new { success = false, message = "Thiếu thông tin đơn hàng" });
+            }
+
+            model.Reason = model.Reason?.Trim() ?? string.Empty;
+            model.Note = model.Note?.Trim();
+
+            if (string.IsNullOrWhiteSpace(model.Reason))
+            {
+                return Json(new { success = false, message = "Vui lòng nhập lý do trả hàng" });
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var error = ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage ?? "Dữ liệu không hợp lệ";
+                return Json(new { success = false, message = error });
+            }
+
+            try
+            {
+                var result = await _orderService.ReturnOrderAsync(userId, model);
+
+                if (result)
+                {
+                    return Json(new { success = true, message = "Yêu cầu trả hàng đã được ghi nhận." });
+                }
+
+                return Json(new { success = false, message = "Không thể trả hàng cho đơn ở trạng thái hiện tại." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error requesting return for order {OrderId} by user {UserId}", model.OrderId, userId);
                 return Json(new { success = false, message = "Có lỗi xảy ra. Vui lòng thử lại sau." });
             }
         }

@@ -39,6 +39,7 @@ public class OrderDetailViewModel
     public List<OrderStatusHistory> StatusHistory { get; set; } = new();
     public bool CanCancel { get; set; }
     public bool CanReview { get; set; }
+    public bool CanReturn { get; set; }
 }
 
 public class OrderTrackingViewModel

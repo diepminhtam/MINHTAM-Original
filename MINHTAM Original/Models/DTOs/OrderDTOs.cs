@@ -90,6 +90,22 @@ namespace MINHTAM_Original.Models.DTOs
     }
 
     /// <summary>
+    /// DTO cho yêu cầu trả hàng của khách
+    /// </summary>
+    public class ReturnOrderRequestDTO
+    {
+        [Required]
+        public int OrderId { get; set; }
+
+        [Required]
+        [MaxLength(500)]
+        public string Reason { get; set; } = string.Empty;
+
+        [MaxLength(500)]
+        public string? Note { get; set; }
+    }
+
+    /// <summary>
     /// DTO cho bộ lọc đơn hàng
     /// </summary>
     public class OrderFilterDTO
