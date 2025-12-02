@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Security.Claims;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Models.Enums;
@@ -32,8 +33,15 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(OrderFilterDTO filter)
         {
-            var orders = await _orderService.GetAllOrdersAsync(filter);
-            return View(orders);
+            var ordersTask = _orderService.GetAllOrdersAsync(filter);
+            var statisticsTask = _orderService.GetOrderStatisticsByStatusAsync();
+
+            await Task.WhenAll(ordersTask, statisticsTask);
+
+            PopulateStatusViewData(statisticsTask.Result);
+            PopulateFilterViewData(filter);
+
+            return View(ordersTask.Result);
         }
 
         [HttpGet]
@@ -362,6 +370,29 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
             var orders = await _orderService.GetAllOrdersAsync(filter);
             return View("Index", orders);
+        }
+
+        private void PopulateStatusViewData(Dictionary<string, int>? statistics)
+        {
+            var stats = statistics ?? new Dictionary<string, int>();
+            ViewBag.PendingCount = GetStatusCount(stats, OrderStatus.Pending);
+            ViewBag.ProcessingCount = GetStatusCount(stats, OrderStatus.Processing);
+            ViewBag.ShippingCount = GetStatusCount(stats, OrderStatus.Shipping);
+            ViewBag.DeliveredCount = GetStatusCount(stats, OrderStatus.Delivered);
+        }
+
+        private static int GetStatusCount(IReadOnlyDictionary<string, int> statistics, OrderStatus status)
+        {
+            return statistics.TryGetValue(status.ToString(), out var count) ? count : 0;
+        }
+
+        private void PopulateFilterViewData(OrderFilterDTO filter)
+        {
+            ViewBag.SearchTerm = filter.OrderCode;
+            ViewBag.Status = filter.Status.HasValue ? (int)filter.Status.Value : (int?)null;
+            ViewBag.PaymentStatus = filter.PaymentStatus.HasValue ? (int)filter.PaymentStatus.Value : (int?)null;
+            ViewBag.FromDate = filter.FromDate?.ToString("yyyy-MM-dd");
+            ViewBag.ToDate = filter.ToDate?.ToString("yyyy-MM-dd");
         }
     }
 }
