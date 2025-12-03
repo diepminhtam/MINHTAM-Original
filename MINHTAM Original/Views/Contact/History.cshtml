@@ -1,0 +1,112 @@
+@model MINHTAM_Original.Models.ViewModels.Contact.ContactHistoryViewModel
+@using MINHTAM_Original.Models.Enums
+@{
+    ViewData["Title"] = "Lịch sử hỗ trợ";
+
+    string StatusBadge(ContactStatus status) => status switch
+    {
+        ContactStatus.New => "badge bg-warning text-dark",
+        ContactStatus.InProgress => "badge bg-info text-dark",
+        ContactStatus.Responded => "badge bg-success",
+        ContactStatus.Closed => "badge bg-secondary",
+        _ => "badge bg-light text-dark"
+    };
+}
+
+<section class="history-hero py-5 text-white">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+            <div>
+                <p class="text-uppercase text-white-50 mb-2" style="letter-spacing: 0.35em; font-size: 0.85rem;">Support History</p>
+                <h1 class="display-5 fw-bold mb-2">Xin chào, @(!string.IsNullOrWhiteSpace(Model.CustomerName) ? Model.CustomerName : "khách hàng")</h1>
+                <p class="lead mb-0">Theo dõi tất cả yêu cầu bạn đã gửi cho MINHTAM Original và xem phản hồi mới nhất từ đội ngũ CSKH.</p>
+            </div>
+            <div class="text-md-end">
+                <a asp-action="Index" class="btn btn-outline-light btn-lg"><i class="fas fa-plus-circle me-2"></i>Mở yêu cầu mới</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                    <div>
+                        <h4 class="mb-1">Trung tâm hỗ trợ của bạn</h4>
+                        <p class="text-muted mb-0">Email đăng ký: <strong>@Model.Email</strong></p>
+                    </div>
+                    <span class="badge bg-dark-subtle text-dark px-3 py-2">
+                        <i class="fas fa-ticket-alt me-2"></i>@Model.Threads.Count thread(s)
+                    </span>
+                </div>
+
+                @if (!Model.Threads.Any())
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <p class="mb-2">Bạn chưa có yêu cầu nào.</p>
+                        <a asp-action="Index" class="btn btn-primary"><i class="fas fa-paper-plane me-2"></i>Gửi yêu cầu đầu tiên</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4">
+                        @foreach (var thread in Model.Threads)
+                        {
+                            <div class="col-12">
+                                <div class="thread-card p-4 h-100">
+                                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                                        <div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                                <span class="thread-code">#@thread.ThreadCode</span>
+                                                <span class="@StatusBadge(thread.Status)">@thread.Status</span>
+                                            </div>
+                                            <h5 class="mb-1">@thread.Subject</h5>
+                                            <p class="text-muted mb-2">Mở lúc @thread.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                                            <p class="mb-0 text-truncate" style="max-width: 640px;">
+                                                <i class="fas fa-comment-dots me-2 text-primary"></i>
+                                                @(string.IsNullOrWhiteSpace(thread.LatestMessageSnippet) ? "Chưa có phản hồi" : thread.LatestMessageSnippet)
+                                            </p>
+                                        </div>
+                                        <div class="text-lg-end">
+                                            <p class="text-muted mb-1">Cập nhật gần nhất</p>
+                                            <p class="fw-semibold mb-3">@((thread.LastMessageAt ?? thread.CreatedAt).ToString("dd/MM/yyyy HH:mm"))</p>
+                                            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                                                <span class="badge bg-danger-subtle text-danger">@thread.UnreadCustomerMessages tin nhắn admin chưa đọc</span>
+                                                <a asp-action="Conversation" asp-route-code="@thread.ThreadCode" asp-route-email="@Model.Email" class="btn btn-outline-primary">
+                                                    <i class="fas fa-comments me-2"></i>Xem phản hồi
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+    <style>
+        .history-hero {
+            background: radial-gradient(circle at top left, #0f172a, #1e293b 60%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+        }
+        .thread-card {
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 20px 35px rgba(15, 23, 42, 0.08);
+        }
+        .thread-code {
+            font-weight: 600;
+            color: #312e81;
+        }
+    </style>
+}

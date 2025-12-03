@@ -244,6 +244,45 @@
                             <div id="couponMessage" class="mt-2"></div>
                         </div>
 
+                        <div class="card checkout-card shadow-sm mb-4 border-0">
+                            <div class="card-header bg-white">
+                                <h5 class="mb-0 checkout-section-title">
+                                    <i class="fas fa-gem text-warning me-2"></i> Điểm Tích Lũy
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="text-muted small">Điểm hiện có</div>
+                                    <div class="fw-semibold">
+                                        <i class="fas fa-coins text-warning me-1"></i>
+                                        <span id="availablePointsLabel">@Model.AvailablePoints.ToString("N0")</span> điểm
+                                    </div>
+                                </div>
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text"><i class="fas fa-arrow-down"></i></span>
+                                    <input type="number" class="form-control" name="PointsToRedeem" id="pointsToRedeemInput"
+                                           min="0"
+                                           max="@Model.AvailablePoints"
+                                           value="@Model.PointsToRedeem"
+                                           placeholder="Nhập số điểm muốn dùng" />
+                                    <button type="button" class="btn btn-outline-primary" id="useAllPointsBtn">Dùng tất cả</button>
+                                    <button type="button" class="btn btn-outline-secondary" id="clearPointsBtn">Bỏ dùng</button>
+                                </div>
+                                <span class="text-danger small">@Html.ValidationMessageFor(m => m.PointsToRedeem)</span>
+                                <small class="text-muted d-block" id="pointsHelperText">
+                                    Mỗi điểm tương đương @Model.PointRedeemValue.ToString("N0") ₫ giảm giá.
+                                </small>
+                                <div class="mt-3 p-3 rounded bg-light">
+                                    <div class="d-flex justify-content-between small text-muted">
+                                        <span>Ước tính nhận thêm</span>
+                                        <strong><span id="pointsEarnPreview" data-value="@Model.PointsEarnedPreview">@Model.PointsEarnedPreview.ToString("N0")</span> điểm</strong>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="pointsPerAmountField" value="@Model.PointsPerAmount" />
+                                <input type="hidden" id="pointRedeemValueField" value="@Model.PointRedeemValue" />
+                            </div>
+                        </div>
+
                         <div class="form-check">
                             <input asp-for="SaveAddress" class="form-check-input" type="checkbox" />
                             <label asp-for="SaveAddress" class="form-check-label">
@@ -330,6 +369,7 @@
                         <span class="badge bg-light text-dark">@Model.Cart.Items.Count sản phẩm</span>
                     </div>
                     <div class="card-body">
+                        @{ var checkoutFinalTotal = Math.Max(Model.Cart.Total - Model.LoyaltyDiscountAmount, 0); }
                         <!-- Product List -->
                         <div style="max-height: 300px; overflow-y: auto;" class="mb-3">
                             @foreach (var item in Model.Cart.Items)
@@ -378,6 +418,15 @@
                             </strong>
                         </div>
 
+                        <div class="checkout-summary-row d-flex justify-content-between mb-2 text-primary" id="checkoutLoyaltyRow" style="display:@(Model.LoyaltyDiscountAmount > 0 ? "flex" : "none")">
+                            <span><i class="fas fa-gem"></i> Giảm Bằng Điểm:</span>
+                            <strong id="checkoutLoyaltyValue" data-base="@Model.LoyaltyDiscountAmount" data-value="@Model.LoyaltyDiscountAmount">
+                                @(Model.LoyaltyDiscountAmount > 0
+                                    ? $"-{Model.LoyaltyDiscountAmount:N0} ₫"
+                                    : "0 ₫")
+                            </strong>
+                        </div>
+
                         <hr />
 
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -385,7 +434,14 @@
                                 <h6 class="mb-0">Tổng Cộng</h6>
                                 <small class="text-muted">Đã bao gồm giảm giá & phí vận chuyển</small>
                             </div>
-                            <h4 class="mb-0 text-danger fw-bold" id="checkoutTotal" data-base="@Model.Cart.Total" data-value="@Model.Cart.Total">@Model.Cart.Total.ToString("N0") ₫</h4>
+                            <h4 class="mb-0 text-danger fw-bold" id="checkoutTotal" data-base="@Model.Cart.Total" data-value="@checkoutFinalTotal">@checkoutFinalTotal.ToString("N0") ₫</h4>
+                        </div>
+
+                        <div class="checkout-summary-row d-flex justify-content-between mb-3 small text-muted">
+                            <span>Điểm dự kiến nhận:</span>
+                            <strong id="checkoutEarnedPoints" data-value="@Model.PointsEarnedPreview">
+                                @Model.PointsEarnedPreview.ToString("N0") điểm
+                            </strong>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 btn-lg mb-2">
@@ -682,6 +738,16 @@
             const $selectedCouponCode = $('#selectedCouponCode');
             const $clearCouponBtn = $('#clearCouponBtn');
             const $couponCurrentLabel = $('#couponCurrentLabel');
+            const loyaltyRow = $('#checkoutLoyaltyRow');
+            const loyaltyValueEl = $('#checkoutLoyaltyValue');
+            const pointsInput = $('#pointsToRedeemInput');
+            const useAllPointsBtn = $('#useAllPointsBtn');
+            const clearPointsBtn = $('#clearPointsBtn');
+            const pointsHelperText = $('#pointsHelperText');
+            const pointsEarnPreview = $('#pointsEarnPreview');
+            const checkoutEarnedPointsEl = $('#checkoutEarnedPoints');
+            const pointsPerAmount = parseNumber($('#pointsPerAmountField').val());
+            const pointRedeemValue = parseNumber($('#pointRedeemValueField').val());
 
             const parseNumber = (value) => {
                 const parsed = Number(value);
@@ -703,7 +769,9 @@
                 const subtotalValue = parseNumber(payload?.subtotal ?? subtotalEl.data('value'));
                 const shippingValue = parseNumber(payload?.shippingFee ?? shippingEl.data('value'));
                 const discountValue = Math.max(0, parseNumber(payload?.discountAmount));
-                const totalValue = parseNumber(payload?.finalAmount ?? (subtotalValue + shippingValue - discountValue));
+                const loyaltyDiscount = Math.max(0, parseNumber(payload?.loyaltyDiscount ?? loyaltyValueEl.data('value')));
+                const baseTotal = subtotalValue + shippingValue - discountValue;
+                const totalValue = parseNumber(payload?.finalAmount ?? (baseTotal - loyaltyDiscount));
 
                 subtotalEl.data('value', subtotalValue).text(formatCurrency(subtotalValue));
                 shippingEl.data('value', shippingValue).text(formatCurrency(shippingValue));
@@ -717,7 +785,75 @@
                     discountValueEl.text('0 ₫');
                 }
 
+                if (loyaltyValueEl.length) {
+                    loyaltyValueEl.data('value', loyaltyDiscount);
+                    if (loyaltyDiscount > 0) {
+                        loyaltyRow.show();
+                        loyaltyValueEl.text('-' + formatCurrency(loyaltyDiscount));
+                    } else {
+                        loyaltyRow.hide();
+                        loyaltyValueEl.text('0 ₫');
+                    }
+                }
+
                 totalEl.data('value', totalValue).text(formatCurrency(totalValue));
+
+                if (checkoutEarnedPointsEl.length) {
+                    const earnedPoints = Math.max(0, parseInt(payload?.earnedPoints ?? checkoutEarnedPointsEl.data('value')) || 0);
+                    checkoutEarnedPointsEl.data('value', earnedPoints).text(`${earnedPoints.toLocaleString('vi-VN')} điểm`);
+                    if (pointsEarnPreview.length) {
+                        pointsEarnPreview.data('value', earnedPoints);
+                        pointsEarnPreview.text(earnedPoints.toLocaleString('vi-VN'));
+                    }
+                }
+            }
+
+            function applyPointsInput(inputPoints) {
+                if (!pointsInput.length) {
+                    return;
+                }
+
+                const subtotalValue = parseNumber(subtotalEl.data('value'));
+                const shippingValue = parseNumber(shippingEl.data('value'));
+                const discountValue = Math.max(0, parseNumber(discountValueEl.data('value')));
+                const baseTotal = subtotalValue + shippingValue - discountValue;
+
+                const maxPoints = Number(pointsInput.attr('max')) || 0;
+                let sanitizedPoints = parseInt(inputPoints, 10);
+                if (isNaN(sanitizedPoints) || sanitizedPoints < 0) {
+                    sanitizedPoints = 0;
+                }
+                sanitizedPoints = Math.min(sanitizedPoints, maxPoints);
+
+                let loyaltyDiscount = sanitizedPoints * pointRedeemValue;
+                if (pointRedeemValue > 0 && loyaltyDiscount > baseTotal) {
+                    sanitizedPoints = Math.floor(baseTotal / pointRedeemValue);
+                    loyaltyDiscount = sanitizedPoints * pointRedeemValue;
+                }
+
+                const finalAmount = Math.max(baseTotal - loyaltyDiscount, 0);
+                const earnedPoints = pointsPerAmount > 0 ? Math.floor(finalAmount / pointsPerAmount) : 0;
+
+                pointsInput.val(sanitizedPoints);
+
+                if (pointsHelperText.length) {
+                    if (sanitizedPoints > 0 && loyaltyDiscount > 0) {
+                        pointsHelperText.removeClass('text-muted').addClass('text-success')
+                            .text(`Sử dụng ${sanitizedPoints.toLocaleString('vi-VN')} điểm, giảm ${formatCurrency(loyaltyDiscount)}.`);
+                    } else {
+                        pointsHelperText.removeClass('text-success').addClass('text-muted')
+                            .text(`Mỗi điểm tương đương ${formatCurrency(pointRedeemValue)} giảm giá.`);
+                    }
+                }
+
+                updateSummaryFromPayload({
+                    subtotal: subtotalValue,
+                    shippingFee: shippingValue,
+                    discountAmount: discountValue,
+                    loyaltyDiscount: loyaltyDiscount,
+                    finalAmount: finalAmount,
+                    earnedPoints: earnedPoints
+                });
             }
 
             function renderCoupons(coupons, preselectedCode) {
@@ -788,6 +924,9 @@
                         discountAmount: 0,
                         finalAmount: baseSubtotal + baseShipping
                     });
+                    if (pointsInput.length) {
+                        applyPointsInput(pointsInput.val());
+                    }
                     setCouponMessage('info', 'Chưa chọn mã giảm giá');
                     setCurrentCouponLabel('');
                     return;
@@ -806,6 +945,9 @@
                         setCouponMessage('success', response.message || 'Đã áp dụng mã giảm giá');
                         setCurrentCouponLabel(code);
                         updateSummaryFromPayload(response);
+                        if (pointsInput.length) {
+                            applyPointsInput(pointsInput.val());
+                        }
                         const modalEl = document.getElementById('couponModal');
                         if (modalEl) {
                             const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
@@ -853,6 +995,10 @@
 
             loadValidCoupons();
 
+            if (pointsInput.length) {
+                applyPointsInput(pointsInput.val());
+            }
+
             $couponList.on('click', '.coupon-card', function () {
                 const code = $(this).data('code');
                 applyCouponByCode(code);
@@ -861,6 +1007,25 @@
             $clearCouponBtn.on('click', function () {
                 applyCouponByCode('');
             });
+
+            if (pointsInput.length) {
+                pointsInput.on('input change', function () {
+                    applyPointsInput($(this).val());
+                });
+
+                if (useAllPointsBtn.length) {
+                    useAllPointsBtn.on('click', function () {
+                        const maxPoints = Number(pointsInput.attr('max')) || 0;
+                        applyPointsInput(maxPoints);
+                    });
+                }
+
+                if (clearPointsBtn.length) {
+                    clearPointsBtn.on('click', function () {
+                        applyPointsInput(0);
+                    });
+                }
+            }
 
             $('#checkoutForm').submit(function (e) {
                 const paymentMethod = $('input[name="PaymentMethod"]:checked').val();

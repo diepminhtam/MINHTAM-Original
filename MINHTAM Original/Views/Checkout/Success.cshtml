@@ -71,6 +71,25 @@
                         </div>
                     </div>
 
+                    @if (Model.LoyaltyPointsEarned > 0 || Model.LoyaltyPointsUsed > 0)
+                    {
+                        <div class="alert alert-warning text-start mb-4">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-gem"></i> Tóm tắt điểm thưởng
+                            </h6>
+                            <ul class="mb-0 small">
+                                @if (Model.LoyaltyPointsUsed > 0)
+                                {
+                                    <li>Bạn đã sử dụng <strong>@Model.LoyaltyPointsUsed.ToString("N0") điểm</strong> tương đương <strong>@Model.LoyaltyDiscountAmount.ToString("N0") ₫</strong> giảm giá.</li>
+                                }
+                                @if (Model.LoyaltyPointsEarned > 0)
+                                {
+                                    <li>Bạn được cộng thêm <strong>@Model.LoyaltyPointsEarned.ToString("N0") điểm</strong> vào tài khoản.</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
                     <!-- Next Steps -->
                     <div class="alert alert-info text-start">
                         <h6 class="alert-heading">

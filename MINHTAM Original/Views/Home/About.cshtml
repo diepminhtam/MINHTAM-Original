@@ -1,54 +1,46 @@
 @{
     ViewData["Title"] = "Giới thiệu";
+    var shopName = ViewBag.ShopName as string ?? "MINHTAM Original";
+    var tagline = ViewBag.ShopTagline as string ?? "Tái định nghĩa phong cách của bạn";
+    var supportAddress = ViewBag.SupportAddress as string ?? "123 Đường ABC, Q.1, TP.HCM";
 }
 
-<!-- Breadcrumb -->
-<nav aria-label="breadcrumb" class="bg-light py-3">
-    <div class="container">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active">Giới thiệu</li>
-        </ol>
-    </div>
-</nav>
-
-<!-- Hero Section -->
-<section class="about-hero bg-gradient text-white py-5">
-    <div class="container text-center">
-        <h1 class="display-4 fw-bold mb-3">Về MINHTAM Fashion</h1>
-        <p class="lead">Thời trang nam hiện đại - Phong cách riêng của bạn</p>
-    </div>
-</section>
-
-<!-- Story Section -->
-<section class="py-5">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-lg-6">
-                <img src="/images/about-story.svg" alt="Our Story" class="img-fluid rounded shadow-lg">
-            </div>
-            <div class="col-lg-6">
-                <h2 class="mb-4">Câu chuyện của chúng tôi</h2>
-                <p class="text-muted">
-                    MINHTAM Fashion được thành lập với sứ mệnh mang đến những sản phẩm thời trang nam chất lượng cao, 
-                    phong cách hiện đại và giá cả hợp lý cho người tiêu dùng Việt Nam.
-                </p>
-                <p class="text-muted">
-                    Với hơn 5 năm kinh nghiệm trong ngành thời trang, chúng tôi tự hào là đối tác tin cậy của hàng 
-                    ngàn khách hàng trên toàn quốc. Mỗi sản phẩm của chúng tôi đều được tuyển chọn kỹ lưỡng, 
-                    đảm bảo chất lượng và phong cách.
-                </p>
-                <div class="row mt-4">
-                    <div class="col-6">
-                        <div class="text-center">
-                            <h3 class="text-primary mb-0">10,000+</h3>
-                            <p class="text-muted">Khách hàng</p>
-                        </div>
+<section class="about-hero text-white py-5">
+    <div class="container py-lg-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <p class="text-uppercase text-white-50 mb-2" style="letter-spacing: 0.4em; font-size: 0.85rem;">Since 2018</p>
+                <h1 class="display-4 fw-bold mb-3">@shopName</h1>
+                <p class="lead mb-4">@tagline</p>
+                <div class="d-flex flex-wrap gap-4">
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Khách hàng</p>
+                        <h3 class="fw-bold mb-0">10.500+</h3>
                     </div>
-                    <div class="col-6">
-                        <div class="text-center">
-                            <h3 class="text-primary mb-0">500+</h3>
-                            <p class="text-muted">Sản phẩm</p>
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Sản phẩm</p>
+                        <h3 class="fw-bold mb-0">650+</h3>
+                    </div>
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Cộng tác viên</p>
+                        <h3 class="fw-bold mb-0">120+</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="about-card bg-white text-dark p-4 shadow-lg">
+                    <h5 class="text-uppercase text-muted" style="letter-spacing: 0.3em;">DNA Thương hiệu</h5>
+                    <p class="fs-5 mb-4">
+                        Tối giản, hiện đại và tinh tế – từng sản phẩm đều được thiết kế để đồng hành cùng bạn trong mọi khoảnh khắc.
+                    </p>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1">Studio</p>
+                            <h6 class="fw-bold mb-0">@supportAddress</h6>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-1">Hoạt động</p>
+                            <h6 class="fw-bold mb-0">8 tỉnh thành</h6>
                         </div>
                     </div>
                 </div>
@@ -57,108 +49,39 @@
     </div>
 </section>
 
-<!-- Mission & Vision -->
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold">Sứ mệnh & Tầm nhìn</h2>
-            <p class="text-muted">Giá trị cốt lõi của chúng tôi</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100 text-center p-4">
-                    <div class="mb-3">
-                        <i class="fas fa-bullseye fa-3x text-primary"></i>
-                    </div>
-                    <h5 class="card-title">Sứ mệnh</h5>
-                    <p class="card-text text-muted">
-                        Cung cấp sản phẩm thời trang chất lượng, giúp khách hàng tự tin thể hiện phong cách riêng
-                    </p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100 text-center p-4">
-                    <div class="mb-3">
-                        <i class="fas fa-eye fa-3x text-success"></i>
-                    </div>
-                    <h5 class="card-title">Tầm nhìn</h5>
-                    <p class="card-text text-muted">
-                        Trở thành thương hiệu thời trang nam hàng đầu Việt Nam, được khách hàng tin tưởng
-                    </p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100 text-center p-4">
-                    <div class="mb-3">
-                        <i class="fas fa-heart fa-3x text-danger"></i>
-                    </div>
-                    <h5 class="card-title">Giá trị</h5>
-                    <p class="card-text text-muted">
-                        Chất lượng - Uy tín - Phục vụ tận tâm - Luôn đổi mới và sáng tạo
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Why Choose Us -->
 <section class="py-5">
     <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold">Tại sao chọn chúng tôi?</h2>
-            <p class="text-muted">Những điểm khác biệt của MINHTAM Fashion</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-6">
-                <div class="d-flex">
-                    <div class="flex-shrink-0">
-                        <i class="fas fa-check-circle fa-2x text-success"></i>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h5>Sản phẩm chất lượng</h5>
-                        <p class="text-muted">
-                            100% sản phẩm chính hãng, được nhập khẩu và kiểm tra chất lượng kỹ càng
-                        </p>
-                    </div>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-6">
+                <div class="ratio ratio-4x3 rounded-4 overflow-hidden shadow">
+                    <img src="/images/about-story.svg" class="w-100 h-100 object-fit-cover" alt="Story" />
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="d-flex">
-                    <div class="flex-shrink-0">
-                        <i class="fas fa-shipping-fast fa-2x text-primary"></i>
+            <div class="col-lg-6">
+                <p class="text-uppercase text-muted mb-2" style="letter-spacing: 0.3em;">Hành trình</p>
+                <h2 class="fw-bold mb-3">Từ xưởng may nhỏ đến thương hiệu phong cách sống</h2>
+                <p class="text-muted">Khởi nguồn tại Sài Gòn, @shopName được tạo ra bởi những nhà thiết kế trẻ mong muốn mang chuẩn mực quốc tế vào từng thiết kế dành cho phái mạnh Việt.</p>
+                <div class="timeline mt-4">
+                    <div class="timeline-item">
+                        <span class="timeline-dot bg-primary"></span>
+                        <div>
+                            <h6 class="fw-semibold mb-1">2018 - Ra mắt</h6>
+                            <p class="text-muted mb-0">Bộ sưu tập Suit Capsule đầu tiên gây tiếng vang tại local market.</p>
+                        </div>
                     </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h5>Giao hàng nhanh chóng</h5>
-                        <p class="text-muted">
-                            Giao hàng toàn quốc, miễn phí ship cho đơn hàng từ 500.000đ
-                        </p>
+                    <div class="timeline-item">
+                        <span class="timeline-dot bg-success"></span>
+                        <div>
+                            <h6 class="fw-semibold mb-1">2021 - Chuyển đổi số</h6>
+                            <p class="text-muted mb-0">Triển khai trải nghiệm mua sắm đa kênh với ứng dụng di động và cửa hàng flagship.</p>
+                        </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="d-flex">
-                    <div class="flex-shrink-0">
-                        <i class="fas fa-undo-alt fa-2x text-warning"></i>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h5>Đổi trả dễ dàng</h5>
-                        <p class="text-muted">
-                            Chính sách đổi trả trong vòng 7 ngày nếu có lỗi từ nhà sản xuất
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="d-flex">
-                    <div class="flex-shrink-0">
-                        <i class="fas fa-headset fa-2x text-info"></i>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h5>Hỗ trợ 24/7</h5>
-                        <p class="text-muted">
-                            Đội ngũ tư vấn viên nhiệt tình, sẵn sàng hỗ trợ bạn mọi lúc mọi nơi
-                        </p>
+                    <div class="timeline-item">
+                        <span class="timeline-dot bg-warning"></span>
+                        <div>
+                            <h6 class="fw-semibold mb-1">2024 - Sustainability</h6>
+                            <p class="text-muted mb-0">90% sản phẩm sử dụng chất liệu tái chế, đảm bảo trách nhiệm với môi trường.</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -166,44 +89,158 @@
     </div>
 </section>
 
-<!-- Team Section -->
 <section class="py-5 bg-light">
     <div class="container">
         <div class="text-center mb-5">
-            <h2 class="fw-bold">Đội ngũ của chúng tôi</h2>
-            <p class="text-muted">Những người đam mê thời trang</p>
+            <p class="text-uppercase text-muted mb-2" style="letter-spacing: 0.3em;">Sứ mệnh</p>
+            <h2 class="fw-bold">Những giá trị không thay đổi</h2>
+            <p class="text-muted">Chúng tôi định hình tiêu chuẩn mới cho thời trang nam hiện đại.</p>
         </div>
         <div class="row g-4">
-            @for (int i = 1; i <= 4; i++)
-            {
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm text-center">
-                        <img src="/images/team-@(i).svg" class="card-img-top rounded-circle mx-auto mt-4" 
-                             style="width: 150px; height: 150px; object-fit: cover;"
-                             alt="Team Member">
-                        <div class="card-body">
-                            <h5 class="card-title">Thành viên @i</h5>
-                            <p class="text-muted small">Chức vụ</p>
-                            <div class="social-links">
-                                <a href="#" class="text-primary me-2"><i class="fab fa-facebook"></i></a>
-                                <a href="#" class="text-info me-2"><i class="fab fa-twitter"></i></a>
-                                <a href="#" class="text-danger"><i class="fab fa-instagram"></i></a>
+            <div class="col-md-4">
+                <div class="value-card h-100">
+                    <span class="icon-circle bg-primary text-white"><i class="fas fa-lightbulb"></i></span>
+                    <h5 class="fw-bold mt-3">Thiết kế đột phá</h5>
+                    <p class="text-muted">Kiến tạo silhouette chuẩn chỉnh, dễ phối, phù hợp với nhịp sống năng động.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="value-card h-100">
+                    <span class="icon-circle bg-success text-white"><i class="fas fa-leaf"></i></span>
+                    <h5 class="fw-bold mt-3">Chất liệu bền vững</h5>
+                    <p class="text-muted">Ưu tiên vải hữu cơ, thân thiện môi trường và quy trình sản xuất minh bạch.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="value-card h-100">
+                    <span class="icon-circle bg-warning text-dark"><i class="fas fa-hands-helping"></i></span>
+                    <h5 class="fw-bold mt-3">Dịch vụ tận tâm</h5>
+                    <p class="text-muted">Chính sách cá nhân hoá và chăm sóc trọn đời cho từng khách hàng.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-5">
+                <p class="text-uppercase text-muted mb-2" style="letter-spacing: 0.3em;">Đội ngũ</p>
+                <h2 class="fw-bold mb-3">Những người tạo nên @shopName</h2>
+                <p class="text-muted">Chúng tôi là nhà thiết kế, nhà sản xuất, stylist và chuyên gia công nghệ cùng chung mục tiêu nâng tầm trải nghiệm thời trang nam.</p>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-4">
+                    @for (int i = 1; i <= 4; i++)
+                    {
+                        <div class="col-sm-6">
+                            <div class="team-card p-4 h-100">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="avatar" aria-hidden="true">
+                                        <span>@("TM" + i)</span>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">Lead Designer @i</h6>
+                                        <small class="text-muted">Creative Studio</small>
+                                    </div>
+                                </div>
+                                <p class="text-muted mb-0">Chuyên sâu tailoring và kiểm soát chất lượng, đảm bảo form dáng chuẩn xác.</p>
                             </div>
                         </div>
-                    </div>
+                    }
                 </div>
-            }
+            </div>
         </div>
     </div>
 </section>
 
-<!-- CTA Section -->
-<section class="py-5 bg-gradient text-white text-center">
+<section class="py-5 bg-dark text-white rounded-top-5">
     <div class="container">
-        <h2 class="mb-4">Sẵn sàng mua sắm cùng chúng tôi?</h2>
-        <p class="lead mb-4">Khám phá bộ sưu tập thời trang nam hiện đại ngay hôm nay</p>
-        <a asp-controller="Product" asp-action="Index" class="btn btn-light btn-lg px-5">
-            <i class="fas fa-shopping-bag me-2"></i>Mua sắm ngay
-        </a>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <h2 class="fw-bold mb-3">Chúng tôi đồng hành cùng bạn trong mọi khoảnh khắc</h2>
+                <p class="text-white-50 mb-4">Từ cuộc họp đầu tuần đến tiệc tối cuối tuần, bộ sưu tập của @shopName luôn sẵn sàng giúp bạn khác biệt.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Bảo hành</p>
+                        <h5 class="mb-0">12 tháng</h5>
+                    </div>
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Đổi trả</p>
+                        <h5 class="mb-0">Trong 7 ngày</h5>
+                    </div>
+                    <div>
+                        <p class="text-uppercase text-white-50 mb-1">Stylist</p>
+                        <h5 class="mb-0">1-1 miễn phí</h5>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <a asp-controller="Product" asp-action="Index" class="btn btn-light btn-lg px-5">
+                    Khám phá bộ sưu tập
+                </a>
+            </div>
+        </div>
     </div>
 </section>
+
+@section Styles {
+    <style>
+        .about-hero {
+            background: linear-gradient(135deg, #0f172a, #312e81 70%);
+            border-bottom-left-radius: 48px;
+            border-bottom-right-radius: 48px;
+        }
+        .about-card {
+            border-radius: 30px;
+        }
+        .timeline {
+            border-left: 2px solid rgba(15, 23, 42, 0.1);
+            padding-left: 1.5rem;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -1.1rem;
+            top: 0.3rem;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+        }
+        .value-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 35px rgba(15, 23, 42, 0.08);
+        }
+        .icon-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+        }
+        .team-card {
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 20px;
+            background: #fff;
+        }
+        .team-card .avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #e0e7ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #312e81;
+        }
+    </style>
+}

@@ -249,7 +249,8 @@ INSERT INTO Settings (SettingKey, SettingValue, Description) VALUES
 ('SitePhone', '0123456789', 'Số điện thoại'),
 ('FreeShipAmount', '500000', 'Miễn phí ship từ 500k'),
 ('DefaultShippingFee', '30000', 'Phí ship mặc định 30k'),
-('PointsPerAmount', '10000', 'Cứ 10k được 1 điểm');
+('PointsPerAmount', '10000', 'Cứ 10k được 1 điểm'),
+('PointRedeemValue', '1000', 'Giá trị quy đổi 1 điểm (VNĐ)');
 ```
 
 Chạy trong SSMS hoặc:

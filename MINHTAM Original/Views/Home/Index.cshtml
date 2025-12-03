@@ -44,6 +44,44 @@
             padding-top: 3rem;
             padding-bottom: 3rem;
         }
+        .lookbook-card {
+            border-radius: 1.5rem;
+            overflow: hidden;
+            position: relative;
+            min-height: 320px;
+            background-size: cover;
+            background-position: center;
+        }
+        .lookbook-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15,23,42,0.2), rgba(15,23,42,0.8));
+        }
+        .lookbook-card-content {
+            position: absolute;
+            inset: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            color: #fff;
+        }
+        .home-service-card {
+            border-radius: 1.25rem;
+            border: 1px solid rgba(15,23,42,0.08);
+            padding: 1.75rem;
+            height: 100%;
+        }
+        .home-service-card .icon-round {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
         .home-about-card {
             border-radius: 1.5rem;
             background: #0f172a;
@@ -285,6 +323,42 @@
                     </div>
                     <h5 class="card-title">Hỗ trợ 24/7</h5>
                     <p class="card-text text-muted">Tư vấn nhiệt tình</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Editorial & Services Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="lookbook-card" style="background-image: url('/images/lookbook-editorial.jpg');">
+                    <div class="lookbook-card-content">
+                        <p class="text-uppercase text-white-50 mb-1" style="letter-spacing: 0.3em; font-size: 0.8rem;">Lookbook 2025</p>
+                        <h3 class="fw-bold">Bộ sưu tập Executive Capsule</h3>
+                        <p class="mb-3">Silhouette tối giản, chất liệu Ý cùng tông màu signature của @shopName.</p>
+                        <a asp-controller="Product" asp-action="Index" class="btn btn-light btn-sm px-4">
+                            Xem ngay <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="home-service-card mb-4">
+                    <div class="icon-round bg-primary bg-gradient text-white mb-3">
+                        <i class="fas fa-ruler-combined"></i>
+                    </div>
+                    <h5 class="fw-bold">Styling 1-1</h5>
+                    <p class="text-muted mb-0">Đặt lịch với stylist của @shopName để được may đo và tư vấn phối đồ cá nhân hóa.</p>
+                </div>
+                <div class="home-service-card">
+                    <div class="icon-round bg-success bg-gradient text-white mb-3">
+                        <i class="fas fa-recycle"></i>
+                    </div>
+                    <h5 class="fw-bold">Eco Experience</h5>
+                    <p class="text-muted mb-0">Chương trình thu đổi sản phẩm cũ, tái chế và nhận ưu đãi khi mua bộ sưu tập mới.</p>
                 </div>
             </div>
         </div>

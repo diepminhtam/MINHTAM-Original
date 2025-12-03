@@ -55,5 +55,7 @@ namespace MINHTAM_Original.Models.Entities
         public virtual ICollection<Review> Reviews { get; set; } = new List<Review>();
         public virtual ICollection<ShoppingCart> ShoppingCarts { get; set; } = new List<ShoppingCart>();
         public virtual ICollection<Wishlist> Wishlists { get; set; } = new List<Wishlist>();
+        public virtual ICollection<ContactThread> ContactThreads { get; set; } = new List<ContactThread>();
+        public virtual ICollection<ContactMessage> ContactMessages { get; set; } = new List<ContactMessage>();
     }
 }

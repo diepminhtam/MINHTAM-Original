@@ -873,7 +873,7 @@ ELSE IF DiscountType = FreeShipping THEN
 **Tính TotalAmount:**
 
 ```
-TotalAmount = SubTotal + ShippingFee - DiscountAmount - PointsUsed
+TotalAmount = SubTotal + ShippingFee - DiscountAmount - LoyaltyDiscountAmount
 ```
 
 ---

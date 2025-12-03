@@ -1,160 +1,184 @@
-@model MINHTAM_Original.Controllers.ContactFormModel
+@model MINHTAM_Original.Models.ViewModels.Contact.ContactFormViewModel
 
 @{
     ViewData["Title"] = "Liên hệ";
+    var shopName = ViewBag.ShopName as string ?? "MINHTAM Original";
+    var supportEmail = ViewBag.SupportEmail as string ?? "contact@minhtam.com";
+    var supportHotline = ViewBag.SupportHotline as string ?? "0123 456 789";
+    var supportAddress = ViewBag.SupportAddress as string ?? "123 Đường ABC, Quận 1, TP.HCM";
+    var successMessage = ViewBag.SuccessMessage as string;
+    var errorMessage = ViewBag.ErrorMessage as string;
+    var threadCode = ViewBag.ThreadCode as string;
+    var canViewHistory = ViewBag.CanViewHistory is bool flag && flag;
 }
 
-<!-- Breadcrumb -->
-<nav aria-label="breadcrumb" class="bg-light py-3">
+<section class="contact-hero py-5 text-white">
     <div class="container">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active">Liên hệ</li>
-        </ol>
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <p class="text-uppercase text-white-50 mb-2" style="letter-spacing: 0.4em; font-size: 0.8rem;">Support Desk</p>
+                <h1 class="display-4 fw-bold mb-3">Kết nối với @shopName</h1>
+                <p class="lead mb-4">Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn 24/7 qua hotline, email và hệ thống hỗ trợ chuyên nghiệp.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-white text-dark"><i class="fas fa-phone"></i></span>
+                        <a href="tel:@supportHotline" class="text-white text-decoration-none fw-semibold">@supportHotline</a>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-white text-dark"><i class="fas fa-envelope"></i></span>
+                        <a href="mailto:@supportEmail" class="text-white text-decoration-none fw-semibold">@supportEmail</a>
+                    </div>
+                    @if (canViewHistory)
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-white"><i class="fas fa-comments"></i></span>
+                            <a asp-action="History" class="btn btn-outline-light btn-sm">Xem phản hồi của tôi</a>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="glass-card p-4 text-dark bg-white">
+                    <h5 class="text-uppercase text-muted" style="letter-spacing: 0.2em;">Cam kết phản hồi</h5>
+                    <p class="display-6 fw-bold mb-1"><span class="text-primary">02</span> giờ</p>
+                    <p class="text-muted mb-0">Thời gian phản hồi trung bình</p>
+                </div>
+            </div>
+        </div>
     </div>
-</nav>
+</section>
 
-<!-- Contact Section -->
 <section class="py-5">
     <div class="container">
-        <div class="row">
-            <!-- Contact Form -->
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body p-4">
-                        <h2 class="mb-4">Gửi tin nhắn cho chúng tôi</h2>
-                        
-                        <form asp-action="Submit" method="post">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="FullName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
-                                    <input asp-for="FullName" class="form-control" placeholder="Nhập họ tên của bạn">
-                                    <span asp-validation-for="FullName" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Email" class="form-label">Email <span class="text-danger">*</span></label>
-                                    <input asp-for="Email" type="email" class="form-control" placeholder="email@example.com">
-                                    <span asp-validation-for="Email" class="text-danger small"></span>
-                                </div>
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="alert alert-success shadow-sm" role="alert">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <strong>@successMessage</strong>
+                        @if (!string.IsNullOrWhiteSpace(threadCode))
+                        {
+                            <span class="d-block">Mã hỗ trợ của bạn: <span class="fw-bold">@threadCode</span></span>
+                        }
+                    </div>
+                    <span class="text-success"><i class="fas fa-check-circle me-2"></i>Chuyên viên CSKH đang tiếp nhận yêu cầu</span>
+                </div>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger shadow-sm" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>@errorMessage
+            </div>
+        }
+
+        <div class="row g-4 align-items-stretch">
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-lg h-100">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <p class="text-uppercase text-muted mb-1" style="letter-spacing: 0.3em; font-size: 0.8rem;">Liên hệ</p>
+                                <h3 class="mb-0">Gửi yêu cầu hỗ trợ</h3>
                             </div>
-                            
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                                    <input asp-for="Phone" class="form-control" placeholder="0123456789">
-                                    <span asp-validation-for="Phone" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Subject" class="form-label">Chủ đề <span class="text-danger">*</span></label>
-                                    <input asp-for="Subject" class="form-control" placeholder="Tiêu đề tin nhắn">
-                                    <span asp-validation-for="Subject" class="text-danger small"></span>
-                                </div>
+                            <span class="badge bg-primary bg-gradient px-3 py-2"><i class="fas fa-lock me-1"></i>Bảo mật 100%</span>
+                        </div>
+
+                        <form asp-action="Submit" method="post" class="row g-3">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label">Họ và tên</label>
+                                <input asp-for="FullName" class="form-control form-control-lg" placeholder="Nguyễn Văn A">
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
                             </div>
-                            
-                            <div class="mb-3">
-                                <label asp-for="Message" class="form-label">Nội dung <span class="text-danger">*</span></label>
-                                <textarea asp-for="Message" class="form-control" rows="6" placeholder="Nhập nội dung tin nhắn của bạn..."></textarea>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label">Email</label>
+                                <input asp-for="Email" class="form-control form-control-lg" placeholder="email@example.com">
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                                <input asp-for="Phone" class="form-control form-control-lg" placeholder="0901 234 567">
+                                <span asp-validation-for="Phone" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Subject" class="form-label">Chủ đề</label>
+                                <input asp-for="Subject" class="form-control form-control-lg" placeholder="Ví dụ: Cần tư vấn kích thước">
+                                <span asp-validation-for="Subject" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Message" class="form-label">Nội dung</label>
+                                <textarea asp-for="Message" rows="6" class="form-control" placeholder="Mô tả chi tiết nhu cầu hoặc vấn đề bạn gặp phải..."></textarea>
                                 <span asp-validation-for="Message" class="text-danger small"></span>
                             </div>
-                            
-                            <div class="d-grid">
-                                <button type="submit" class="btn btn-primary btn-lg">
-                                    <i class="fas fa-paper-plane me-2"></i>Gửi tin nhắn
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <span class="fw-semibold">Gửi yêu cầu <i class="fas fa-paper-plane ms-2"></i></span>
                                 </button>
                             </div>
                         </form>
                     </div>
                 </div>
             </div>
-            
-            <!-- Contact Info -->
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-body p-4">
-                        <h5 class="card-title mb-4">Thông tin liên hệ</h5>
-                        
-                        <div class="d-flex mb-3">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-map-marker-alt text-primary fs-4"></i>
+
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-lg h-100">
+                    <div class="card-body p-4 p-lg-5 d-flex flex-column gap-4">
+                        <div>
+                            <p class="text-uppercase text-muted mb-1" style="letter-spacing: 0.3em; font-size: 0.8rem;">Thông tin</p>
+                            <h4 class="fw-bold">Kết nối nhanh</h4>
+                            <p class="text-muted">Đội ngũ CSKH của chúng tôi luôn trực 24/7 để hỗ trợ mọi vấn đề liên quan đến đơn hàng, đổi trả, hoặc tư vấn sản phẩm.</p>
+                        </div>
+                        <div class="contact-info-block">
+                            <div class="d-flex gap-3">
+                                <span class="icon-round bg-primary bg-gradient text-white"><i class="fas fa-headset"></i></span>
+                                <div>
+                                    <p class="text-muted mb-1">Hotline</p>
+                                    <h5 class="mb-0">@supportHotline</h5>
+                                </div>
                             </div>
-                            <div class="flex-grow-1 ms-3">
-                                <h6 class="mb-1">Địa chỉ</h6>
-                                <p class="text-muted small mb-0">
-                                    123 Đường ABC, Quận 1<br>
-                                    TP. Hồ Chí Minh, Việt Nam
-                                </p>
+                            <div class="d-flex gap-3 mt-4">
+                                <span class="icon-round bg-success bg-gradient text-white"><i class="fas fa-envelope-open-text"></i></span>
+                                <div>
+                                    <p class="text-muted mb-1">Email</p>
+                                    <h5 class="mb-0">@supportEmail</h5>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-3 mt-4">
+                                <span class="icon-round bg-dark text-white"><i class="fas fa-map-marker-alt"></i></span>
+                                <div>
+                                    <p class="text-muted mb-1">Trụ sở</p>
+                                    <h5 class="mb-0">@supportAddress</h5>
+                                </div>
                             </div>
                         </div>
-                        
-                        <hr>
-                        
-                        <div class="d-flex mb-3">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-phone text-primary fs-4"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <h6 class="mb-1">Điện thoại</h6>
-                                <p class="text-muted small mb-0">
-                                    <a href="tel:0123456789" class="text-decoration-none">0123 456 789</a><br>
-                                    <a href="tel:0987654321" class="text-decoration-none">0987 654 321</a>
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <hr>
-                        
-                        <div class="d-flex mb-3">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-envelope text-primary fs-4"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <h6 class="mb-1">Email</h6>
-                                <p class="text-muted small mb-0">
-                                    <a href="mailto:contact@minhtam.com" class="text-decoration-none">contact@minhtam.com</a><br>
-                                    <a href="mailto:support@minhtam.com" class="text-decoration-none">support@minhtam.com</a>
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <hr>
-                        
-                        <div class="d-flex">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-clock text-primary fs-4"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <h6 class="mb-1">Giờ làm việc</h6>
-                                <p class="text-muted small mb-0">
-                                    Thứ 2 - Thứ 6: 8:00 - 18:00<br>
-                                    Thứ 7: 8:00 - 17:00<br>
-                                    Chủ nhật: Nghỉ
-                                </p>
+                        <div class="bg-light rounded-4 p-4">
+                            <p class="text-muted mb-1">Thời gian phản hồi</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h4 class="fw-bold mb-0">8:00 - 22:00</h4>
+                                    <small class="text-muted">Thứ 2 - Chủ nhật</small>
+                                </div>
+                                <span class="badge bg-dark text-white px-3 py-2">Live Chat</span>
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <!-- Social Media -->
-                <div class="card border-0 shadow-sm">
+                <div class="card border-0 shadow-lg mt-4">
                     <div class="card-body p-4">
-                        <h5 class="card-title mb-3">Kết nối với chúng tôi</h5>
-                        <div class="d-flex gap-2">
-                            <a href="#" class="btn btn-outline-primary btn-sm">
-                                <i class="fab fa-facebook-f"></i>
-                            </a>
-                            <a href="#" class="btn btn-outline-info btn-sm">
-                                <i class="fab fa-twitter"></i>
-                            </a>
-                            <a href="#" class="btn btn-outline-danger btn-sm">
-                                <i class="fab fa-instagram"></i>
-                            </a>
-                            <a href="#" class="btn btn-outline-primary btn-sm">
-                                <i class="fab fa-linkedin-in"></i>
-                            </a>
-                            <a href="#" class="btn btn-outline-success btn-sm">
-                                <i class="fab fa-whatsapp"></i>
-                            </a>
-                        </div>
+                        <p class="text-uppercase text-muted mb-1" style="letter-spacing: 0.3em; font-size: 0.75rem;">Theo dõi yêu cầu</p>
+                        <h5 class="fw-bold mb-3">Đã gửi yêu cầu? Tra cứu tại đây</h5>
+                        <form asp-action="Conversation" method="get" class="row g-2">
+                            <div class="col-12">
+                                <input type="text" name="code" class="form-control" placeholder="Mã hỗ trợ" required>
+                            </div>
+                            <div class="col-12">
+                                <input type="email" name="email" class="form-control" placeholder="Email" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-outline-primary w-100">Tra cứu <i class="fas fa-arrow-right ms-2"></i></button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -162,16 +186,62 @@
     </div>
 </section>
 
-<!-- Map Section -->
-<section class="bg-light py-5">
+<section class="py-5 bg-light">
     <div class="container">
-        <h3 class="text-center mb-4">Vị trí của chúng tôi</h3>
-        <div class="ratio ratio-21x9">
-            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.4638547895374!2d106.69743631533426!3d10.776889392321!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f4b3330bcc7%3A0xb8b6e3e6c5e6e6e6!2zVHLGsOG7nW5nIMSQ4bqhaSBo4buNYyBLaG9hIGjhu41jIFThu7FuIG5o!5e0!3m2!1svi!2s!4v1234567890" 
-                    style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card border-0 h-100 shadow-sm">
+                    <div class="card-body p-4">
+                        <span class="icon-round text-primary bg-primary-subtle mb-3"><i class="fas fa-comment-dots"></i></span>
+                        <h5 class="fw-bold">Hệ thống ticket thông minh</h5>
+                        <p class="text-muted">Mỗi yêu cầu được cấp mã riêng để bạn dễ dàng theo dõi tiến độ xử lý.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 h-100 shadow-sm">
+                    <div class="card-body p-4">
+                        <span class="icon-round text-success bg-success-subtle mb-3"><i class="fas fa-user-shield"></i></span>
+                        <h5 class="fw-bold">Bảo mật thông tin</h5>
+                        <p class="text-muted">Dữ liệu liên hệ được lưu trữ an toàn và chỉ sử dụng cho mục đích hỗ trợ.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 h-100 shadow-sm">
+                    <div class="card-body p-4">
+                        <span class="icon-round text-warning bg-warning-subtle mb-3"><i class="fas fa-sync"></i></span>
+                        <h5 class="fw-bold">Trao đổi hai chiều</h5>
+                        <p class="text-muted">Admin và khách hàng có thể trò chuyện trong cùng một luồng, đảm bảo thông tin không bị bỏ sót.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
+
+@section Styles {
+    <style>
+        .contact-hero {
+            background: radial-gradient(circle at top left, #312e81, #111827 60%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+        }
+        .glass-card {
+            border-radius: 24px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+        }
+        .icon-round {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+    </style>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

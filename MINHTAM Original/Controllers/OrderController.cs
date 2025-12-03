@@ -54,6 +54,7 @@ namespace MINHTAM_Original.Controllers
                     RecipientName = o.RecipientName,
                     RecipientPhone = o.RecipientPhone,
                     IsPaid = o.IsPaid,
+                    LoyaltyPointsUsed = o.LoyaltyPointsUsed,
                     // Thêm các trường khác nếu cần
                 }).ToList(),
                 TotalOrders = pagedOrders.TotalItems,
@@ -97,6 +98,9 @@ namespace MINHTAM_Original.Controllers
                     SubTotal = orderDto.SubTotal,
                     ShippingFee = orderDto.ShippingFee,
                     DiscountAmount = orderDto.DiscountAmount,
+                    LoyaltyDiscountAmount = orderDto.LoyaltyDiscountAmount,
+                    LoyaltyPointsUsed = orderDto.LoyaltyPointsUsed,
+                    LoyaltyPointsEarned = orderDto.LoyaltyPointsEarned,
                     RecipientName = orderDto.RecipientName,
                     RecipientPhone = orderDto.RecipientPhone,
                     CustomerNote = orderDto.CustomerNote,

@@ -56,28 +56,14 @@ namespace MINHTAM_Original.Controllers
             ViewBag.Categories = await _categoryService.GetAllCategoriesAsync();
             ViewBag.Brands = await _brandService.GetAllBrandsAsync();
 
-            var generalSettings = await _settingService.GetValuesAsync(new[]
-            {
-                SettingKeys.ShopName,
-                SettingKeys.ShopTagline,
-                SettingKeys.SupportEmail,
-                SettingKeys.SupportHotline,
-                SettingKeys.SupportAddress
-            });
-
-            ViewBag.ShopName = string.IsNullOrWhiteSpace(generalSettings.GetValueOrDefault(SettingKeys.ShopName))
-                ? "MINHTAM Original"
-                : generalSettings[SettingKeys.ShopName];
-            ViewBag.ShopTagline = generalSettings.GetValueOrDefault(SettingKeys.ShopTagline);
-            ViewBag.SupportEmail = generalSettings.GetValueOrDefault(SettingKeys.SupportEmail);
-            ViewBag.SupportHotline = generalSettings.GetValueOrDefault(SettingKeys.SupportHotline);
-            ViewBag.SupportAddress = generalSettings.GetValueOrDefault(SettingKeys.SupportAddress);
+            await LoadBrandingViewDataAsync();
 
             return View();
         }
 
-        public IActionResult About()
+        public async Task<IActionResult> About()
         {
+            await LoadBrandingViewDataAsync();
             return View();
         }
 
@@ -95,6 +81,26 @@ namespace MINHTAM_Original.Controllers
         public IActionResult Error()
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
+
+        private async Task LoadBrandingViewDataAsync()
+        {
+            var generalSettings = await _settingService.GetValuesAsync(new[]
+            {
+                SettingKeys.ShopName,
+                SettingKeys.ShopTagline,
+                SettingKeys.SupportEmail,
+                SettingKeys.SupportHotline,
+                SettingKeys.SupportAddress
+            });
+
+            ViewBag.ShopName = generalSettings.TryGetValue(SettingKeys.ShopName, out var shopName) && !string.IsNullOrWhiteSpace(shopName)
+                ? shopName
+                : "MINHTAM Original";
+            ViewBag.ShopTagline = generalSettings.GetValueOrDefault(SettingKeys.ShopTagline);
+            ViewBag.SupportEmail = generalSettings.GetValueOrDefault(SettingKeys.SupportEmail);
+            ViewBag.SupportHotline = generalSettings.GetValueOrDefault(SettingKeys.SupportHotline);
+            ViewBag.SupportAddress = generalSettings.GetValueOrDefault(SettingKeys.SupportAddress);
         }
     }
 }

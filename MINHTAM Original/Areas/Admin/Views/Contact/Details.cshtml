@@ -1,0 +1,275 @@
+@model MINHTAM_Original.Models.DTOs.ContactThreadDetailDTO
+@using MINHTAM_Original.Models.Enums
+@{
+    ViewData["Title"] = "Chi tiết liên hệ";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var statuses = ViewBag.StatusOptions as Array ?? Array.Empty<ContactStatus>();
+    var thread = Model.Thread;
+    var statusSteps = new (ContactStatus Status, string Label, string Icon, string Description)[]
+    {
+        (ContactStatus.New, "Tiếp nhận", "fa-inbox", "Khách hàng đã gửi yêu cầu"),
+        (ContactStatus.InProgress, "Đang xử lý", "fa-clipboard-list", "Chuyên viên đang trao đổi"),
+        (ContactStatus.Responded, "Đã phản hồi", "fa-reply", "Đã phản hồi khách hàng"),
+        (ContactStatus.Closed, "Đã đóng", "fa-check-circle", "Yêu cầu hoàn tất")
+    };
+
+    var currentStepIndex = Array.FindIndex(statusSteps, s => s.Status == thread.Status);
+    if (currentStepIndex < 0)
+    {
+        currentStepIndex = statusSteps.Length - 1;
+    }
+}
+
+<div class="container-fluid contact-thread-detail">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <a asp-action="Index" class="text-decoration-none text-muted"><i class="fas fa-arrow-left me-2"></i>Quay lại hộp thư</a>
+            <h2 class="mt-2 mb-1">@thread.Subject</h2>
+            <p class="text-muted mb-0">Yêu cầu #@thread.ThreadCode • Tạo lúc @thread.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge bg-dark-subtle text-dark px-3 py-2"><i class="fas fa-user me-2"></i>@thread.FullName</span>
+            <span class="badge @GetStatusBadge(thread.Status) px-3 py-2"><i class="fas fa-circle me-2"></i>@thread.Status</span>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-xl-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <p class="text-uppercase text-muted mb-2" style="letter-spacing: 0.3em;">Khách hàng</p>
+                    <h4 class="fw-bold mb-1">@thread.FullName</h4>
+                    <p class="text-muted mb-3">@thread.Email</p>
+                    <div class="detail-meta">
+                        <div>
+                            <span class="text-muted">Điện thoại</span>
+                            <p class="fw-semibold mb-0">@(!string.IsNullOrWhiteSpace(thread.Phone) ? thread.Phone : "Chưa cung cấp")</p>
+                        </div>
+                        <div>
+                            <span class="text-muted">Cập nhật gần nhất</span>
+                            <p class="fw-semibold mb-0">@(thread.LastMessageAt?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa có")</p>
+                        </div>
+                        <div>
+                            <span class="text-muted">Tin nhắn chưa đọc</span>
+                            <p class="fw-semibold mb-0">@thread.UnreadAdminMessages</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <p class="text-uppercase text-muted mb-3" style="letter-spacing: 0.3em;">Tiến trình</p>
+                    <div class="status-steps">
+                        @for (var i = 0; i < statusSteps.Length; i++)
+                        {
+                            var step = statusSteps[i];
+                            var isCompleted = i <= currentStepIndex;
+                            <div class="status-step @(isCompleted ? "active" : string.Empty)">
+                                <div class="status-icon"><i class="fas @step.Icon"></i></div>
+                                <div>
+                                    <div class="fw-semibold">@step.Label</div>
+                                    <small class="text-muted">@step.Description</small>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <p class="text-uppercase text-muted mb-1" style="letter-spacing: 0.3em;">Trạng thái</p>
+                            <h5 class="mb-0">Cập nhật xử lý</h5>
+                        </div>
+                        <i class="fas fa-toggle-on text-primary fa-lg"></i>
+                    </div>
+                    <form asp-action="UpdateStatus" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@thread.ContactThreadId" />
+                        <div class="col-12">
+                            <select name="status" class="form-select form-select-lg">
+                                @foreach (ContactStatus status in statuses)
+                                {
+                                    <option value="@status" selected="@(thread.Status == status ? "selected" : null)">@status</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-save me-2"></i>Lưu trạng thái</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8">
+            <div class="card border-0 shadow-sm conversation-card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1">Lịch sử trao đổi</h5>
+                        <small class="text-muted">@Model.Messages.Count tin nhắn • Mã #@thread.ThreadCode</small>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary">
+                        <i class="fas fa-user-shield me-2"></i>@(thread.LastMessageBy == ContactSenderType.Admin ? "Phản hồi gần nhất từ Admin" : "Khách hàng vừa cập nhật")
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="conversation-scroll" id="chatWindow">
+                        @if (!Model.Messages.Any())
+                        {
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-comments fa-2x mb-3"></i>
+                                <p class="mb-0">Chưa có tin nhắn nào.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            foreach (var message in Model.Messages)
+                            {
+                                var isAdmin = message.SenderType == ContactSenderType.Admin;
+                                <div class="conversation-bubble @(isAdmin ? "conversation-admin" : "conversation-customer")">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="bubble-icon"><i class="fas @(isAdmin ? "fa-user-shield" : "fa-user")"></i></span>
+                                            <span class="fw-semibold">@(isAdmin ? "Admin" : thread.FullName)</span>
+                                        </div>
+                                        <small>@message.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                    </div>
+                                    <p class="mb-0">@message.Message</p>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <form asp-action="Reply" method="post" class="row g-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ContactThreadId" value="@thread.ContactThreadId" />
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Gửi phản hồi</label>
+                            <textarea name="Message" class="form-control" rows="3" placeholder="Nhập phản hồi tới khách hàng..." required maxlength="2000"></textarea>
+                        </div>
+                        <div class="col-12 d-flex justify-content-between flex-wrap gap-3">
+                            <small class="text-muted">Tin nhắn sẽ được ghi lại vào lịch sử trao đổi và thông báo cho khách.</small>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-paper-plane me-2"></i>Gửi phản hồi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .contact-thread-detail .detail-meta > div + div {
+            margin-top: 1rem;
+        }
+        .status-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .status-step {
+            display: flex;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            background: #f8fafc;
+            border: 1px solid transparent;
+        }
+        .status-step .status-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 1rem;
+        }
+        .status-step.active {
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+        .status-step.active .status-icon {
+            background: #2563eb;
+            color: #fff;
+        }
+        .conversation-card .conversation-scroll {
+            max-height: 520px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        .conversation-bubble {
+            border-radius: 1.25rem;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .conversation-admin {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            margin-left: auto;
+        }
+        .conversation-customer {
+            background: #f8fafc;
+        }
+        .conversation-bubble .bubble-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .conversation-customer .bubble-icon {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const chatWindow = document.getElementById('chatWindow');
+        if (chatWindow) {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+    </script>
+}
+
+@functions {
+    private static string GetStatusBadge(ContactStatus status) => status switch
+    {
+        ContactStatus.New => "badge bg-warning text-dark",
+        ContactStatus.InProgress => "badge bg-info text-dark",
+        ContactStatus.Responded => "badge bg-success",
+        ContactStatus.Closed => "badge bg-secondary",
+        _ => "badge bg-light text-dark"
+    };
+}

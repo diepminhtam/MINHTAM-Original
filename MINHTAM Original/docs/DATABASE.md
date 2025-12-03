@@ -285,8 +285,9 @@ Table Orders {
   CancelReason nvarchar(500) // Lý do hủy đơn
 
   // Điểm tích lũy
-  PointsEarned int [default: 0] // Điểm được cộng từ đơn này
-  PointsUsed int [default: 0] // Điểm đã dùng để giảm giá
+  LoyaltyPointsEarned int [default: 0] // Điểm được cộng từ đơn này
+  LoyaltyPointsUsed int [default: 0] // Điểm đã dùng để giảm giá
+  LoyaltyDiscountAmount decimal(18,2) [default: 0] // Số tiền giảm từ điểm
 
   // Thời gian
   OrderDate datetime [default: `getdate()`]
@@ -520,6 +521,7 @@ Table Settings {
 - `SitePhone`: SĐT liên hệ
 - `FreeShipAmount`: Miễn phí ship từ giá trị đơn hàng
 - `PointsPerAmount`: 1 điểm được cộng khi mua X vnđ
+- `PointRedeemValue`: Giá trị quy đổi 1 điểm (VNĐ)
 - `DefaultShippingFee`: Phí ship mặc định
 - `FacebookUrl`, `InstagramUrl`: Social media links
 

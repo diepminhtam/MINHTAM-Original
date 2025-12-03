@@ -5,6 +5,7 @@ using MINHTAM_Original.Models.Entities;
 using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities;
+using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -17,6 +18,7 @@ namespace MINHTAM_Original.Services.Implementations
         private readonly ICartService _cartService;
         private readonly ILogger<OrderService> _logger;
         private readonly IEmailService _emailService;
+        private readonly ISettingService _settingService;
         private static readonly OrderStatus[] CustomerCancellableStatuses = new[]
         {
             OrderStatus.Pending,
@@ -41,12 +43,14 @@ namespace MINHTAM_Original.Services.Implementations
             ApplicationDbContext context,
             ICartService cartService,
             ILogger<OrderService> logger,
-            IEmailService emailService)
+            IEmailService emailService,
+            ISettingService settingService)
         {
             _context = context;
             _cartService = cartService;
             _logger = logger;
             _emailService = emailService;
+            _settingService = settingService;
         }
 
             public async Task<CreateOrderResultDTO> CreateOrderAsync(int userId, CreateOrderRequestDTO request)
@@ -88,6 +92,18 @@ namespace MINHTAM_Original.Services.Implementations
                             Message = "Không tìm thấy phiên bản sản phẩm hợp lệ."
                         };
                     }
+
+                    var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+                    if (user == null)
+                    {
+                        return new CreateOrderResultDTO
+                        {
+                            Success = false,
+                            Message = "Không tìm thấy thông tin tài khoản."
+                        };
+                    }
+
+                    var (pointsPerAmount, pointRedeemValue) = await GetLoyaltySettingsInternalAsync();
 
                     var variantLookup = await _context.ProductVariants
                         .Include(v => v.Product)
@@ -150,7 +166,15 @@ namespace MINHTAM_Original.Services.Implementations
                         await using var transaction = await _context.Database.BeginTransactionAsync();
                         try
                         {
-                            var totalAmount = Math.Max(cart.SubTotal + cart.ShippingFee - discountAmount, 0);
+                            var totalBeforeLoyalty = Math.Max(cart.SubTotal + cart.ShippingFee - discountAmount, 0);
+                            var requestedPoints = Math.Max(0, request.PointsToRedeem);
+                            var (appliedPoints, loyaltyDiscount) = CalculateLoyaltyRedemption(
+                                requestedPoints,
+                                user.LoyaltyPoints,
+                                pointRedeemValue,
+                                totalBeforeLoyalty);
+                            var totalAmount = Math.Max(totalBeforeLoyalty - loyaltyDiscount, 0);
+                            var earnedPoints = CalculateEarnedPoints(totalAmount, pointsPerAmount);
 
                             var order = new Order
                             {
@@ -170,6 +194,9 @@ namespace MINHTAM_Original.Services.Implementations
                                 SubTotal = cart.SubTotal,
                                 ShippingFee = cart.ShippingFee,
                                 DiscountAmount = discountAmount,
+                                LoyaltyDiscountAmount = loyaltyDiscount,
+                                LoyaltyPointsUsed = appliedPoints,
+                                LoyaltyPointsEarned = earnedPoints,
                                 TotalAmount = totalAmount,
                                 CouponId = couponId
                             };
@@ -203,6 +230,8 @@ namespace MINHTAM_Original.Services.Implementations
                                 ChangedDate = DateTime.Now,
                                 ChangedByUserId = userId
                             });
+
+                            user.LoyaltyPoints = Math.Max(0, user.LoyaltyPoints - appliedPoints + earnedPoints);
 
                             _context.Orders.Add(order);
                             await _context.SaveChangesAsync();
@@ -271,6 +300,59 @@ namespace MINHTAM_Original.Services.Implementations
             };
         }
 
+        private async Task<(int pointsPerAmount, decimal pointRedeemValue)> GetLoyaltySettingsInternalAsync()
+        {
+            var settings = await _settingService.GetValuesAsync(new[] { "PointsPerAmount", "PointRedeemValue" });
+
+            settings.TryGetValue("PointsPerAmount", out var pointsPerAmountRaw);
+            settings.TryGetValue("PointRedeemValue", out var pointRedeemValueRaw);
+
+            if (!int.TryParse(pointsPerAmountRaw, out var pointsPerAmount) || pointsPerAmount <= 0)
+            {
+                pointsPerAmount = 10000;
+            }
+
+            if (!decimal.TryParse(pointRedeemValueRaw, out var pointRedeemValue) || pointRedeemValue <= 0)
+            {
+                pointRedeemValue = 1000;
+            }
+
+            return (pointsPerAmount, pointRedeemValue);
+        }
+
+        private static (int appliedPoints, decimal discountAmount) CalculateLoyaltyRedemption(
+            int requestedPoints,
+            int availablePoints,
+            decimal redeemValue,
+            decimal baseAmount)
+        {
+            if (requestedPoints <= 0 || availablePoints <= 0 || redeemValue <= 0 || baseAmount <= 0)
+            {
+                return (0, 0);
+            }
+
+            var usablePoints = Math.Min(requestedPoints, availablePoints);
+            var discount = usablePoints * redeemValue;
+
+            if (discount > baseAmount)
+            {
+                usablePoints = (int)Math.Floor(baseAmount / redeemValue);
+                discount = usablePoints * redeemValue;
+            }
+
+            return (usablePoints, discount);
+        }
+
+        private static int CalculateEarnedPoints(decimal totalAmount, int pointsPerAmount)
+        {
+            if (pointsPerAmount <= 0 || totalAmount <= 0)
+            {
+                return 0;
+            }
+
+            return (int)Math.Floor(totalAmount / pointsPerAmount);
+        }
+
         public async Task<OrderDetailDTO?> GetOrderDetailAsync(int orderId, int userId)
         {
             var order = await _context.Orders
@@ -312,6 +394,9 @@ namespace MINHTAM_Original.Services.Implementations
                 AdminNote = order.AdminNote,
                 SubTotal = order.SubTotal,
                 DiscountAmount = order.DiscountAmount,
+                LoyaltyDiscountAmount = order.LoyaltyDiscountAmount,
+                LoyaltyPointsUsed = order.LoyaltyPointsUsed,
+                LoyaltyPointsEarned = order.LoyaltyPointsEarned,
                 ShippingFee = order.ShippingFee,
                 TotalAmount = order.TotalAmount,
                 UserId = order.UserId,
@@ -413,6 +498,7 @@ namespace MINHTAM_Original.Services.Implementations
                     o.PaymentMethod,
                     o.PaymentStatus,
                     o.TotalAmount,
+                    o.LoyaltyPointsUsed,
                     TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
                     o.RecipientName,
                     o.RecipientPhone
@@ -439,7 +525,8 @@ namespace MINHTAM_Original.Services.Implementations
                     TotalItems = o.TotalItems,
                     RecipientName = o.RecipientName,
                     RecipientPhone = o.RecipientPhone,
-                    IsPaid = paymentStatusEnum == PaymentStatus.Paid
+                    IsPaid = paymentStatusEnum == PaymentStatus.Paid,
+                    LoyaltyPointsUsed = o.LoyaltyPointsUsed
                 };
             }).ToList();
 
@@ -493,6 +580,7 @@ namespace MINHTAM_Original.Services.Implementations
                     o.PaymentMethod,
                     o.PaymentStatus,
                     o.TotalAmount,
+                    o.LoyaltyPointsUsed,
                     TotalItems = _context.OrderDetails.Where(od => od.OrderId == o.OrderId).Sum(od => (int?)od.Quantity) ?? 0,
                     o.RecipientName,
                     o.RecipientPhone
@@ -519,7 +607,8 @@ namespace MINHTAM_Original.Services.Implementations
                     TotalItems = o.TotalItems,
                     RecipientName = o.RecipientName,
                     RecipientPhone = o.RecipientPhone,
-                    IsPaid = paymentStatusEnum == PaymentStatus.Paid
+                    IsPaid = paymentStatusEnum == PaymentStatus.Paid,
+                    LoyaltyPointsUsed = o.LoyaltyPointsUsed
                 };
             }).ToList();
 
@@ -602,6 +691,8 @@ namespace MINHTAM_Original.Services.Implementations
                         ChangedByUserId = userId
                     });
 
+                    RevertLoyaltyForOrder(order);
+
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
@@ -633,6 +724,7 @@ namespace MINHTAM_Original.Services.Implementations
                     .ThenInclude(od => od.ProductVariant)
                         .ThenInclude(pv => pv.Product)
                 .Include(o => o.OrderStatusHistories)
+                .Include(o => o.User)
                 .FirstOrDefaultAsync(o => o.OrderId == request.OrderId && o.UserId == userId);
 
             if (order == null)
@@ -693,6 +785,8 @@ namespace MINHTAM_Original.Services.Implementations
                         ChangedByUserId = userId
                     });
 
+                    RevertLoyaltyForOrder(order);
+
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
                     return true;
@@ -713,6 +807,7 @@ namespace MINHTAM_Original.Services.Implementations
                     .ThenInclude(od => od.ProductVariant)
                         .ThenInclude(pv => pv.Product)
                 .Include(o => o.OrderStatusHistories)
+                .Include(o => o.User)
                 .FirstOrDefaultAsync(o => o.OrderId == request.OrderId);
 
             if (order == null)
@@ -861,6 +956,9 @@ namespace MINHTAM_Original.Services.Implementations
                 AdminNote = order.AdminNote,
                 SubTotal = order.SubTotal,
                 DiscountAmount = order.DiscountAmount,
+                LoyaltyDiscountAmount = order.LoyaltyDiscountAmount,
+                LoyaltyPointsUsed = order.LoyaltyPointsUsed,
+                LoyaltyPointsEarned = order.LoyaltyPointsEarned,
                 ShippingFee = order.ShippingFee,
                 TotalAmount = order.TotalAmount,
                 UserId = order.UserId,
@@ -952,6 +1050,9 @@ namespace MINHTAM_Original.Services.Implementations
                 AdminNote = order.AdminNote,
                 SubTotal = order.SubTotal,
                 DiscountAmount = order.DiscountAmount,
+                LoyaltyDiscountAmount = order.LoyaltyDiscountAmount,
+                LoyaltyPointsUsed = order.LoyaltyPointsUsed,
+                LoyaltyPointsEarned = order.LoyaltyPointsEarned,
                 ShippingFee = order.ShippingFee,
                 TotalAmount = order.TotalAmount,
                 UserId = order.UserId,
@@ -1071,6 +1172,7 @@ namespace MINHTAM_Original.Services.Implementations
             }
 
             RestoreInventory(order);
+            RevertLoyaltyForOrder(order);
 
             if (!string.IsNullOrWhiteSpace(adminNote))
             {
@@ -1093,6 +1195,22 @@ namespace MINHTAM_Original.Services.Implementations
             order.AdminNote = string.IsNullOrEmpty(order.AdminNote)
                 ? cleaned
                 : $"{order.AdminNote}\n{cleaned}";
+        }
+
+        private void RevertLoyaltyForOrder(Order order)
+        {
+            if (order?.User == null)
+            {
+                return;
+            }
+
+            var delta = order.LoyaltyPointsUsed - order.LoyaltyPointsEarned;
+            if (delta == 0)
+            {
+                return;
+            }
+
+            order.User.LoyaltyPoints = Math.Max(0, order.User.LoyaltyPoints + delta);
         }
 
         private void RestoreInventory(Order order)

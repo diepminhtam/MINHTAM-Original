@@ -205,4 +205,28 @@ namespace MINHTAM_Original.Models.Enums
         [Display(Name = "Kiểm kho")]
         Adjust
     }
+
+    public enum ContactStatus
+    {
+        [Display(Name = "Mới")]
+        New,
+
+        [Display(Name = "Đang xử lý")]
+        InProgress,
+
+        [Display(Name = "Đã phản hồi")]
+        Responded,
+
+        [Display(Name = "Đã đóng")]
+        Closed
+    }
+
+    public enum ContactSenderType
+    {
+        [Display(Name = "Khách hàng")]
+        Customer,
+
+        [Display(Name = "Quản trị viên")]
+        Admin
+    }
 }

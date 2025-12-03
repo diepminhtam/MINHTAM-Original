@@ -1,0 +1,183 @@
+@model MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.ContactThreadDTO>
+@using MINHTAM_Original.Models.DTOs
+@using MINHTAM_Original.Models.Enums
+@{
+    ViewData["Title"] = "Hộp thư liên hệ";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var filter = ViewBag.Filter as ContactThreadFilterDTO ?? new ContactThreadFilterDTO();
+    var statusOptions = ViewBag.StatusOptions as Array ?? Array.Empty<ContactStatus>();
+
+    string StatusBadge(ContactStatus status) => status switch
+    {
+        ContactStatus.New => "badge bg-warning text-dark",
+        ContactStatus.InProgress => "badge bg-info text-dark",
+        ContactStatus.Responded => "badge bg-success",
+        ContactStatus.Closed => "badge bg-secondary",
+        _ => "badge bg-light text-dark"
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <p class="text-uppercase text-muted mb-1" style="letter-spacing: 0.3em; font-size: 0.75rem;">Customer Support</p>
+            <h2 class="mb-0"><i class="fas fa-headset me-2 text-primary"></i>Hộp thư liên hệ</h2>
+        </div>
+        <div class="text-end">
+            <p class="mb-0 text-muted">@Model.TotalItems yêu cầu • Trang @Model.CurrentPage/@Model.TotalPages</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Mới</p>
+                    <h3 class="fw-bold mb-0">@Model.Items.Count(i => i.Status == ContactStatus.New)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Đang xử lý</p>
+                    <h3 class="fw-bold mb-0">@Model.Items.Count(i => i.Status == ContactStatus.InProgress)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Đã phản hồi</p>
+                    <h3 class="fw-bold mb-0">@Model.Items.Count(i => i.Status == ContactStatus.Responded)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Đã đóng</p>
+                    <h3 class="fw-bold mb-0">@Model.Items.Count(i => i.Status == ContactStatus.Closed)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">Tìm kiếm</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
+                        <input type="text" name="Keyword" value="@filter.Keyword" class="form-control" placeholder="Tên, email, mã yêu cầu...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select class="form-select" name="Status">
+                        <option value="">Tất cả</option>
+                        @foreach (ContactStatus status in statusOptions)
+                        {
+                            <option value="@status" selected="@(filter.Status == status ? "selected" : null)">@status</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Mỗi trang</label>
+                    <select class="form-select" name="PageSize">
+                        @foreach (var size in new[] { 10, 20, 30, 50 })
+                        {
+                            <option value="@size" selected="@(filter.PageSize == size ? "selected" : null)">@size</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <input type="hidden" name="PageNumber" value="1" />
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-2"></i>Lọc</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary w-100"><i class="fas fa-undo me-2"></i>Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã yêu cầu</th>
+                            <th>Khách hàng</th>
+                            <th>Chủ đề</th>
+                            <th>Trạng thái</th>
+                            <th>Cập nhật</th>
+                            <th class="text-center">Chưa đọc</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="fas fa-inbox fa-2x mb-3"></i>
+                                    <p class="mb-0">Chưa có yêu cầu nào.</p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var thread in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@thread.ThreadCode</div>
+                                        <small class="text-muted">@thread.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@thread.FullName</div>
+                                        <small class="text-muted">@thread.Email</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@thread.Subject</div>
+                                        <small class="text-muted text-truncate d-block" style="max-width: 280px;">@thread.LatestMessageSnippet</small>
+                                    </td>
+                                    <td><span class="@StatusBadge(thread.Status)">@thread.Status</span></td>
+                                    <td>
+                                        <div class="text-muted">@((thread.LastMessageAt ?? thread.CreatedAt).ToString("dd/MM/yyyy HH:mm"))</div>
+                                        <small class="text-muted">@((thread.LastMessageBy == ContactSenderType.Admin) ? "Admin" : "Khách")</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-danger-subtle text-danger">@thread.UnreadAdminMessages</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="Details" asp-route-id="@thread.ContactThreadId" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-comments me-1"></i>Chi tiết
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer">
+                <nav aria-label="Contact pagination" class="mt-2">
+                    <ul class="pagination justify-content-center">
+                        @for (var page = 1; page <= Model.TotalPages; page++)
+                        {
+                            <li class="page-item @(page == Model.CurrentPage ? "active" : string.Empty)">
+                                <a class="page-link" href="@Url.Action("Index", new { PageNumber = page, filter.Keyword, filter.Status, filter.PageSize })">@(page)</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>

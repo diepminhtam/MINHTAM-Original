@@ -471,6 +471,111 @@ namespace MINHTAM_Original.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MINHTAM_Original.Models.Entities.ContactMessage", b =>
+                {
+                    b.Property<int>("ContactMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ContactMessageId"));
+
+                    b.Property<int>("ContactThreadId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SenderType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ContactMessageId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ContactThreadId", "CreatedAt");
+
+                    b.ToTable("ContactMessages");
+                });
+
+            modelBuilder.Entity("MINHTAM_Original.Models.Entities.ContactThread", b =>
+                {
+                    b.Property<int>("ContactThreadId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ContactThreadId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("LastMessageAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LastMessageBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ThreadCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ContactThreadId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ThreadCode")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "LastMessageAt");
+
+                    b.ToTable("ContactThreads");
+                });
+
             modelBuilder.Entity("MINHTAM_Original.Models.Entities.Coupon", b =>
                 {
                     b.Property<int>("CouponId")
@@ -638,6 +743,15 @@ namespace MINHTAM_Original.Migrations
 
                     b.Property<bool>("IsPaid")
                         .HasColumnType("bit");
+
+                    b.Property<decimal>("LoyaltyDiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("LoyaltyPointsEarned")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LoyaltyPointsUsed")
+                        .HasColumnType("int");
 
                     b.Property<string>("OrderCode")
                         .IsRequired()
@@ -919,10 +1033,10 @@ namespace MINHTAM_Original.Migrations
                             SalePrice = 149000m,
                             ShortDescription = "Áo thun basic cotton 100%",
                             Slug = "ao-thun-basic-trang",
-                            TotalSold = 15,
+                            TotalSold = 0,
                             TotalStock = 0,
                             UpdatedDate = new DateTime(2024, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            ViewCount = 234
+                            ViewCount = 0
                         },
                         new
                         {
@@ -944,10 +1058,10 @@ namespace MINHTAM_Original.Migrations
                             SalePrice = 299000m,
                             ShortDescription = "Áo sơ mi Oxford cao cấp",
                             Slug = "ao-so-mi-oxford-xanh-navy",
-                            TotalSold = 28,
+                            TotalSold = 0,
                             TotalStock = 0,
                             UpdatedDate = new DateTime(2024, 1, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            ViewCount = 456
+                            ViewCount = 0
                         },
                         new
                         {
@@ -969,10 +1083,10 @@ namespace MINHTAM_Original.Migrations
                             SalePrice = 399000m,
                             ShortDescription = "Quần jean slim fit co giãn",
                             Slug = "quan-jean-slim-fit-xanh-den",
-                            TotalSold = 42,
+                            TotalSold = 0,
                             TotalStock = 0,
                             UpdatedDate = new DateTime(2024, 1, 5, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            ViewCount = 678
+                            ViewCount = 0
                         },
                         new
                         {
@@ -994,10 +1108,10 @@ namespace MINHTAM_Original.Migrations
                             SalePrice = 499000m,
                             ShortDescription = "Áo hoodie nỉ bông ấm áp",
                             Slug = "ao-khoac-hoodie-den",
-                            TotalSold = 35,
+                            TotalSold = 0,
                             TotalStock = 0,
                             UpdatedDate = new DateTime(2024, 1, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            ViewCount = 512
+                            ViewCount = 0
                         },
                         new
                         {
@@ -1019,10 +1133,10 @@ namespace MINHTAM_Original.Migrations
                             SalePrice = 349000m,
                             ShortDescription = "Quần kaki slim fit công sở",
                             Slug = "quan-kaki-slim-fit-beige",
-                            TotalSold = 22,
+                            TotalSold = 0,
                             TotalStock = 0,
                             UpdatedDate = new DateTime(2024, 1, 18, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            ViewCount = 389
+                            ViewCount = 0
                         });
                 });
 
@@ -1558,6 +1672,14 @@ namespace MINHTAM_Original.Migrations
                             SettingKey = "PointsPerAmount",
                             SettingValue = "10000",
                             UpdatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        },
+                        new
+                        {
+                            SettingId = 7,
+                            Description = "Giá trị quy đổi 1 điểm (VNĐ)",
+                            SettingKey = "PointRedeemValue",
+                            SettingValue = "1000",
+                            UpdatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
                 });
 
@@ -1768,6 +1890,34 @@ namespace MINHTAM_Original.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("MINHTAM_Original.Models.Entities.ContactMessage", b =>
+                {
+                    b.HasOne("MINHTAM_Original.Models.Entities.ContactThread", "ContactThread")
+                        .WithMany("Messages")
+                        .HasForeignKey("ContactThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MINHTAM_Original.Models.Entities.User", "User")
+                        .WithMany("ContactMessages")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ContactThread");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MINHTAM_Original.Models.Entities.ContactThread", b =>
+                {
+                    b.HasOne("MINHTAM_Original.Models.Entities.User", "Customer")
+                        .WithMany("ContactThreads")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("MINHTAM_Original.Models.Entities.Order", b =>
                 {
                     b.HasOne("MINHTAM_Original.Models.Entities.Coupon", "Coupon")
@@ -1961,6 +2111,11 @@ namespace MINHTAM_Original.Migrations
                     b.Navigation("SubCategories");
                 });
 
+            modelBuilder.Entity("MINHTAM_Original.Models.Entities.ContactThread", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
             modelBuilder.Entity("MINHTAM_Original.Models.Entities.Coupon", b =>
                 {
                     b.Navigation("Orders");
@@ -2014,6 +2169,10 @@ namespace MINHTAM_Original.Migrations
             modelBuilder.Entity("MINHTAM_Original.Models.Entities.User", b =>
                 {
                     b.Navigation("Addresses");
+
+                    b.Navigation("ContactMessages");
+
+                    b.Navigation("ContactThreads");
 
                     b.Navigation("Orders");
 

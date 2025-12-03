@@ -48,6 +48,9 @@ namespace MINHTAM_Original.Models.DTOs
         // Nếu lưu địa chỉ làm mặc định
         public bool SaveAsDefaultAddress { get; set; }
 
+        [Range(0, int.MaxValue, ErrorMessage = "Số điểm không hợp lệ")]
+        public int PointsToRedeem { get; set; }
+
         // Mã code tỉnh/thành (dùng cho combobox động)
         public string? CityCode { get; set; }
         // Mã code quận/huyện (dùng cho combobox động)
@@ -155,6 +158,9 @@ namespace MINHTAM_Original.Models.DTOs
         public decimal ShippingFee { get; set; }
         public decimal DiscountAmount { get; set; }
         public decimal TotalAmount { get; set; }
+        public decimal LoyaltyDiscountAmount { get; set; }
+        public int LoyaltyPointsUsed { get; set; }
+        public int LoyaltyPointsEarned { get; set; }
 
         // Shipping info
         public string RecipientName { get; set; } = string.Empty;
@@ -231,6 +237,7 @@ namespace MINHTAM_Original.Models.DTOs
         public string RecipientName { get; set; } = string.Empty;
         public string RecipientPhone { get; set; } = string.Empty;
         public bool IsPaid { get; set; }
+        public int LoyaltyPointsUsed { get; set; }
     }
 
     /// <summary>
@@ -251,6 +258,9 @@ namespace MINHTAM_Original.Models.DTOs
         public string CustomerEmail { get; set; } = string.Empty;
         public string ShippingAddress { get; set; } = string.Empty;
         public bool IsPaid { get; set; }
+        public int LoyaltyPointsUsed { get; set; }
+        public int LoyaltyPointsEarned { get; set; }
+        public decimal LoyaltyDiscountAmount { get; set; }
     }
 
     /// <summary>

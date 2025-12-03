@@ -78,6 +78,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ISettingService, SettingService>();
+builder.Services.AddScoped<IContactService, ContactService>();
 
 var app = builder.Build();
 

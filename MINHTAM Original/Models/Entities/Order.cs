@@ -41,6 +41,13 @@ namespace MINHTAM_Original.Models.Entities
         public decimal DiscountAmount { get; set; } = 0;
 
         [Column(TypeName = "decimal(18,2)")]
+        public decimal LoyaltyDiscountAmount { get; set; } = 0;
+
+        public int LoyaltyPointsUsed { get; set; } = 0;
+
+        public int LoyaltyPointsEarned { get; set; } = 0;
+
+        [Column(TypeName = "decimal(18,2)")]
         public decimal TotalAmount { get; set; }
 
         [Required]

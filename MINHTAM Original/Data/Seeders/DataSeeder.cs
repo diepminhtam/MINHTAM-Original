@@ -290,6 +290,14 @@ namespace MINHTAM_Original.Data.Seeders
                     SettingValue = "10000",
                     Description = "Tích điểm: 1 điểm cho mỗi X VNĐ",
                     UpdatedDate = new DateTime(2024, 1, 1)
+                },
+                new Setting
+                {
+                    SettingId = 7,
+                    SettingKey = "PointRedeemValue",
+                    SettingValue = "1000",
+                    Description = "Giá trị quy đổi 1 điểm (VNĐ)",
+                    UpdatedDate = new DateTime(2024, 1, 1)
                 }
             );
         }
@@ -311,8 +319,8 @@ namespace MINHTAM_Original.Data.Seeders
                     SalePrice = 149000,
                     CostPrice = 80000,
                     TotalStock = 0, // Will be calculated from variants
-                    TotalSold = 15,
-                    ViewCount = 234,
+                    TotalSold = 0,
+                    ViewCount = 0,
                     IsFeatured = true,
                     IsNew = true,
                     IsBestSeller = false,
@@ -336,8 +344,8 @@ namespace MINHTAM_Original.Data.Seeders
                     SalePrice = 299000,
                     CostPrice = 150000,
                     TotalStock = 0,
-                    TotalSold = 28,
-                    ViewCount = 456,
+                    TotalSold = 0,
+                    ViewCount = 0,
                     IsFeatured = true,
                     IsNew = false,
                     IsBestSeller = true,
@@ -361,8 +369,8 @@ namespace MINHTAM_Original.Data.Seeders
                     SalePrice = 399000,
                     CostPrice = 200000,
                     TotalStock = 0,
-                    TotalSold = 42,
-                    ViewCount = 678,
+                    TotalSold = 0,
+                    ViewCount = 0,
                     IsFeatured = false,
                     IsNew = false,
                     IsBestSeller = true,
@@ -386,8 +394,8 @@ namespace MINHTAM_Original.Data.Seeders
                     SalePrice = 499000,
                     CostPrice = 250000,
                     TotalStock = 0,
-                    TotalSold = 35,
-                    ViewCount = 512,
+                    TotalSold = 0,
+                    ViewCount = 0,
                     IsFeatured = true,
                     IsNew = true,
                     IsBestSeller = true,
@@ -411,8 +419,8 @@ namespace MINHTAM_Original.Data.Seeders
                     SalePrice = 349000,
                     CostPrice = 180000,
                     TotalStock = 0,
-                    TotalSold = 22,
-                    ViewCount = 389,
+                    TotalSold = 0,
+                    ViewCount = 0,
                     IsFeatured = false,
                     IsNew = true,
                     IsBestSeller = false,

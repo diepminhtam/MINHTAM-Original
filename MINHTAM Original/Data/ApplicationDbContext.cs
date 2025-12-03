@@ -32,6 +32,8 @@ namespace MINHTAM_Original.Data
         public DbSet<Blog> Blogs { get; set; }
         public DbSet<Banner> Banners { get; set; }
         public DbSet<Setting> Settings { get; set; }
+        public DbSet<ContactThread> ContactThreads { get; set; }
+        public DbSet<ContactMessage> ContactMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -120,6 +122,16 @@ namespace MINHTAM_Original.Data
 
             modelBuilder.Entity<Blog>()
                 .HasIndex(b => new { b.IsPublished, b.PublishedDate });
+
+            modelBuilder.Entity<ContactThread>()
+                .HasIndex(ct => ct.ThreadCode)
+                .IsUnique();
+
+            modelBuilder.Entity<ContactThread>()
+                .HasIndex(ct => new { ct.Status, ct.LastMessageAt });
+
+            modelBuilder.Entity<ContactMessage>()
+                .HasIndex(cm => new { cm.ContactThreadId, cm.CreatedAt });
         }
 
         private void ConfigureRelationships(ModelBuilder modelBuilder)
@@ -298,6 +310,24 @@ namespace MINHTAM_Original.Data
                 .WithMany()
                 .HasForeignKey(b => b.AuthorId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ContactThread>()
+                .HasOne(ct => ct.Customer)
+                .WithMany(u => u.ContactThreads)
+                .HasForeignKey(ct => ct.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<ContactMessage>()
+                .HasOne(cm => cm.ContactThread)
+                .WithMany(ct => ct.Messages)
+                .HasForeignKey(cm => cm.ContactThreadId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ContactMessage>()
+                .HasOne(cm => cm.User)
+                .WithMany(u => u.ContactMessages)
+                .HasForeignKey(cm => cm.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

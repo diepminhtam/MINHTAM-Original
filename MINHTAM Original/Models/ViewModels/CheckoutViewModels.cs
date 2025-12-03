@@ -60,6 +60,14 @@ public class CheckoutViewModel
     // Thông tin giỏ hàng
     public CartViewModel Cart { get; set; } = new();
     public List<int> SelectedCartItemIds { get; set; } = new();
+
+    // Loyalty
+    public int AvailablePoints { get; set; }
+    public int PointsToRedeem { get; set; }
+    public int PointsEarnedPreview { get; set; }
+    public int PointsPerAmount { get; set; } = 10000;
+    public decimal PointRedeemValue { get; set; }
+    public decimal LoyaltyDiscountAmount { get; set; }
 }
 
 public class CheckoutSuccessViewModel
@@ -69,4 +77,7 @@ public class CheckoutSuccessViewModel
     public decimal TotalAmount { get; set; }
     public PaymentMethod PaymentMethod { get; set; }
     public DateTime OrderDate { get; set; }
+    public int LoyaltyPointsEarned { get; set; }
+    public int LoyaltyPointsUsed { get; set; }
+    public decimal LoyaltyDiscountAmount { get; set; }
 }

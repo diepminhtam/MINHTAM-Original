@@ -168,6 +168,16 @@
                 </a>
             </li>
 
+            <div class="nav-section-title">HỖ TRỢ</div>
+
+            <!-- Liên hệ -->
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Contact" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Contact" asp-action="Index">
+                    <i class="fas fa-headset"></i> Hộp thư liên hệ
+                </a>
+            </li>
+
             <div class="nav-section-title">BÁO CÁO</div>
 
             <!-- Báo cáo Doanh thu - Admin & Staff -->
