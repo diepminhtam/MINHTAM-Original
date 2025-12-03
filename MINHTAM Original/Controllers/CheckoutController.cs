@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Models.Enums;
 using MINHTAM_Original.Services.Interfaces;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
 
 namespace MINHTAM_Original.Controllers
@@ -34,7 +36,7 @@ namespace MINHTAM_Original.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? selectedItems = null)
         {
             var userId = GetUserId();
             if (userId == 0)
@@ -42,12 +44,24 @@ namespace MINHTAM_Original.Controllers
                 return Unauthorized();
             }
 
-            var cart = await _cartService.GetCartAsync(userId);
-            if (cart == null || cart.TotalItems == 0)
+            var selectedCartItemIds = ParseSelectedCartItemIds(selectedItems);
+            var cart = await _cartService.GetCartAsync(userId, selectedCartItemIds);
+
+            if (cart == null || !cart.Items.Any())
             {
-                TempData["ErrorMessage"] = "Giỏ hàng của bạn đang trống";
+                TempData["ErrorMessage"] = selectedCartItemIds.Any()
+                    ? "Không tìm thấy sản phẩm đã chọn trong giỏ hàng"
+                    : "Giỏ hàng của bạn đang trống";
                 return RedirectToAction("Index", "Cart");
             }
+
+            if (selectedCartItemIds.Any() && cart.Items.Count != selectedCartItemIds.Count)
+            {
+                TempData["ErrorMessage"] = "Một số sản phẩm đã không còn trong giỏ hàng. Vui lòng thử lại.";
+                return RedirectToAction("Index", "Cart");
+            }
+
+            var effectiveSelectedIds = cart.Items.Select(i => i.CartItemId).ToList();
 
             // Load user profile for shipping info
             var profile = await _profileService.GetProfileAsync(userId);
@@ -78,11 +92,14 @@ namespace MINHTAM_Original.Controllers
                     }).ToList(),
                     Subtotal = cart.SubTotal,
                     ShippingFee = cart.ShippingFee,
+                    ShippingFlatRate = cart.ShippingFlatRate,
+                    FreeShippingThreshold = cart.FreeShippingThreshold,
                     DiscountAmount = cart.DiscountAmount,
                     Total = cart.TotalAmount,
                     CouponCode = cart.AppliedCouponCode
                 },
-                CouponCode = cart.AppliedCouponCode
+                CouponCode = cart.AppliedCouponCode,
+                SelectedCartItemIds = effectiveSelectedIds
             };
 
             // Optionally prefill recipient info from profile
@@ -108,8 +125,14 @@ namespace MINHTAM_Original.Controllers
             // Helper: map CreateOrderRequestDTO -> CheckoutViewModel
             async Task<MINHTAM_Original.Models.ViewModels.CheckoutViewModel> BuildCheckoutViewModelFromRequest(CreateOrderRequestDTO req)
             {
-                var cart = await _cartService.GetCartAsync(userId);
+                var selectedIds = req.SelectedCartItemIds?
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+
+                var cart = await _cartService.GetCartAsync(userId, selectedIds);
                 var savedAddresses = await _profileService.GetAddressesAsync(userId);
+                var effectiveSelectedIds = cart?.Items.Select(i => i.CartItemId).ToList() ?? new List<int>();
                 return new MINHTAM_Original.Models.ViewModels.CheckoutViewModel
                 {
                     RecipientName = req.RecipientName,
@@ -146,10 +169,13 @@ namespace MINHTAM_Original.Controllers
                         }).ToList() ?? new List<MINHTAM_Original.Models.ViewModels.CartItemViewModel>(),
                         Subtotal = cart?.SubTotal ?? 0,
                         ShippingFee = cart?.ShippingFee ?? 0,
+                        ShippingFlatRate = cart?.ShippingFlatRate ?? 0,
+                        FreeShippingThreshold = cart?.FreeShippingThreshold ?? 0,
                         DiscountAmount = cart?.DiscountAmount ?? 0,
                         Total = cart?.TotalAmount ?? 0,
                         CouponCode = cart?.AppliedCouponCode
-                    }
+                    },
+                    SelectedCartItemIds = effectiveSelectedIds
                 };
             }
 
@@ -242,6 +268,21 @@ namespace MINHTAM_Original.Controllers
             }
 
             return Json(new { success = false, message = result.Message });
+        }
+
+        private static List<int> ParseSelectedCartItemIds(string? selectedItems)
+        {
+            if (string.IsNullOrWhiteSpace(selectedItems))
+            {
+                return new List<int>();
+            }
+
+            return selectedItems
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(token => int.TryParse(token, out var id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
         }
     }
 }

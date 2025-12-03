@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace MINHTAM_Original.Models.DTOs
@@ -68,6 +69,8 @@ namespace MINHTAM_Original.Models.DTOs
         public int TotalItems => Items.Sum(i => i.Quantity);
         public decimal SubTotal => Items.Sum(i => i.TotalPrice);
         public decimal ShippingFee { get; set; }
+        public decimal ShippingFlatRate { get; set; }
+        public decimal FreeShippingThreshold { get; set; }
         public decimal DiscountAmount { get; set; }
         public decimal TotalAmount => SubTotal + ShippingFee - DiscountAmount;
         public int? AppliedCouponId { get; set; }

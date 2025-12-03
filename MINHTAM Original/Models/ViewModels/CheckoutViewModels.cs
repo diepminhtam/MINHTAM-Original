@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Models.Entities;
 using MINHTAM_Original.Models.Enums;
@@ -58,6 +59,7 @@ public class CheckoutViewModel
 
     // Thông tin giỏ hàng
     public CartViewModel Cart { get; set; } = new();
+    public List<int> SelectedCartItemIds { get; set; } = new();
 }
 
 public class CheckoutSuccessViewModel

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MINHTAM_Original.Data;
 using MINHTAM_Original.Models.DTOs;
+using System.Collections.Generic;
 using System.Linq;
 using MINHTAM_Original.Models.Entities;
 using MINHTAM_Original.Models.Enums;
@@ -24,7 +25,7 @@ namespace MINHTAM_Original.Services.Implementations
             _logger = logger;
         }
 
-        public async Task<CartResponseDTO?> GetCartAsync(int userId)
+        public async Task<CartResponseDTO?> GetCartAsync(int userId, IEnumerable<int>? selectedCartItemIds = null)
         {
             var cart = await _context.ShoppingCarts
                 .Include(c => c.CartItems)
@@ -35,6 +36,11 @@ namespace MINHTAM_Original.Services.Implementations
                 .FirstOrDefaultAsync(c => c.UserId == userId);
 
             if (cart == null) return null;
+
+            var selectedIds = selectedCartItemIds?
+                .Where(id => id > 0)
+                .Distinct()
+                .ToHashSet();
 
             var cartDto = new CartResponseDTO
             {
@@ -58,9 +64,25 @@ namespace MINHTAM_Original.Services.Implementations
                 UpdatedDate = cart.UpdatedDate
             };
 
+            if (selectedIds != null && selectedIds.Count > 0)
+            {
+                cartDto.Items = cartDto.Items
+                    .Where(item => selectedIds.Contains(item.CartItemId))
+                    .ToList();
+            }
+
             // Calculate shipping fee
             var shippingFee = decimal.Parse(_configuration["AppSettings:ShippingFee"] ?? "30000");
             var freeShippingAmount = decimal.Parse(_configuration["AppSettings:FreeShippingAmount"] ?? "500000");
+
+            cartDto.ShippingFlatRate = shippingFee;
+            cartDto.FreeShippingThreshold = freeShippingAmount;
+
+            if (!cartDto.Items.Any())
+            {
+                cartDto.ShippingFee = 0;
+                return cartDto;
+            }
 
             cartDto.ShippingFee = cartDto.SubTotal >= freeShippingAmount ? 0 : shippingFee;
 
@@ -290,6 +312,41 @@ namespace MINHTAM_Original.Services.Implementations
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error clearing cart for user {UserId}", userId);
+                return false;
+            }
+        }
+
+        public async Task<bool> RemoveCartItemsAsync(int userId, IEnumerable<int> cartItemIds)
+        {
+            try
+            {
+                var ids = cartItemIds?
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+
+                if (ids == null || !ids.Any())
+                {
+                    return false;
+                }
+
+                var items = await _context.CartItems
+                    .Include(ci => ci.ShoppingCart)
+                    .Where(ci => ids.Contains(ci.CartItemId) && ci.ShoppingCart.UserId == userId)
+                    .ToListAsync();
+
+                if (!items.Any())
+                {
+                    return false;
+                }
+
+                _context.CartItems.RemoveRange(items);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error removing cart items for user {UserId}", userId);
                 return false;
             }
         }

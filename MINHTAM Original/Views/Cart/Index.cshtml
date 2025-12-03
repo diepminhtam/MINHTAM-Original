@@ -4,10 +4,41 @@
     ViewData["Title"] = "Giỏ Hàng";
 }
 
-<div class="container my-5">
-    <h2 class="mb-4">
-        <i class="fas fa-shopping-cart"></i> Giỏ Hàng Của Bạn
-    </h2>
+@section Styles {
+    <style>
+        .cart-card {
+            border-radius: 1rem;
+            border: 1px solid #eef0f4;
+        }
+        .cart-card .card-header {
+            border-bottom: 1px solid #eef0f4;
+        }
+        .cart-summary-row span,
+        .cart-summary-row strong {
+            font-size: .9rem;
+        }
+    </style>
+}
+
+<div class="container py-4 py-lg-5">
+    @Html.AntiForgeryToken()
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2 class="mb-1 fw-semibold">
+                <i class="fas fa-shopping-cart text-primary me-2"></i>
+                Giỏ Hàng Của Bạn
+            </h2>
+            <p class="text-muted mb-0 small">Kiểm tra sản phẩm, số lượng trước khi tiếp tục thanh toán.</p>
+        </div>
+        <div class="col-auto d-none d-lg-block">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Giỏ hàng</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
 
     @if (!Model.Items.Any())
     {
@@ -25,7 +56,7 @@
         <div class="row">
             <!-- Cart Items -->
             <div class="col-lg-8">
-                <div class="card shadow-sm">
+                <div class="card cart-card shadow-sm border-0">
                     <div class="card-body">
                         <div class="table-responsive">
                             <table class="table align-middle">
@@ -121,10 +152,13 @@
             </div>
 
             <!-- Order Summary -->
-            <div class="col-lg-4">
-                <div class="card shadow-sm sticky-top" style="top: 20px;">
-                    <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0"><i class="fas fa-receipt"></i> Tổng Đơn Hàng</h5>
+            <div class="col-lg-4 mt-4 mt-lg-0">
+                <div class="card cart-card shadow-sm sticky-top border-0" style="top: 20px;">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-receipt text-primary me-2"></i> Tổng Đơn Hàng
+                        </h5>
+                        <span class="badge bg-light text-dark">@Model.Items.Count sản phẩm</span>
                     </div>
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -135,35 +169,25 @@
                             </span>
                         </div>
 
-                        <!-- Coupon Code -->
-                        <div class="mb-3">
-                            <label class="form-label">Mã Giảm Giá</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="couponCode" 
-                                       placeholder="Nhập mã giảm giá" value="@Model.CouponCode">
-                                <button class="btn btn-outline-primary" type="button" id="applyCoupon">
-                                    Áp Dụng
-                                </button>
-                            </div>
-                            <div id="couponMessage" class="mt-2"></div>
-                        </div>
-
-                        <hr />
-
                         <!-- Summary -->
-                        <div class="d-flex justify-content-between mb-2">
+                        <div class="cart-summary-row d-flex justify-content-between mb-2">
                             <span>Tạm Tính:</span>
                             <strong id="selectedSubtotal">@Model.Subtotal.ToString("N0") ₫</strong>
                         </div>
 
-                        <div class="d-flex justify-content-between mb-2">
+                            <div id="cartPricingMeta" hidden
+                             data-flat="@Model.ShippingFlatRate"
+                             data-threshold="@Model.FreeShippingThreshold">
+                        </div>
+
+                        <div class="cart-summary-row d-flex justify-content-between mb-2">
                             <span>Phí Vận Chuyển:</span>
-                            <strong id="shippingFee" data-value="@Model.ShippingFee">@Model.ShippingFee.ToString("N0") ₫</strong>
+                            <strong id="shippingFee" data-value="@Model.ShippingFlatRate">@Model.ShippingFee.ToString("N0") ₫</strong>
                         </div>
 
                         @if (Model.DiscountAmount > 0)
                         {
-                            <div class="d-flex justify-content-between mb-2 text-success">
+                            <div class="cart-summary-row d-flex justify-content-between mb-2 text-success">
                                 <span>
                                     <i class="fas fa-tag"></i> Giảm Giá:
                                 </span>
@@ -177,14 +201,20 @@
 
                         <hr />
 
-                        <div class="d-flex justify-content-between mb-3">
-                            <h5>Tổng Cộng:</h5>
-                            <h5 class="text-danger" id="total">@Model.Total.ToString("N0") ₫</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="mb-0">Tổng Cộng</h6>
+                                <small class="text-muted">Giá trị đơn hiện tại (chưa áp dụng mã giảm giá)</small>
+                            </div>
+                            <h4 class="mb-0 text-danger fw-bold" id="total">@Model.Total.ToString("N0") ₫</h4>
                         </div>
 
-                        <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary w-100 btn-lg" id="checkoutButton">
-                            <i class="fas fa-credit-card"></i> Thanh Toán
-                        </a>
+                        <form id="checkoutSelectionForm" method="get" action="@Url.Action("Index", "Checkout")">
+                            <input type="hidden" name="selectedItems" id="selectedItemsInput" />
+                            <button type="submit" class="btn btn-primary w-100 btn-lg" id="checkoutButton">
+                                <i class="fas fa-credit-card me-1"></i> Chọn Sản Phẩm & Thanh Toán
+                            </button>
+                        </form>
 
                         <div class="text-center mt-3">
                             <small class="text-muted">
@@ -202,10 +232,21 @@
     <script>
         $(document).ready(function () {
             const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+            const shippingMetaEl = $('#cartPricingMeta');
 
             function parseNumber(value) {
                 return Number(value) || 0;
             }
+
+            function getSelectedCartItemIds() {
+                return $('.item-select:checked')
+                    .map(function () { return $(this).data('cart-item-id'); })
+                    .get()
+                    .filter(id => id);
+            }
+
+            const shippingFlat = parseNumber(shippingMetaEl.data('flat'));
+            const freeShippingThreshold = parseNumber(shippingMetaEl.data('threshold'));
 
             function updateSummary() {
                 const selectedRows = $('.item-select:checked').closest('tr');
@@ -214,10 +255,12 @@
                     subtotal += parseNumber($(this).data('subtotal'));
                 });
 
-                const shippingBase = parseNumber($('#shippingFee').data('value'));
+                const shippingBase = shippingFlat;
                 const discountBase = parseNumber($('#discount').data('value'));
                 const hasSelection = selectedRows.length > 0;
-                const shippingValue = hasSelection ? shippingBase : 0;
+                const shippingValue = !hasSelection
+                    ? 0
+                    : (freeShippingThreshold > 0 && subtotal >= freeShippingThreshold ? 0 : shippingBase);
                 const discountValue = hasSelection ? discountBase : 0;
 
                 $('#selectedCount').text(selectedRows.length);
@@ -247,11 +290,19 @@
                 updateSummary();
             });
 
-            $('#checkoutButton').on('click', function (e) {
-                if ($('.item-select:checked').length === 0) {
+            $('#checkoutSelectionForm').on('submit', function (e) {
+                const selectedIds = $('.item-select:checked')
+                    .map(function () { return $(this).data('cart-item-id'); })
+                    .get();
+
+                if (!selectedIds.length) {
                     e.preventDefault();
                     Swal.fire('Thông báo', 'Vui lòng chọn ít nhất một sản phẩm để thanh toán', 'warning');
+                    return false;
                 }
+
+                $('#selectedItemsInput').val(selectedIds.join(','));
+                return true;
             });
 
             // Initialize summary on load
@@ -359,27 +410,7 @@
                 });
             }
 
-            function applyCoupon(couponCode) {
-                $.ajax({
-                    url: '/Cart/ApplyCoupon',
-                    type: 'POST',
-                    data: {
-                        couponCode: couponCode,
-                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
-                    },
-                    success: function (response) {
-                        if (response.success) {
-                            $('#couponMessage').html(`<small class="text-success"><i class="fas fa-check-circle"></i> ${response.message}</small>`);
-                            location.reload();
-                        } else {
-                            $('#couponMessage').html(`<small class="text-danger"><i class="fas fa-exclamation-circle"></i> ${response.message}</small>`);
-                        }
-                    },
-                    error: function () {
-                        $('#couponMessage').html('<small class="text-danger">Có lỗi xảy ra</small>');
-                    }
-                });
-            }
+            // Áp dụng mã giảm giá hiện được thực hiện ở trang Thanh toán
         });
     </script>
 }

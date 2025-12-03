@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Models.ViewModels;
 using MINHTAM_Original.Services.Interfaces;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
 
 
@@ -41,6 +43,10 @@ namespace MINHTAM_Original.Controllers
             }
 
             var cartDTO = await _cartService.GetCartAsync(userId);
+            if (cartDTO == null)
+            {
+                return View(new CartViewModel());
+            }
             
             // Map CartResponseDTO to CartViewModel
             var cartViewModel = new CartViewModel
@@ -63,6 +69,8 @@ namespace MINHTAM_Original.Controllers
                 }).ToList(),
                 Subtotal = cartDTO.SubTotal,
                 ShippingFee = cartDTO.ShippingFee,
+                ShippingFlatRate = cartDTO.ShippingFlatRate,
+                FreeShippingThreshold = cartDTO.FreeShippingThreshold,
                 DiscountAmount = cartDTO.DiscountAmount,
                 Total = cartDTO.TotalAmount,
                 CouponCode = cartDTO.AppliedCouponCode
@@ -187,7 +195,7 @@ namespace MINHTAM_Original.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ApplyCoupon(string couponCode)
+        public async Task<IActionResult> ApplyCoupon(string couponCode, List<int>? cartItemIds)
         {
             var userId = GetUserId();
             if (userId == 0)
@@ -195,22 +203,33 @@ namespace MINHTAM_Original.Controllers
                 return Json(new { success = false, message = "Vui lòng đăng nhập" });
             }
 
-            var cart = await _cartService.GetCartAsync(userId);
+            var filteredIds = cartItemIds?
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var cart = await _cartService.GetCartAsync(userId, filteredIds != null && filteredIds.Any() ? filteredIds : null);
             if (cart == null)
             {
                 return Json(new { success = false, message = "Giỏ hàng trống" });
             }
 
-            var result = await _cartService.ValidateCouponAsync(couponCode, cart.TotalAmount);
+            var orderAmount = cart.SubTotal + cart.ShippingFee;
+            var result = await _cartService.ValidateCouponAsync(couponCode, orderAmount);
 
             if (result.IsValid)
             {
+                var discountAmount = result.DiscountAmount;
+                var finalAmount = Math.Max(orderAmount - discountAmount, 0);
+
                 return Json(new 
                 { 
                     success = true, 
                     message = "Áp dụng mã giảm giá thành công!",
-                    discountAmount = result.DiscountAmount,
-                    finalAmount = cart.TotalAmount - result.DiscountAmount
+                    discountAmount = discountAmount,
+                    finalAmount = finalAmount,
+                    subtotal = cart.SubTotal,
+                    shippingFee = cart.ShippingFee
                 });
             }
 

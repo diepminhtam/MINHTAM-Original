@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MINHTAM_Original.Models.Enums;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -54,6 +55,11 @@ namespace MINHTAM_Original.Models.DTOs
 
         // Id địa chỉ đã lưu (nếu chọn)
         public int? SavedAddressId { get; set; }
+
+        /// <summary>
+        /// Danh sách CartItemId mà khách chọn để thanh toán
+        /// </summary>
+        public List<int>? SelectedCartItemIds { get; set; }
     }
 
     /// <summary>

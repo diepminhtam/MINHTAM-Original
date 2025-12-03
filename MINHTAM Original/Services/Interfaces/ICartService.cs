@@ -1,4 +1,4 @@
-
+using System.Collections.Generic;
 using MINHTAM_Original.Models.DTOs;
 
 namespace MINHTAM_Original.Services.Interfaces
@@ -11,7 +11,7 @@ namespace MINHTAM_Original.Services.Interfaces
         /// <summary>
         /// Lấy giỏ hàng của user
         /// </summary>
-        Task<CartResponseDTO?> GetCartAsync(int userId);
+        Task<CartResponseDTO?> GetCartAsync(int userId, IEnumerable<int>? selectedCartItemIds = null);
 
         /// <summary>
         /// Thêm sản phẩm vào giỏ hàng
@@ -32,6 +32,11 @@ namespace MINHTAM_Original.Services.Interfaces
         /// Xóa toàn bộ giỏ hàng
         /// </summary>
         Task<bool> ClearCartAsync(int userId);
+
+        /// <summary>
+        /// Xóa các sản phẩm cụ thể khỏi giỏ hàng
+        /// </summary>
+        Task<bool> RemoveCartItemsAsync(int userId, IEnumerable<int> cartItemIds);
 
         /// <summary>
         /// Áp dụng mã giảm giá

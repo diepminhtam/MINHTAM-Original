@@ -53,13 +53,29 @@ namespace MINHTAM_Original.Services.Implementations
             {
                 try
                 {
-                    var cart = await _cartService.GetCartAsync(userId);
+                    var selectedCartItemIds = request.SelectedCartItemIds?
+                        .Where(id => id > 0)
+                        .Distinct()
+                        .ToList();
+
+                    var cart = await _cartService.GetCartAsync(userId, selectedCartItemIds);
                     if (cart?.Items == null || !cart.Items.Any())
                     {
                         return new CreateOrderResultDTO
                         {
                             Success = false,
-                            Message = "Giỏ hàng của bạn đang trống!"
+                            Message = selectedCartItemIds != null && selectedCartItemIds.Any()
+                                ? "Không tìm thấy sản phẩm đã chọn trong giỏ hàng. Vui lòng thử lại."
+                                : "Giỏ hàng của bạn đang trống!"
+                        };
+                    }
+
+                    if (selectedCartItemIds != null && selectedCartItemIds.Any() && cart.Items.Count != selectedCartItemIds.Count)
+                    {
+                        return new CreateOrderResultDTO
+                        {
+                            Success = false,
+                            Message = "Một số sản phẩm đã không còn trong giỏ hàng. Vui lòng kiểm tra lại."
                         };
                     }
 
@@ -77,6 +93,27 @@ namespace MINHTAM_Original.Services.Implementations
                         .Include(v => v.Product)
                         .Where(v => variantIds.Contains(v.VariantId))
                         .ToDictionaryAsync(v => v.VariantId);
+
+                    decimal discountAmount = 0;
+                    int? couponId = null;
+
+                    if (!string.IsNullOrWhiteSpace(request.CouponCode))
+                    {
+                        var orderAmount = cart.SubTotal + cart.ShippingFee;
+                        var couponValidation = await _cartService.ValidateCouponAsync(request.CouponCode.Trim(), orderAmount);
+
+                        if (!couponValidation.IsValid)
+                        {
+                            return new CreateOrderResultDTO
+                            {
+                                Success = false,
+                                Message = couponValidation.Message
+                            };
+                        }
+
+                        discountAmount = couponValidation.DiscountAmount;
+                        couponId = couponValidation.CouponId;
+                    }
 
                     foreach (var item in cart.Items)
                     {
@@ -113,6 +150,8 @@ namespace MINHTAM_Original.Services.Implementations
                         await using var transaction = await _context.Database.BeginTransactionAsync();
                         try
                         {
+                            var totalAmount = Math.Max(cart.SubTotal + cart.ShippingFee - discountAmount, 0);
+
                             var order = new Order
                             {
                                 OrderCode = await GenerateOrderCodeAsync(),
@@ -130,9 +169,9 @@ namespace MINHTAM_Original.Services.Implementations
                                 UserId = userId,
                                 SubTotal = cart.SubTotal,
                                 ShippingFee = cart.ShippingFee,
-                                DiscountAmount = cart.DiscountAmount,
-                                TotalAmount = cart.TotalAmount,
-                                CouponId = cart.AppliedCouponId
+                                DiscountAmount = discountAmount,
+                                TotalAmount = totalAmount,
+                                CouponId = couponId
                             };
 
                             foreach (var item in cart.Items)
@@ -167,7 +206,12 @@ namespace MINHTAM_Original.Services.Implementations
 
                             _context.Orders.Add(order);
                             await _context.SaveChangesAsync();
-                            await _cartService.ClearCartAsync(userId);
+
+                            var purchasedCartItemIds = cart.Items.Select(i => i.CartItemId).ToList();
+                            if (!await _cartService.RemoveCartItemsAsync(userId, purchasedCartItemIds))
+                            {
+                                await _cartService.ClearCartAsync(userId);
+                            }
 
                             await transaction.CommitAsync();
 

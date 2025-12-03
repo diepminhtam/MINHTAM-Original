@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MINHTAM_Original.Models.Entities;
 using System.ComponentModel.DataAnnotations;
 
@@ -8,6 +9,8 @@ public class CartViewModel
     public List<CartItemViewModel> Items { get; set; } = new();
     public decimal Subtotal { get; set; }
     public decimal ShippingFee { get; set; }
+    public decimal ShippingFlatRate { get; set; }
+    public decimal FreeShippingThreshold { get; set; }
     public decimal DiscountAmount { get; set; }
     public decimal Total { get; set; }
     public string? CouponCode { get; set; }
