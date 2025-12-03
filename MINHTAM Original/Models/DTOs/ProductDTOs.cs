@@ -174,6 +174,7 @@ namespace MINHTAM_Original.Models.DTOs
         public string? Description { get; set; }
         public decimal BasePrice { get; set; }
         public decimal? SalePrice { get; set; }
+        public decimal? CostPrice { get; set; }
         public decimal DisplayPrice => SalePrice ?? BasePrice;
         public int? DiscountPercent => SalePrice.HasValue ? (int)((BasePrice - SalePrice.Value) / BasePrice * 100) : null;
         public string SKU { get; set; } = string.Empty;
@@ -185,6 +186,9 @@ namespace MINHTAM_Original.Models.DTOs
         public bool IsBestSeller { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedDate { get; set; }
+        public string? MetaTitle { get; set; }
+        public string? MetaDescription { get; set; }
+        public string? MetaKeywords { get; set; }
 
         // Category & Brand
         public int CategoryId { get; set; }

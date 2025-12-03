@@ -298,10 +298,18 @@ namespace MINHTAM_Original.Services.Implementations
         {
             try
             {
-                var review = await _context.Reviews.FindAsync(reviewId);
+                var review = await _context.Reviews
+                    .Include(r => r.ReviewImages)
+                    .Include(r => r.OrderDetail)
+                    .FirstOrDefaultAsync(r => r.ReviewId == reviewId);
+
                 if (review == null) return false;
 
                 review.IsApproved = true;
+                review.UpdatedDate = DateTime.Now;
+
+                await DuplicateReviewToOrderProductsAsync(review);
+
                 await _context.SaveChangesAsync();
                 return true;
             }
@@ -368,6 +376,85 @@ namespace MINHTAM_Original.Services.Implementations
             {
                 _logger.LogError(ex, "Error deleting review {ReviewId}", reviewId);
                 return false;
+            }
+        }
+
+        private async Task DuplicateReviewToOrderProductsAsync(Review review)
+        {
+            if (!review.OrderDetailId.HasValue)
+            {
+                return;
+            }
+
+            var orderDetail = review.OrderDetail;
+
+            if (orderDetail == null)
+            {
+                orderDetail = await _context.OrderDetails
+                    .FirstOrDefaultAsync(od => od.OrderDetailId == review.OrderDetailId.Value);
+
+                if (orderDetail == null)
+                {
+                    return;
+                }
+            }
+
+            var siblingDetails = await _context.OrderDetails
+                .Where(od => od.OrderId == orderDetail.OrderId)
+                .Select(od => new { od.OrderDetailId, od.ProductId })
+                .ToListAsync();
+
+            if (!siblingDetails.Any())
+            {
+                return;
+            }
+
+            var targetDetailIds = siblingDetails.Select(od => od.OrderDetailId).ToList();
+            var existingDetailIds = new HashSet<int>(await _context.Reviews
+                .Where(r => r.UserId == review.UserId
+                            && r.OrderDetailId.HasValue
+                            && targetDetailIds.Contains(r.OrderDetailId.Value))
+                .Select(r => r.OrderDetailId!.Value)
+                .ToListAsync());
+
+            var clones = new List<Review>();
+
+            foreach (var detail in siblingDetails)
+            {
+                if (existingDetailIds.Contains(detail.OrderDetailId))
+                {
+                    continue;
+                }
+
+                var clonedReview = new Review
+                {
+                    UserId = review.UserId,
+                    ProductId = detail.ProductId,
+                    OrderDetailId = detail.OrderDetailId,
+                    Rating = review.Rating,
+                    Title = review.Title,
+                    Comment = review.Comment,
+                    IsVerifiedPurchase = true,
+                    IsApproved = true,
+                    CreatedDate = review.CreatedDate,
+                    UpdatedDate = DateTime.Now
+                };
+
+                foreach (var image in review.ReviewImages)
+                {
+                    clonedReview.ReviewImages.Add(new ReviewImage
+                    {
+                        ImageUrl = image.ImageUrl,
+                        CreatedDate = image.CreatedDate
+                    });
+                }
+
+                clones.Add(clonedReview);
+            }
+
+            if (clones.Count > 0)
+            {
+                await _context.Reviews.AddRangeAsync(clones);
             }
         }
 

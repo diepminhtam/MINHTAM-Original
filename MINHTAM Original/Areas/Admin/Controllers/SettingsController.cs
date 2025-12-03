@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using MINHTAM_Original.Models.ViewModels.Settings;
+using MINHTAM_Original.Services.Interfaces;
 using MINHTAM_Original.Utilities.Authorization;
+using MINHTAM_Original.Utilities.Constants;
 using System.Linq;
 
 namespace MINHTAM_Original.Areas.Admin.Controllers
@@ -10,10 +13,12 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
     public class SettingsController : Controller
     {
         private readonly ILogger<SettingsController> _logger;
+        private readonly ISettingService _settingService;
 
-        public SettingsController(ILogger<SettingsController> logger)
+        public SettingsController(ILogger<SettingsController> logger, ISettingService settingService)
         {
             _logger = logger;
+            _settingService = settingService;
         }
 
         [HttpGet]
@@ -23,27 +28,69 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public IActionResult General()
+        public async Task<IActionResult> General()
         {
-            // TODO: Load general settings from database
-            return View();
+            var keys = new[]
+            {
+                SettingKeys.ShopName,
+                SettingKeys.ShopTagline,
+                SettingKeys.SupportEmail,
+                SettingKeys.SupportHotline,
+                SettingKeys.SupportAddress
+            };
+
+            var values = await _settingService.GetValuesAsync(keys);
+
+            var model = new GeneralSettingsViewModel
+            {
+                ShopName = !string.IsNullOrWhiteSpace(values.GetValueOrDefault(SettingKeys.ShopName))
+                    ? values[SettingKeys.ShopName]
+                    : "MINHTAM Original",
+                ShopTagline = values.GetValueOrDefault(SettingKeys.ShopTagline),
+                SupportEmail = values.GetValueOrDefault(SettingKeys.SupportEmail),
+                SupportHotline = values.GetValueOrDefault(SettingKeys.SupportHotline),
+                SupportAddress = values.GetValueOrDefault(SettingKeys.SupportAddress)
+            };
+
+            return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> General(Dictionary<string, string> settings)
+        public async Task<IActionResult> General(GeneralSettingsViewModel model)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
             try
             {
-                // TODO: Save general settings to database
-                TempData["SuccessMessage"] = "Cập nhật cấu hình chung thành công";
-                return RedirectToAction(nameof(General));
+                var payload = new Dictionary<string, string>
+                {
+                    [SettingKeys.ShopName] = model.ShopName.Trim(),
+                    [SettingKeys.ShopTagline] = model.ShopTagline?.Trim() ?? string.Empty,
+                    [SettingKeys.SupportEmail] = model.SupportEmail?.Trim() ?? string.Empty,
+                    [SettingKeys.SupportHotline] = model.SupportHotline?.Trim() ?? string.Empty,
+                    [SettingKeys.SupportAddress] = model.SupportAddress?.Trim() ?? string.Empty
+                };
+
+                var updateResult = await _settingService.UpsertAsync(payload, "General settings");
+
+                if (updateResult)
+                {
+                    TempData["SuccessMessage"] = "Cập nhật cấu hình chung thành công";
+                    return RedirectToAction(nameof(General));
+                }
+
+                ModelState.AddModelError(string.Empty, "Không thể cập nhật cài đặt. Vui lòng thử lại.");
+                return View(model);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating general settings");
                 ModelState.AddModelError(string.Empty, "Có lỗi khi cập nhật cấu hình");
-                return View(settings);
+                return View(model);
             }
         }
 

@@ -1,8 +1,18 @@
-﻿@{
+﻿@using System.Linq
+@{
     ViewData["Title"] = "Trang chủ";
     var featuredProducts = ViewBag.FeaturedProducts as PagedResultDTO<ProductCardDTO>;
     var newProducts = ViewBag.NewProducts as PagedResultDTO<ProductCardDTO>;
     var bestSellers = ViewBag.BestSellers as PagedResultDTO<ProductCardDTO>;
+    var shopName = ViewBag.ShopName as string ?? "MINHTAM Original";
+    var shopTagline = !string.IsNullOrWhiteSpace(ViewBag.ShopTagline as string)
+        ? ViewBag.ShopTagline as string
+        : "Thời trang nâng tầm phong cách";
+    var supportEmail = ViewBag.SupportEmail as string;
+    var supportHotline = ViewBag.SupportHotline as string;
+    var supportAddress = ViewBag.SupportAddress as string;
+    var rawBrandNames = ViewBag.Brands as IEnumerable<string>;
+    var brandNames = rawBrandNames?.Where(b => !string.IsNullOrWhiteSpace(b)).ToList() ?? new List<string>();
 }
 
 @section Styles {
@@ -34,6 +44,46 @@
             padding-top: 3rem;
             padding-bottom: 3rem;
         }
+        .home-about-card {
+            border-radius: 1.5rem;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .home-about-card::after {
+            content: "";
+            position: absolute;
+            inset: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            pointer-events: none;
+        }
+        .brand-marquee {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            animation: marquee 22s linear infinite;
+        }
+        .brand-pill {
+            padding: 0.65rem 1.75rem;
+            border-radius: 999px;
+            background: #fff;
+            box-shadow: 0 8px 20px rgba(15,23,42,0.08);
+            font-weight: 600;
+            color: #1e293b;
+        }
+        @@keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .home-cta {
+            background: linear-gradient(135deg, #111827, #1e3a8a);
+            border-radius: 2rem;
+            padding: 3rem;
+            color: #fff;
+        }
     </style>
 }
 
@@ -55,9 +105,9 @@
                     <div class="container">
                         <div class="row align-items-center">
                             <div class="col-lg-6 text-white">
-                                <span class="badge bg-warning text-dark px-3 py-2 mb-3" style="font-size: 0.85rem; letter-spacing: 0.05em;">HOT DEAL - GIẢM TỚI 50%</span>
-                                <h1 class="display-3 fw-bold mb-3 home-hero-title">Bộ Sưu Tập Thu Đông 2025</h1>
-                                <p class="lead mb-4">Khám phá những xu hướng thời trang mới nhất với chất liệu cao cấp và thiết kế hiện đại</p>
+                                <span class="badge bg-warning text-dark px-3 py-2 mb-3" style="font-size: 0.85rem; letter-spacing: 0.05em;">@shopName</span>
+                                <h1 class="display-3 fw-bold mb-3 home-hero-title">Chào mừng đến với @shopName</h1>
+                                <p class="lead mb-4">@shopTagline</p>
                                 <a asp-controller="Product" asp-action="Index" class="btn btn-light btn-lg px-5 py-3 shadow" style="border-radius: 30px; font-weight: 600;">
                                     Mua ngay <i class="fas fa-arrow-right ms-2"></i>
                                 </a>
@@ -128,6 +178,72 @@
             <span class="carousel-control-next-icon" aria-hidden="true"></span>
             <span class="visually-hidden">Next</span>
         </button>
+    </div>
+</section>
+
+<!-- About Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="home-about-card">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <p class="text-uppercase text-white-50 mb-2" style="letter-spacing: 0.4em; font-size: 0.85rem;">Về chúng tôi</p>
+                    <h2 class="display-6 fw-bold mb-3">@shopName</h2>
+                    <p class="lead mb-4" style="color: rgba(255, 255, 255, 0.85);">@shopTagline</p>
+                    <div class="d-flex flex-wrap gap-4">
+                        @if (!string.IsNullOrWhiteSpace(supportHotline))
+                        {
+                            <div>
+                                <small class="text-uppercase text-white-50">Hotline</small>
+                                <p class="fs-5 fw-semibold text-white mb-0">@supportHotline</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(supportEmail))
+                        {
+                            <div>
+                                <small class="text-uppercase text-white-50">Email</small>
+                                <p class="fs-5 fw-semibold text-white mb-0">@supportEmail</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(supportAddress))
+                        {
+                            <div>
+                                <small class="text-uppercase text-white-50">Địa chỉ</small>
+                                <p class="fs-6 text-white mb-0">@supportAddress</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="bg-white text-dark rounded-4 p-4 shadow-lg h-100">
+                        <h5 class="fw-bold mb-3">Cam kết @shopName</h5>
+                        <ul class="list-unstyled mb-0">
+                            <li class="d-flex align-items-start mb-3">
+                                <span class="badge bg-primary me-3"><i class="fas fa-certificate"></i></span>
+                                <div>
+                                    <strong>Chính hãng 100%</strong>
+                                    <p class="mb-0 text-muted">Từng sản phẩm đều được chọn lọc kỹ càng trước khi đến tay khách hàng.</p>
+                                </div>
+                            </li>
+                            <li class="d-flex align-items-start mb-3">
+                                <span class="badge bg-success me-3"><i class="fas fa-sync-alt"></i></span>
+                                <div>
+                                    <strong>Đổi trả linh hoạt</strong>
+                                    <p class="mb-0 text-muted">Hỗ trợ đổi trả nhanh trong vòng 7 ngày với quy trình đơn giản.</p>
+                                </div>
+                            </li>
+                            <li class="d-flex align-items-start">
+                                <span class="badge bg-warning text-dark me-3"><i class="fas fa-heart"></i></span>
+                                <div>
+                                    <strong>Dịch vụ tận tâm</strong>
+                                    <p class="mb-0 text-muted">Đội ngũ CSKH hỗ trợ 24/7 qua hotline, email, và mạng xã hội.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -273,63 +389,20 @@
     }
 </style>
 
-<script>
-    // Category Carousel with Drag Scroll
-    const carousel = document.getElementById('categoriesCarousel');
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-
-    carousel.addEventListener('mousedown', (e) => {
-        isDown = true;
-        carousel.classList.add('grabbing');
-        startX = e.pageX - carousel.offsetLeft;
-        scrollLeft = carousel.scrollLeft;
-    });
-
-    carousel.addEventListener('mouseleave', () => {
-        isDown = false;
-        carousel.classList.remove('grabbing');
-    });
-
-    carousel.addEventListener('mouseup', () => {
-        isDown = false;
-        carousel.classList.remove('grabbing');
-    });
-
-    carousel.addEventListener('mousemove', (e) => {
-        if (!isDown) return;
-        e.preventDefault();
-        const x = e.pageX - carousel.offsetLeft;
-        const walk = (x - startX) * 2; // Scroll speed multiplier
-        carousel.scrollLeft = scrollLeft - walk;
-    });
-
-    // Arrow navigation
-    function scrollCategories(direction) {
-        const scrollAmount = 320; // Width of card + gap
-        if (direction === 'prev') {
-            carousel.scrollLeft -= scrollAmount;
-        } else {
-            carousel.scrollLeft += scrollAmount;
-        }
-    }
-
-    // Touch support for mobile
-    let touchStartX = 0;
-    let touchScrollLeft = 0;
-
-    carousel.addEventListener('touchstart', (e) => {
-        touchStartX = e.touches[0].pageX;
-        touchScrollLeft = carousel.scrollLeft;
-    }, { passive: true });
-
-    carousel.addEventListener('touchmove', (e) => {
-        const touchX = e.touches[0].pageX;
-        const walk = (touchStartX - touchX) * 1.5;
-        carousel.scrollLeft = touchScrollLeft + walk;
-    }, { passive: true });
-</script>
+<!-- Brand Carousel -->
+@if (brandNames.Any())
+{
+    <section class="py-5 bg-white">
+        <div class="container overflow-hidden">
+            <div class="brand-marquee">
+                @foreach (var brand in brandNames.Concat(brandNames))
+                {
+                    <span class="brand-pill">@brand</span>
+                }
+            </div>
+        </div>
+    </section>
+}
 
 <!-- Featured Products Section -->
 <section class="featured-products home-product-section bg-light">
@@ -339,7 +412,7 @@
                 <h2 class="mb-1 home-section-title">Sản phẩm nổi bật</h2>
                 <p class="text-muted home-section-subtitle mb-0">Lựa chọn hàng đầu được nhiều khách hàng yêu thích</p>
             </div>
-            <a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary">
+            <a asp-controller="Product" asp-action="Index" asp-route-isFeatured="true" class="btn btn-outline-primary">
                 Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
@@ -371,7 +444,7 @@
                 <h2 class="mb-1 home-section-title">Sản phẩm mới</h2>
                 <p class="text-muted home-section-subtitle mb-0">Cập nhật những xu hướng mới nhất dành riêng cho bạn</p>
             </div>
-            <a asp-controller="Product" asp-action="Index" asp-route-filter="new" class="btn btn-outline-primary">
+            <a asp-controller="Product" asp-action="Index" asp-route-isNew="true" class="btn btn-outline-primary">
                 Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
@@ -403,7 +476,7 @@
                 <h2 class="mb-1 home-section-title">Sản phẩm bán chạy</h2>
                 <p class="text-muted home-section-subtitle mb-0">Những sản phẩm được đặt mua nhiều nhất</p>
             </div>
-            <a asp-controller="Product" asp-action="Index" asp-route-filter="bestseller" class="btn btn-outline-primary">
+            <a asp-controller="Product" asp-action="Index" asp-route-isBestSeller="true" class="btn btn-outline-primary">
                 Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
@@ -432,6 +505,86 @@
         </div>
     </div>
 </section>
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="home-cta d-flex flex-column flex-lg-row align-items-center justify-content-between gap-4">
+            <div>
+                <p class="text-uppercase text-white-50 mb-2" style="letter-spacing: 0.4em; font-size: 0.8rem;">Đặt may riêng</p>
+                <h2 class="fw-bold mb-2">Cá nhân hoá phong cách cùng @shopName</h2>
+                <p class="mb-0" style="color: rgba(255, 255, 255, 0.8);">Liên hệ ngay để được tư vấn phối đồ và ưu đãi dành riêng cho bạn.</p>
+            </div>
+            <div class="d-flex gap-3 flex-wrap">
+                @if (!string.IsNullOrWhiteSpace(supportHotline))
+                {
+                    <a href="tel:@supportHotline" class="btn btn-light btn-lg">
+                        <i class="fas fa-phone me-2"></i>@supportHotline
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(supportEmail))
+                {
+                    <a href="mailto:@supportEmail" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-envelope me-2"></i>@supportEmail
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        const carousel = document.getElementById('categoriesCarousel');
+        if (carousel) {
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+
+            carousel.addEventListener('mousedown', (e) => {
+                isDown = true;
+                carousel.classList.add('grabbing');
+                startX = e.pageX - carousel.offsetLeft;
+                scrollLeft = carousel.scrollLeft;
+            });
+
+            ['mouseleave', 'mouseup'].forEach(evt => {
+                carousel.addEventListener(evt, () => {
+                    isDown = false;
+                    carousel.classList.remove('grabbing');
+                });
+            });
+
+            carousel.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - carousel.offsetLeft;
+                const walk = (x - startX) * 2;
+                carousel.scrollLeft = scrollLeft - walk;
+            });
+
+            let touchStartX = 0;
+            let touchScrollLeft = 0;
+
+            carousel.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].pageX;
+                touchScrollLeft = carousel.scrollLeft;
+            }, { passive: true });
+
+            carousel.addEventListener('touchmove', (e) => {
+                const touchX = e.touches[0].pageX;
+                const walk = (touchStartX - touchX) * 1.5;
+                carousel.scrollLeft = touchScrollLeft + walk;
+            }, { passive: true });
+        }
+
+        window.scrollCategories = function(direction) {
+            if (!carousel) return;
+            const scrollAmount = 320;
+            carousel.scrollLeft += direction === 'prev' ? -scrollAmount : scrollAmount;
+        }
+    </script>
+}
 
 <!-- Newsletter Section -->
 <section class="newsletter py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">

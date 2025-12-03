@@ -64,6 +64,9 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
             try
             {
+                model.BasePrice = model.Price;
+                model.SalePrice = model.DiscountPrice;
+
                 // Upload images if provided
                 if (images != null && images.Any())
                 {
@@ -120,18 +123,38 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
             var model = new UpdateProductRequestDTO
             {
                 ProductId = product.ProductId,
+                Slug = product.Slug,
                 ProductName = product.ProductName,
                 ShortDescription = product.ShortDescription,
                 Description = product.Description,
+                Price = product.BasePrice,
                 CategoryId = product.CategoryId,
                 BrandId = product.BrandId,
                 BasePrice = product.BasePrice,
+                DiscountPrice = product.SalePrice,
                 SalePrice = product.SalePrice,
+                CostPrice = product.CostPrice,
                 SKU = product.SKU,
                 IsFeatured = product.IsFeatured,
                 IsNew = product.IsNew,
                 IsBestSeller = product.IsBestSeller,
-                IsActive = product.IsActive
+                IsActive = product.IsActive,
+                MetaTitle = product.MetaTitle,
+                MetaDescription = product.MetaDescription,
+                MetaKeywords = product.MetaKeywords,
+                ImageUrls = product.Images.Select(i => i.ImageUrl).ToList(),
+                Variants = product.Variants.Select(v => new ProductVariantRequestDTO
+                {
+                    VariantId = v.VariantId,
+                    Size = v.Size,
+                    Color = v.Color,
+                    ColorCode = v.ColorCode,
+                    Stock = v.Stock,
+                    AdditionalPrice = v.AdditionalPrice,
+                    SKU = v.SKU,
+                    ImageUrl = v.ImageUrl,
+                    IsActive = v.IsActive
+                }).ToList()
             };
 
             ViewBag.ProductDetail = product;
@@ -159,6 +182,9 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
 
             try
             {
+                model.BasePrice = model.Price;
+                model.SalePrice = model.DiscountPrice;
+
                 // Upload new images if provided
                 if (newImages != null && newImages.Any())
                 {
@@ -172,6 +198,21 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                         }
                     }
                 }
+
+                var latestProductDetail = await _productService.GetProductDetailAsync(id);
+                var persistedImages = latestProductDetail?.Images.Select(i => i.ImageUrl).ToList() ?? new List<string>();
+                var persistedVariants = latestProductDetail?.Variants.Select(v => new ProductVariantRequestDTO
+                {
+                    VariantId = v.VariantId,
+                    Size = v.Size,
+                    Color = v.Color,
+                    ColorCode = v.ColorCode,
+                    Stock = v.Stock,
+                    AdditionalPrice = v.AdditionalPrice,
+                    SKU = v.SKU,
+                    ImageUrl = v.ImageUrl,
+                    IsActive = v.IsActive
+                }).ToList() ?? new List<ProductVariantRequestDTO>();
 
                 // Convert UpdateProductRequestDTO to ProductRequestDTO for service
                 var productRequest = new ProductRequestDTO
@@ -196,8 +237,8 @@ namespace MINHTAM_Original.Areas.Admin.Controllers
                     MetaTitle = model.MetaTitle,
                     MetaDescription = model.MetaDescription,
                     MetaKeywords = model.MetaKeywords,
-                    ImageUrls = model.ImageUrls,
-                    Variants = model.Variants
+                    ImageUrls = persistedImages,
+                    Variants = persistedVariants
                 };
 
                 var updateResult = await _productService.UpdateProductAsync(productRequest);

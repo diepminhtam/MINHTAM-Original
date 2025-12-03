@@ -3,6 +3,15 @@
 @{
     ViewData["Title"] = "Quản lý Đơn hàng";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+<style>
+    .alert-soft-warning {
+        background: #fff7e6;
+        border: 1px solid rgba(250, 173, 20, 0.35);
+        color: #7a4d00;
+        border-radius: 0.65rem;
+    }
+</style>
 }
 
 <div class="container-fluid">
@@ -197,6 +206,9 @@
                                             case MINHTAM_Original.Models.Enums.OrderStatus.Confirmed:
                                                 <span class="badge bg-primary">Đã xác nhận</span>
                                                 break;
+                                            case MINHTAM_Original.Models.Enums.OrderStatus.Packing:
+                                                <span class="badge bg-info text-dark">Đang đóng gói</span>
+                                                break;
                                             case MINHTAM_Original.Models.Enums.OrderStatus.Processing:
                                                 <span class="badge bg-warning text-dark">Đang xử lý</span>
                                                 break;
@@ -385,7 +397,7 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="cancelOrderId" />
-                <div class="alert alert-warning">
+                <div class="alert alert-soft-warning">
                     <i class="fas fa-exclamation-triangle"></i> Bạn có chắc chắn muốn hủy đơn hàng này?
                 </div>
                 <div class="mb-3">

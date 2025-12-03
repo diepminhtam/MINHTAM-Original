@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MINHTAM_Original.Models;
 using MINHTAM_Original.Models.DTOs;
 using MINHTAM_Original.Services.Interfaces;
+using MINHTAM_Original.Utilities.Constants;
 
 namespace MINHTAM_Original.Controllers
 {
@@ -12,16 +13,19 @@ namespace MINHTAM_Original.Controllers
         private readonly ICategoryService _categoryService;
         private readonly IBrandService _brandService;
         private readonly ILogger<HomeController> _logger;
+        private readonly ISettingService _settingService;
 
         public HomeController(
             IProductService productService,
             ICategoryService categoryService,
             IBrandService brandService,
+            ISettingService settingService,
             ILogger<HomeController> logger)
         {
             _productService = productService;
             _categoryService = categoryService;
             _brandService = brandService;
+            _settingService = settingService;
             _logger = logger;
         }
 
@@ -51,6 +55,23 @@ namespace MINHTAM_Original.Controllers
 
             ViewBag.Categories = await _categoryService.GetAllCategoriesAsync();
             ViewBag.Brands = await _brandService.GetAllBrandsAsync();
+
+            var generalSettings = await _settingService.GetValuesAsync(new[]
+            {
+                SettingKeys.ShopName,
+                SettingKeys.ShopTagline,
+                SettingKeys.SupportEmail,
+                SettingKeys.SupportHotline,
+                SettingKeys.SupportAddress
+            });
+
+            ViewBag.ShopName = string.IsNullOrWhiteSpace(generalSettings.GetValueOrDefault(SettingKeys.ShopName))
+                ? "MINHTAM Original"
+                : generalSettings[SettingKeys.ShopName];
+            ViewBag.ShopTagline = generalSettings.GetValueOrDefault(SettingKeys.ShopTagline);
+            ViewBag.SupportEmail = generalSettings.GetValueOrDefault(SettingKeys.SupportEmail);
+            ViewBag.SupportHotline = generalSettings.GetValueOrDefault(SettingKeys.SupportHotline);
+            ViewBag.SupportAddress = generalSettings.GetValueOrDefault(SettingKeys.SupportAddress);
 
             return View();
         }

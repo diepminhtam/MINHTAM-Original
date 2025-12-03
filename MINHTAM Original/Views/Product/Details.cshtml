@@ -2,6 +2,9 @@
 
 @{
     ViewData["Title"] = Model.ProductName;
+    var galleryImages = Model.Images ?? new List<MINHTAM_Original.Models.DTOs.ProductImageDTO>();
+    var mainImageUrl = galleryImages.FirstOrDefault()?.ImageUrl ?? "/images/no-image.png";
+    var hasMultipleImages = galleryImages.Count > 1;
 }
 
 <div class="container my-5">
@@ -17,38 +20,40 @@
         <!-- Product Images -->
         <div class="col-lg-6">
             <div class="card border-0 shadow-lg mb-4 p-3 bg-white rounded-4">
-                <div class="position-relative">
-                    <img id="mainImage" src="@(Model.Images?.FirstOrDefault()?.ImageUrl ?? "/images/no-image.png")" alt="@Model.ProductName" class="img-fluid w-100 rounded-4 product-detail-main-img" style="max-height: 440px; object-fit: cover; background: #f3f4f6;">
-                    <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-2">
-                        @if (Model.IsNew)
+                <div class="product-gallery">
+                    <div class="product-gallery-main position-relative">
+                        <button type="button" class="gallery-nav gallery-nav-prev @(hasMultipleImages ? string.Empty : "disabled")" aria-label="Ảnh trước">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <img id="mainImage" src="@mainImageUrl" alt="@Model.ProductName" class="product-gallery-img">
+                        <button type="button" class="gallery-nav gallery-nav-next @(hasMultipleImages ? string.Empty : "disabled")" aria-label="Ảnh kế tiếp">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-2">
+                            @if (Model.IsNew)
+                            {
+                                <span class="badge bg-success shadow">Mới</span>
+                            }
+                            @if (Model.IsFeatured)
+                            {
+                                <span class="badge bg-warning text-dark shadow">Nổi Bật</span>
+                            }
+                            @if (Model.DiscountPercent > 0)
+                            {
+                                <span class="badge bg-danger shadow">-@Model.DiscountPercent%</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="product-gallery-thumbs mt-3" id="galleryThumbnails">
+                        @for (int i = 0; i < galleryImages.Count; i++)
                         {
-                            <span class="badge bg-success shadow">Mới</span>
-                        }
-                        @if (Model.IsFeatured)
-                        {
-                            <span class="badge bg-warning text-dark shadow">Nổi Bật</span>
-                        }
-                        @if (Model.DiscountPercent > 0)
-                        {
-                            <span class="badge bg-danger shadow">-@Model.DiscountPercent%</span>
+                            <button type="button" class="gallery-thumb @(i == 0 ? "active" : string.Empty)" data-index="@i" aria-label="Xem ảnh @(i + 1)">
+                                <img src="@galleryImages[i].ImageUrl" alt="@(galleryImages[i].AltText ?? Model.ProductName)" loading="lazy" />
+                            </button>
                         }
                     </div>
                 </div>
-                @if (Model.Images != null && Model.Images.Count > 1)
-                {
-                    <div class="d-flex gap-2 mt-3 justify-content-center">
-                        @for (int i = 0; i < Model.Images.Count; i++)
-                        {
-                            <img src="@Model.Images[i].ImageUrl" alt="@Model.Images[i].AltText" class="img-thumbnail product-thumb-img" style="width: 70px; height: 70px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 2px solid #e2e8f0; transition: border 0.2s;" onclick="changeMainImage('@Model.Images[i].ImageUrl')">
-                        }
-                    </div>
-                }
             </div>
-            <style>
-                .product-detail-main-img { transition: box-shadow 0.3s, transform 0.3s; }
-                .product-detail-main-img:hover { box-shadow: 0 8px 32px rgba(59,130,246,0.18); transform: scale(1.03); }
-                .product-thumb-img:hover { border: 2px solid #3b82f6; }
-            </style>
         </div>
 
         <!-- Product Info -->
@@ -221,7 +226,107 @@
                     @Html.Raw(Model.Description)
                 </div>
                 <div class="tab-pane fade" id="reviews" role="tabpanel">
-                    <p>Chức năng đánh giá đang được phát triển...</p>
+                    @{
+                        var reviewsPaged = ViewBag.Reviews as MINHTAM_Original.Models.DTOs.PagedResultDTO<MINHTAM_Original.Models.DTOs.ReviewDTO>;
+                    }
+
+                    @if (reviewsPaged == null || reviewsPaged.Items == null || !reviewsPaged.Items.Any())
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-comment-dots fa-3x text-muted mb-3"></i>
+                            <h5 class="mb-2">Chưa có đánh giá nào cho sản phẩm này</h5>
+                            <p class="text-muted mb-0">Hãy là người đầu tiên chia sẻ cảm nhận của bạn sau khi mua hàng.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3 mb-md-0">
+                                <div class="bg-light rounded-3 p-4 h-100 text-center">
+                                    <h1 class="display-4 fw-bold mb-1" style="color: #f59e0b;">@Model.AverageRating.ToString("0.0")</h1>
+                                    <div class="mb-2">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            if (i <= Model.AverageRating)
+                                            {
+                                                <i class="fas fa-star text-warning"></i>
+                                            }
+                                            else if (i - 0.5 <= Model.AverageRating)
+                                            {
+                                                <i class="fas fa-star-half-alt text-warning"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="far fa-star text-warning"></i>
+                                            }
+                                        }
+                                    </div>
+                                    <p class="text-muted mb-0">Dựa trên @Model.TotalReviews đánh giá đã duyệt</p>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="list-group list-group-flush">
+                                    @foreach (var review in reviewsPaged.Items)
+                                    {
+                                        <div class="list-group-item px-0 py-3">
+                                            <div class="d-flex align-items-start">
+                                                <div class="me-3">
+                                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-weight: 600;">
+                                                        @(string.IsNullOrEmpty(review.UserName) ? "?" : review.UserName.Trim()[0].ToString().ToUpper())
+                                                    </div>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                                        <div>
+                                                            <strong>@review.UserName</strong>
+                                                            @if (review.IsVerifiedPurchase)
+                                                            {
+                                                                <span class="badge-verified-purchase ms-2">
+                                                                    <i class="fas fa-check-circle me-1"></i>Đã mua hàng
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                        <small class="text-muted">@review.CreatedDate.ToString("dd/MM/yyyy")</small>
+                                                    </div>
+                                                    <div class="mb-1">
+                                                        @for (int i = 1; i <= 5; i++)
+                                                        {
+                                                            <i class="@(i <= review.RatingValue ? "fas" : "far") fa-star text-warning"></i>
+                                                        }
+                                                    </div>
+                                                    @if (!string.IsNullOrEmpty(review.Title))
+                                                    {
+                                                        <div class="fw-semibold mb-1">@review.Title</div>
+                                                    }
+                                                    <p class="mb-2" style="white-space: pre-line;">@review.Comment</p>
+
+                                                    @if (review.ImageUrls != null && review.ImageUrls.Any())
+                                                    {
+                                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                                            @foreach (var img in review.ImageUrls)
+                                                            {
+                                                                <a href="@img" target="_blank" class="d-inline-block">
+                                                                    <img src="@img" alt="Ảnh đánh giá" class="rounded" style="width: 64px; height: 64px; object-fit: cover; border: 1px solid #e5e7eb;" />
+                                                                </a>
+                                                            }
+                                                        </div>
+                                                    }
+
+                                                    @if (!string.IsNullOrEmpty(review.AdminReply))
+                                                    {
+                                                        <div class="mt-2 ps-3 border-start border-3 border-primary">
+                                                            <small class="text-muted d-block mb-1"><i class="fas fa-reply me-1"></i>Phản hồi từ cửa hàng</small>
+                                                            <p class="mb-0 small">@review.AdminReply</p>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -230,91 +335,96 @@
 
 @section Scripts {
     <script>
-                // --- Thêm vào giỏ hàng bằng AJAX và hiển thị thông báo ---
-                document.addEventListener('DOMContentLoaded', function() {
-                    const addToCartForm = document.getElementById('addToCartForm');
-                    if (addToCartForm) {
-                        addToCartForm.addEventListener('submit', function(e) {
-                            e.preventDefault();
-                            const formData = new FormData(addToCartForm);
-                            // Log giá trị variantId và productId để debug
-                            console.log('Submit AddToCart:', {
-                                variantId: formData.get('variantId'),
-                                productId: formData.get('productId'),
-                                size: selectedSize,
-                                color: selectedColor
-                            });
-                            fetch(addToCartForm.action, {
-                                method: 'POST',
-                                body: formData,
-                                headers: {
-                                    'X-Requested-With': 'XMLHttpRequest'
-                                }
-                            })
-                            .then(response => response.json())
-                            .then(data => {
-                                if (data.success) {
-                                    if (typeof showSuccess === 'function') {
-                                        showSuccess('Thêm vào giỏ hàng thành công!', data.message || '');
-                                    } else {
-                                        alert('Thêm vào giỏ hàng thành công!');
-                                    }
-                                } else {
-                                    // Nếu lỗi do chưa đăng nhập
-                                    if (data.message && data.message.toLowerCase().includes('đăng nhập')) {
-                                        if (typeof Swal !== 'undefined') {
-                                            Swal.fire({
-                                                icon: 'warning',
-                                                title: 'Bạn cần đăng nhập',
-                                                text: 'Vui lòng đăng nhập để sử dụng chức năng này!',
-                                                showCancelButton: true,
-                                                confirmButtonText: 'Đăng nhập',
-                                                cancelButtonText: 'Để sau'
-                                            }).then((result) => {
-                                                if (result.isConfirmed) {
-                                                    window.location.href = '/Account/Login';
-                                                }
-                                            });
-                                        } else {
-                                            alert('Vui lòng đăng nhập để sử dụng chức năng này!');
-                                            window.location.href = '/Account/Login';
-                                        }
-                                        return;
-                                    }
-                                    if (typeof showError === 'function') {
-                                        showError('Lỗi', data.message || 'Có lỗi xảy ra');
-                                    } else {
-                                        alert('Có lỗi: ' + (data.message || ''));
-                                    }
-                                }
-                            })
-                            .catch(() => {
-                                if (typeof showError === 'function') {
-                                    showError('Lỗi', 'Không thể thêm vào giỏ hàng.');
-                                } else {
-                                    alert('Không thể thêm vào giỏ hàng.');
-                                }
-                            });
-                        });
-                    }
-                });
-        const variants = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Variants));
-        console.log('Variants:', variants);
+        const variants = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Variants ?? new List<MINHTAM_Original.Models.DTOs.ProductVariantDTO>()));
+        const rawGalleryImages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Images ?? new List<MINHTAM_Original.Models.DTOs.ProductImageDTO>()).Select(img => new { imageUrl = img.ImageUrl, altText = img.AltText }))); 
+        const productNameForGallery = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductName));
+        const defaultGalleryImage = {
+            imageUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MainImageUrl ?? "/images/no-image.png")),
+            altText: productNameForGallery
+        };
+
+        const galleryState = {
+            images: rawGalleryImages.length ? rawGalleryImages : [defaultGalleryImage],
+            activeIndex: 0
+        };
+
+        let galleryMainImageEl;
+        let galleryThumbsContainer;
+        let prevGalleryBtn;
+        let nextGalleryBtn;
         let selectedSize = null;
         let selectedColor = null;
 
-        // Helper function to determine if a color is light or dark
-        function isLightColor(hexColor) {
-            const hex = hexColor.replace('#', '');
-            const r = parseInt(hex.substr(0, 2), 16);
-            const g = parseInt(hex.substr(2, 2), 16);
-            const b = parseInt(hex.substr(4, 2), 16);
-            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-            return brightness > 155;
+        function updateGalleryNavState() {
+            const disabled = galleryState.images.length <= 1;
+            [prevGalleryBtn, nextGalleryBtn].forEach(btn => {
+                if (!btn) return;
+                if (disabled) {
+                    btn.classList.add('disabled');
+                } else {
+                    btn.classList.remove('disabled');
+                }
+            });
         }
 
-        function changeMainImage(imageUrl) {
-            document.getElementById('mainImage').src = imageUrl;
+        function highlightActiveThumbnail() {
+            document.querySelectorAll('.gallery-thumb').forEach(btn => {
+                const btnIndex = parseInt(btn.dataset.index, 10);
+                btn.classList.toggle('active', btnIndex === galleryState.activeIndex);
+            });
+        }
+
+        function setActiveImage(index) {
+            if (!galleryState.images.length) return;
+            galleryState.activeIndex = (index + galleryState.images.length) % galleryState.images.length;
+            const activeImage = galleryState.images[galleryState.activeIndex];
+            if (galleryMainImageEl) {
+                galleryMainImageEl.src = activeImage.imageUrl;
+                galleryMainImageEl.alt = activeImage.altText || productNameForGallery;
+            }
+            highlightActiveThumbnail();
+        }
+        window.setActiveImage = setActiveImage;
+
+        function shiftGallery(delta) {
+            if (galleryState.images.length <= 1) return;
+            setActiveImage(galleryState.activeIndex + delta);
+        }
+
+        function attachThumbnailEvents() {
+            document.querySelectorAll('.gallery-thumb').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.index, 10);
+                    if (!Number.isNaN(idx)) {
+                        setActiveImage(idx);
+                    }
+                });
+            });
+        }
+
+        function appendThumbnail(image, index) {
+            if (!galleryThumbsContainer) return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'gallery-thumb';
+            button.dataset.index = index;
+            button.setAttribute('aria-label', `Xem ảnh ${index + 1}`);
+            button.innerHTML = `<img src="${image.imageUrl}" alt="${image.altText || productNameForGallery}" loading="lazy" />`;
+            button.addEventListener('click', () => setActiveImage(index));
+            galleryThumbsContainer.appendChild(button);
+        }
+
+        function ensureImageInGallery(imageUrl, altText) {
+            if (!imageUrl) return;
+            const existingIndex = galleryState.images.findIndex(img => img.imageUrl === imageUrl);
+            if (existingIndex >= 0) {
+                setActiveImage(existingIndex);
+                return;
+            }
+            const newIndex = galleryState.images.push({ imageUrl, altText: altText || productNameForGallery }) - 1;
+            appendThumbnail(galleryState.images[newIndex], newIndex);
+            updateGalleryNavState();
+            setActiveImage(newIndex);
         }
 
         function changeQuantity(delta) {
@@ -326,74 +436,6 @@
             }
         }
 
-
-        // Render tất cả màu sắc ngay từ đầu
-        document.addEventListener('DOMContentLoaded', function() {
-            const allColors = [];
-            const seenColors = new Set();
-            variants.forEach(v => {
-                if (!seenColors.has(v.Color)) {
-                    seenColors.add(v.Color);
-                    allColors.push({ color: v.Color, colorCode: v.ColorCode });
-                }
-            });
-            const colorGroup = document.getElementById('colorGroup');
-            const colorSection = document.getElementById('colorSection');
-            colorSection.style.display = 'block';
-            colorGroup.innerHTML = allColors.map(item => {
-                const bgColor = item.colorCode || '#cccccc';
-                return `
-                    <div class="color-option-wrapper" style="position: relative;">
-                        <input type="radio" class="color-check" name="selectedColor" id="color_${item.color}" value="${item.color}" style="display: none;">
-                        <label for="color_${item.color}" class="color-option" tabindex="0"
-                               style="display: inline-block; width: 50px; height: 50px; border-radius: 50%; 
-                                      background-color: ${bgColor}; cursor: pointer; 
-                                      border: 3px solid #e2e8f0; transition: all 0.3s ease;
-                                      box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
-                               title="${item.color}"
-                               onclick="document.getElementById('color_${item.color}').checked = true; document.getElementById('color_${item.color}').dispatchEvent(new Event('change'));"
-                               onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'"
-                               onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">
-                        </label>
-                        <div class="color-name" style="text-align: center; font-size: 0.75rem; margin-top: 0.25rem; font-family: 'Montserrat', sans-serif; color: #4a5568;">${item.color}</div>
-                    </div>
-                `;
-            }).join('');
-
-            // Sự kiện chọn màu
-            document.querySelectorAll('input[name="selectedColor"]').forEach(radio => {
-                radio.addEventListener('change', function() {
-                    selectedColor = this.value;
-                    document.querySelectorAll('.color-option').forEach(label => {
-                        label.style.border = '3px solid #e2e8f0';
-                        label.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)';
-                    });
-                    const selectedLabel = document.querySelector(`label[for="color_${this.value}"]`);
-                    if (selectedLabel) {
-                        selectedLabel.style.border = '3px solid #3b82f6';
-                        selectedLabel.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.3)';
-                    }
-                    updateVariant();
-                });
-            });
-        });
-
-        // Sự kiện chọn size
-        document.querySelectorAll('input[name="selectedSize"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                selectedSize = this.value;
-                updateVariant();
-            });
-        });
-
-        // Sự kiện chọn lại màu (nếu reload)
-        document.querySelectorAll('input[name="selectedColor"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                selectedColor = this.value;
-                updateVariant();
-            });
-        });
-
         function updateVariant() {
             const variantIdInput = document.getElementById('variantId');
             if (!selectedSize || !selectedColor) {
@@ -402,7 +444,6 @@
                 if (variantIdInput) variantIdInput.value = '';
                 return;
             }
-            // So sánh ép kiểu về chuỗi để tránh lỗi kiểu
             const variant = variants.find(v => String(v.Size) === String(selectedSize) && String(v.Color) === String(selectedColor));
             if (variant) {
                 if (variantIdInput) variantIdInput.value = variant.VariantId;
@@ -416,11 +457,217 @@
                     stockStatus.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Hết hàng</span>';
                     addToCartBtn.disabled = true;
                 }
+
+                if (variant.ImageUrl) {
+                    const alt = `Phiên bản ${variant.Size ?? ''} ${variant.Color ?? ''}`.trim();
+                    ensureImageInGallery(variant.ImageUrl, alt);
+                }
             } else {
                 if (variantIdInput) variantIdInput.value = '';
                 document.getElementById('addToCartBtn').disabled = true;
                 document.getElementById('stockStatus').innerHTML = '<span class="text-danger">Không tìm thấy phiên bản phù hợp</span>';
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            galleryMainImageEl = document.getElementById('mainImage');
+            galleryThumbsContainer = document.getElementById('galleryThumbnails');
+            prevGalleryBtn = document.querySelector('.gallery-nav-prev');
+            nextGalleryBtn = document.querySelector('.gallery-nav-next');
+            attachThumbnailEvents();
+            updateGalleryNavState();
+            setActiveImage(0);
+            prevGalleryBtn?.addEventListener('click', () => shiftGallery(-1));
+            nextGalleryBtn?.addEventListener('click', () => shiftGallery(1));
+
+            const addToCartForm = document.getElementById('addToCartForm');
+            if (addToCartForm) {
+                addToCartForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const formData = new FormData(addToCartForm);
+                    fetch(addToCartForm.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                if (typeof showSuccess === 'function') {
+                                    showSuccess('Thêm vào giỏ hàng thành công!', data.message || '');
+                                } else {
+                                    alert('Thêm vào giỏ hàng thành công!');
+                                }
+                            } else {
+                                if (data.message && data.message.toLowerCase().includes('đăng nhập')) {
+                                    if (typeof Swal !== 'undefined') {
+                                        Swal.fire({
+                                            icon: 'warning',
+                                            title: 'Bạn cần đăng nhập',
+                                            text: 'Vui lòng đăng nhập để sử dụng chức năng này!',
+                                            showCancelButton: true,
+                                            confirmButtonText: 'Đăng nhập',
+                                            cancelButtonText: 'Để sau'
+                                        }).then((result) => {
+                                            if (result.isConfirmed) {
+                                                window.location.href = '/Account/Login';
+                                            }
+                                        });
+                                    } else {
+                                        alert('Vui lòng đăng nhập để sử dụng chức năng này!');
+                                        window.location.href = '/Account/Login';
+                                    }
+                                    return;
+                                }
+                                if (typeof showError === 'function') {
+                                    showError('Lỗi', data.message || 'Có lỗi xảy ra');
+                                } else {
+                                    alert('Có lỗi: ' + (data.message || ''));
+                                }
+                            }
+                        })
+                        .catch(() => {
+                            if (typeof showError === 'function') {
+                                showError('Lỗi', 'Không thể thêm vào giỏ hàng.');
+                            } else {
+                                alert('Không thể thêm vào giỏ hàng.');
+                            }
+                        });
+                });
+            }
+
+            const allColors = [];
+            const seenColors = new Set();
+            variants.forEach(v => {
+                if (!seenColors.has(v.Color)) {
+                    seenColors.add(v.Color);
+                    allColors.push({ color: v.Color, colorCode: v.ColorCode });
+                }
+            });
+            const colorGroup = document.getElementById('colorGroup');
+            const colorSection = document.getElementById('colorSection');
+            if (colorGroup && colorSection && allColors.length) {
+                colorSection.style.display = 'block';
+                colorGroup.innerHTML = allColors.map(item => {
+                    const bgColor = item.colorCode || '#cccccc';
+                    return `
+                        <div class="color-option-wrapper" style="position: relative;">
+                            <input type="radio" class="color-check" name="selectedColor" id="color_${item.color}" value="${item.color}" style="display: none;">
+                            <label for="color_${item.color}" class="color-option" tabindex="0"
+                                   style="display: inline-block; width: 50px; height: 50px; border-radius: 50%; 
+                                          background-color: ${bgColor}; cursor: pointer; 
+                                          border: 3px solid #e2e8f0; transition: all 0.3s ease;
+                                          box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+                                   title="${item.color}">
+                            </label>
+                            <div class="color-name" style="text-align: center; font-size: 0.75rem; margin-top: 0.25rem; font-family: 'Montserrat', sans-serif; color: #4a5568;">${item.color}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.querySelectorAll('input[name="selectedColor"]').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    selectedColor = this.value;
+                    document.querySelectorAll('.color-option').forEach(label => {
+                        label.style.border = '3px solid #e2e8f0';
+                        label.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)';
+                    });
+                    const selectedLabel = document.querySelector(`label[for="color_${this.value}"]`);
+                    if (selectedLabel) {
+                        selectedLabel.style.border = '3px solid #3b82f6';
+                        selectedLabel.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.3)';
+                    }
+                    updateVariant();
+                });
+            });
+
+            document.querySelectorAll('input[name="selectedSize"]').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    selectedSize = this.value;
+                    updateVariant();
+                });
+            });
+        });
     </script>
+}
+
+@section Styles {
+    <style>
+        .product-gallery-main {
+            background: #f8fafc;
+            border-radius: 1.5rem;
+            min-height: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .product-gallery-img {
+            width: 100%;
+            max-height: 520px;
+            object-fit: contain;
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .product-gallery-img:hover {
+            transform: scale(1.01);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+        }
+        .product-gallery-thumbs {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .gallery-thumb {
+            border: 2px solid transparent;
+            border-radius: 0.9rem;
+            padding: 0.25rem;
+            background: #fff;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+            transition: border 0.2s ease, transform 0.2s ease;
+        }
+        .gallery-thumb img {
+            width: 82px;
+            height: 82px;
+            object-fit: contain;
+            border-radius: 0.75rem;
+            background: #f8fafc;
+        }
+        .gallery-thumb:hover { transform: translateY(-2px); }
+        .gallery-thumb.active { border-color: #3b82f6; }
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.15);
+            color: #1f2937;
+            z-index: 2;
+        }
+        .gallery-nav-prev { left: 12px; }
+        .gallery-nav-next { right: 12px; }
+        .gallery-nav.disabled {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .badge-verified-purchase {
+            background: #ecfdf3;
+            color: #065f46;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+    </style>
 }

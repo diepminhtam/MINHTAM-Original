@@ -1,8 +1,14 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using MINHTAM_Original.Models.DTOs
 @model UpdateProductRequestDTO
 
 @{
     ViewData["Title"] = "Chỉnh sửa sản phẩm";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var categoryOptions = ViewBag.Categories as List<CategoryDTO> ?? new List<CategoryDTO>();
+    var brandOptions = ViewBag.Brands as List<BrandDTO> ?? new List<BrandDTO>();
+    var categorySelectList = new SelectList(categoryOptions, nameof(CategoryDTO.CategoryId), nameof(CategoryDTO.CategoryName), Model.CategoryId);
+    var brandSelectList = new SelectList(brandOptions, nameof(BrandDTO.BrandId), nameof(BrandDTO.BrandName), Model.BrandId);
 }
 
 @if (TempData["SuccessMessage"] != null)
@@ -75,24 +81,16 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label asp-for="CategoryId" class="form-label">Danh mục <span class="text-danger">*</span></label>
-                                <select asp-for="CategoryId" class="form-select" required>
+                                <select asp-for="CategoryId" class="form-select" required asp-items="categorySelectList">
                                     <option value="">-- Chọn danh mục --</option>
-                                    @foreach (var category in ViewBag.Categories as List<CategoryDTO>)
-                                    {
-                                        <option value="@category.CategoryId" selected="@(category.CategoryId == Model.CategoryId)">@category.CategoryName</option>
-                                    }
                                 </select>
                                 <span asp-validation-for="CategoryId" class="text-danger"></span>
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label asp-for="BrandId" class="form-label">Thương hiệu <span class="text-danger">*</span></label>
-                                <select asp-for="BrandId" class="form-select" required>
+                                <select asp-for="BrandId" class="form-select" required asp-items="brandSelectList">
                                     <option value="">-- Chọn thương hiệu --</option>
-                                    @foreach (var brand in ViewBag.Brands as List<BrandDTO>)
-                                    {
-                                        <option value="@brand.BrandId" selected="@(brand.BrandId == Model.BrandId)">@brand.BrandName</option>
-                                    }
                                 </select>
                                 <span asp-validation-for="BrandId" class="text-danger"></span>
                             </div>

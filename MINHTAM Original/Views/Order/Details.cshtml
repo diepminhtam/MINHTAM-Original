@@ -39,7 +39,7 @@
                     }
                     @if (canCancelOrder)
                     {
-                        <div class="alert alert-warning d-flex align-items-center mt-3 mb-0">
+                        <div class="alert alert-soft-warning d-flex align-items-center mt-3 mb-0">
                             <i class="fas fa-info-circle me-2"></i>
                             <div class="flex-grow-1">Bạn có thể hủy đơn hàng này trước khi đơn được xử lý</div>
                             <button class="btn btn-sm btn-danger ms-3"
@@ -53,7 +53,7 @@
                     }
                     else if (Model.CanReturn)
                     {
-                        <div class="alert alert-info d-flex align-items-center mt-3 mb-0">
+                        <div class="alert alert-soft-info d-flex align-items-center mt-3 mb-0">
                             <i class="fas fa-undo-alt me-2"></i>
                             <div class="flex-grow-1">Đơn hàng đã giao. Bạn có thể yêu cầu trả hàng nếu sản phẩm không như mong muốn.</div>
                             <button class="btn btn-sm btn-outline-primary ms-3"
@@ -149,7 +149,7 @@
                     </div>
                     @if (!string.IsNullOrEmpty(Model.Note))
                     {
-                        <div class="alert alert-info mt-3 mb-0">
+                        <div class="alert alert-soft-info mt-3 mb-0">
                             <strong>Ghi chú:</strong> @Model.Note
                         </div>
                     }
@@ -294,7 +294,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-warning d-flex align-items-start gap-2">
+                <div class="alert alert-soft-warning d-flex align-items-start gap-2">
                     <i class="fas fa-info-circle fa-lg mt-1"></i>
                     <div>
                         Sau khi xác nhận, đơn hàng sẽ ở trạng thái <strong>Đã hủy</strong>. Nếu bạn đã thanh toán, đội ngũ hỗ trợ sẽ liên hệ để hoàn tiền.
@@ -335,7 +335,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info border-0 bg-info bg-opacity-10 text-info d-flex align-items-start gap-2">
+                <div class="alert alert-soft-info d-flex align-items-start gap-2">
                     <i class="fas fa-info-circle fa-lg mt-1"></i>
                     <div>
                         Sau khi xác nhận, đơn hàng sẽ chuyển sang trạng thái <strong>Trả hàng</strong>. Bộ phận CSKH sẽ liên hệ để hỗ trợ bạn.
@@ -395,6 +395,16 @@
         .timeline-item.active .timeline-marker { background: #0d6efd; border-color: #0d6efd; }
         .timeline-item.active .timeline-marker i { color: white; font-size: 8px; }
         .timeline-marker i { font-size: 8px; color: #dee2e6; }
+        .alert-soft-warning {
+            background: #fff7e6;
+            border: 1px solid rgba(250, 173, 20, 0.35);
+            color: #7a4d00;
+        }
+        .alert-soft-info {
+            background: #eef6ff;
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            color: #0b4f71;
+        }
     </style>
 }
 

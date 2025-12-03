@@ -276,7 +276,7 @@ namespace MINHTAM_Original.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> WriteReview(CreateReviewRequestDTO model)
+        public async Task<IActionResult> WriteReview([FromBody] CreateReviewRequestDTO model)
         {
             var userId = GetUserId();
             if (userId == 0)

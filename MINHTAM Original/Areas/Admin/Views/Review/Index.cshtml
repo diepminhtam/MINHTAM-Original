@@ -164,8 +164,14 @@
     </div>
 </div>
 
+<div class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
 @section Scripts {
     <script>
+        const reviewToken = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
         function approveReview(reviewId) {
             Swal.fire({
                 title: 'Xác nhận duyệt?',
@@ -180,6 +186,7 @@
                     $.ajax({
                         url: '/Admin/Review/Approve/' + reviewId,
                         type: 'POST',
+                        headers: { 'RequestVerificationToken': reviewToken() },
                         success: function(response) {
                             if (response.success) {
                                 Swal.fire('Thành công!', 'Đã duyệt đánh giá', 'success').then(() => {
@@ -208,6 +215,7 @@
                     $.ajax({
                         url: '/Admin/Review/Reject/' + reviewId,
                         type: 'POST',
+                        headers: { 'RequestVerificationToken': reviewToken() },
                         success: function(response) {
                             if (response.success) {
                                 Swal.fire('Thành công!', 'Đã từ chối đánh giá', 'success').then(() => {
@@ -236,6 +244,7 @@
                     $.ajax({
                         url: '/Admin/Review/Delete/' + reviewId,
                         type: 'POST',
+                        headers: { 'RequestVerificationToken': reviewToken() },
                         success: function(response) {
                             if (response.success) {
                                 Swal.fire('Đã xóa!', 'Đánh giá đã bị xóa', 'success').then(() => {

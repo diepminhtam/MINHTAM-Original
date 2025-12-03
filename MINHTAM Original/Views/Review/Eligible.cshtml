@@ -131,9 +131,16 @@
                     </div>
 
                     <div class="mb-4">
-                        <label for="reviewImagesInput" class="form-label fw-semibold">Link hình ảnh minh họa (tùy chọn)</label>
+                        <label class="form-label fw-semibold">Hình ảnh thực tế (tùy chọn)</label>
+                        <input type="file" id="reviewImageFiles" class="form-control" accept="image/*" multiple />
+                        <div class="form-text">Chọn tối đa 5 ảnh, mỗi ảnh không vượt quá 5MB.</div>
+                        <div id="reviewImagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="reviewImagesInput" class="form-label fw-semibold">Hoặc dán đường dẫn hình ảnh (tùy chọn)</label>
                         <textarea id="reviewImagesInput" class="form-control" rows="2" placeholder="Mỗi dòng là một đường dẫn hình ảnh hợp lệ"></textarea>
-                        <div class="form-text">Hiện tại chỉ hỗ trợ dán đường dẫn hình ảnh đã có sẵn.</div>
+                        <div class="form-text">Bạn có thể kết hợp cả hình ảnh tải lên và đường dẫn có sẵn.</div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
@@ -222,6 +229,65 @@
                 productImage: document.getElementById('reviewProductImage')
             };
 
+            const MAX_UPLOAD_IMAGES = 5;
+            const imageFileInput = document.getElementById('reviewImageFiles');
+            const imagePreview = document.getElementById('reviewImagePreview');
+            let selectedImageFiles = [];
+
+            const resetImageUploads = () => {
+                selectedImageFiles = [];
+                if (imageFileInput) {
+                    imageFileInput.value = '';
+                }
+                if (imagePreview) {
+                    imagePreview.innerHTML = '';
+                }
+            };
+
+            const renderImagePreview = () => {
+                if (!imagePreview) return;
+                imagePreview.innerHTML = '';
+
+                selectedImageFiles.forEach(file => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'position-relative border rounded';
+                    wrapper.style.width = '72px';
+                    wrapper.style.height = '72px';
+                    wrapper.style.overflow = 'hidden';
+
+                    const img = document.createElement('img');
+                    img.alt = file.name;
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'cover';
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        img.src = e.target?.result;
+                    };
+                    reader.readAsDataURL(file);
+
+                    wrapper.appendChild(img);
+                    imagePreview.appendChild(wrapper);
+                });
+            };
+
+            imageFileInput?.addEventListener('change', (event) => {
+                const files = Array.from(event.target.files ?? []);
+                if (!files.length)
+                {
+                    resetImageUploads();
+                    return;
+                }
+
+                if (files.length > MAX_UPLOAD_IMAGES) {
+                    Swal.fire('Quá nhiều ảnh', `Bạn chỉ có thể chọn tối đa ${MAX_UPLOAD_IMAGES} ảnh cho mỗi đánh giá.`, 'warning');
+                }
+
+                selectedImageFiles = files.slice(0, MAX_UPLOAD_IMAGES);
+                renderImagePreview();
+            });
+
             const setRating = (value) => {
                 const ratingButtons = modalElement.querySelectorAll('.rating-star');
                 ratingButtons.forEach(btn => {
@@ -254,6 +320,7 @@
                     reviewFields.title.value = '';
                     reviewFields.comment.value = '';
                     reviewFields.images.value = '';
+                    resetImageUploads();
                     setRating(5);
                     reviewModal?.show();
                 });
@@ -268,6 +335,31 @@
                 }
             };
 
+            const uploadSelectedImages = async () => {
+                if (!selectedImageFiles.length) {
+                    return [];
+                }
+
+                const formData = new FormData();
+                formData.append('__RequestVerificationToken', token);
+                selectedImageFiles.forEach(file => formData.append('images', file));
+
+                const response = await fetch('/Review/UploadImages', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    Swal.fire('Không thể tải ảnh', data.message ?? 'Vui lòng thử lại sau.', 'error');
+                    return null;
+                }
+
+                resetImageUploads();
+                return data.urls ?? [];
+            };
+
             reviewForm?.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 const ratingValue = parseInt(reviewFields.rating.value) || 5;
@@ -278,22 +370,27 @@
                     return;
                 }
 
-                const imageUrls = reviewFields.images.value
+                const manualImageUrls = reviewFields.images.value
                     .split('\n')
                     .map(line => line.trim())
                     .filter(line => line.length > 0);
 
-                const payload = {
-                    ProductId: parseInt(reviewFields.productId.value),
-                    OrderDetailId: parseInt(reviewFields.orderDetailId.value),
-                    Rating: ratingMap[ratingValue] ?? ratingMap[5],
-                    Title: reviewFields.title.value.trim(),
-                    Comment: comment,
-                    ImageUrls: imageUrls
-                };
-
                 toggleLoading(true);
                 try {
+                    const uploadedUrls = await uploadSelectedImages();
+                    if (uploadedUrls === null) {
+                        return;
+                    }
+
+                    const payload = {
+                        ProductId: parseInt(reviewFields.productId.value),
+                        OrderDetailId: parseInt(reviewFields.orderDetailId.value),
+                        Rating: ratingMap[ratingValue] ?? ratingMap[5],
+                        Title: reviewFields.title.value.trim(),
+                        Comment: comment,
+                        ImageUrls: [...manualImageUrls, ...uploadedUrls]
+                    };
+
                     const response = await fetch('/Order/WriteReview', {
                         method: 'POST',
                         headers: {
