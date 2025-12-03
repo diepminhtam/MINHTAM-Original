@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MINHTAM Original")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0b8667f9271a13e706008ce4ad85e8133e8d0846")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9ec2c1ddc20d5c410e89c07c9f3b95ed810ab7d1")]
 [assembly: System.Reflection.AssemblyProductAttribute("MINHTAM Original")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MINHTAM Original")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
